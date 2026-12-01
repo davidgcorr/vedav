@@ -8966,7 +8966,11 @@ class App extends React.Component<AppProps, AppState> {
   }
 
   private createGenericElementOnPointerDown = (
-    elementType: ExcalidrawGenericElement["type"] | "embeddable" | "stickynote",
+    elementType:
+      | ExcalidrawGenericElement["type"]
+      | "embeddable"
+      | "stickynote"
+      | "triangle",
     pointerDownState: PointerDownState,
   ): void => {
     const [gridX, gridY] = getGridPoint(
@@ -8997,17 +9001,29 @@ class App extends React.Component<AppProps, AppState> {
           ? this.state.currentItemStickynoteBackgroundColor
           : this.state.currentItemBackgroundColor,
       fillStyle: this.state.currentItemFillStyle,
-      strokeWidth: this.getCurrentItemStrokeWidth(elementType),
+      strokeWidth: this.getCurrentItemStrokeWidth(
+        elementType === "triangle" ? "line" : elementType,
+      ),
       strokeStyle: this.state.currentItemStrokeStyle,
       roughness: this.state.currentItemRoughness,
       opacity: this.state.currentItemOpacity,
-      roundness: this.getCurrentItemRoundness(elementType),
+      roundness:
+        elementType === "triangle"
+          ? null
+          : this.getCurrentItemRoundness(elementType),
       locked: false,
       frameId: topLayerFrame ? topLayerFrame.id : null,
     } as const;
 
     let element;
-    if (elementType === "embeddable") {
+    if (elementType === "triangle") {
+      element = newLinearElement({
+        ...baseElementAttributes,
+        type: "line",
+        polygon: true,
+        points: Array.from({ length: 4 }, () => pointFrom<LocalPoint>(0, 0)),
+      });
+    } else if (elementType === "embeddable") {
       element = newEmbeddableElement({
         type: "embeddable",
         ...baseElementAttributes,
@@ -9503,7 +9519,11 @@ class App extends React.Component<AppProps, AppState> {
               newElement,
             });
           }
-        } else if (isLinearElement(newElement) && !newElement.isDeleted) {
+        } else if (
+          isLinearElement(newElement) &&
+          !newElement.isDeleted &&
+          this.state.activeTool.type !== "triangle"
+        ) {
           pointerDownState.drag.hasOccurred = true;
           const points = newElement.points;
 
@@ -9908,7 +9928,8 @@ class App extends React.Component<AppProps, AppState> {
 
       if (
         isLinearElement(newElement) &&
-        this.state.activeTool.type !== "autoshape"
+        this.state.activeTool.type !== "autoshape" &&
+        this.state.activeTool.type !== "triangle"
       ) {
         const pointerCoords = viewportCoordsToSceneCoords(
           childEvent,
@@ -10110,7 +10131,9 @@ class App extends React.Component<AppProps, AppState> {
       if (
         activeTool.type !== "selection" &&
         newElement &&
-        isInvisiblySmallElement(newElement)
+        (isInvisiblySmallElement(newElement) ||
+          (activeTool.type === "triangle" &&
+            (newElement.width === 0 || newElement.height === 0)))
       ) {
         // remove invisible element which was added in onPointerDown
         // update the store snapshot, so that invisible elements are not captured by the store
@@ -11301,7 +11324,11 @@ class App extends React.Component<AppProps, AppState> {
       isInitializedImageElement(newElement) &&
       this.imageCache.get(newElement.fileId)?.image;
     const aspectRatio =
-      image && !(image instanceof Promise) ? image.width / image.height : null;
+      this.state.activeTool.type === "triangle"
+        ? 2 / Math.sqrt(3)
+        : image && !(image instanceof Promise)
+        ? image.width / image.height
+        : null;
 
     this.maybeCacheReferenceSnapPoints(event, [newElement]);
 

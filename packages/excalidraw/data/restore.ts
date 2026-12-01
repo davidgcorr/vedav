@@ -298,6 +298,7 @@ export const AllowedExcalidrawActiveTools: Record<
   text: true,
   rectangle: true,
   diamond: true,
+  triangle: true,
   ellipse: true,
   line: true,
   image: true,

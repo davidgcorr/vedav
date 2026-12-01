@@ -6,6 +6,8 @@ import {
   DRAGGING_THRESHOLD,
 } from "@excalidraw/common";
 
+import { pointFrom, type LocalPoint } from "@excalidraw/math";
+
 import type {
   AppState,
   NormalizedZoomValue,
@@ -31,6 +33,7 @@ import {
   isElbowArrow,
   isFrameLikeElement,
   isImageElement,
+  isLineElement,
   isTextElement,
 } from "./typeChecks";
 
@@ -421,6 +424,17 @@ export const dragNewElement = ({
         width,
         height,
         ...imageInitialDimension,
+        ...(elementType === "triangle" && isLineElement(newElement)
+          ? {
+              x: newX + (originOffset?.x ?? 0) + width / 2,
+              points: [
+                pointFrom<LocalPoint>(0, 0),
+                pointFrom<LocalPoint>(width / 2, height),
+                pointFrom<LocalPoint>(-width / 2, height),
+                pointFrom<LocalPoint>(0, 0),
+              ],
+            }
+          : {}),
       },
       { informMutation, isDragging: false },
     );

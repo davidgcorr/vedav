@@ -2781,6 +2781,6 @@ export const arrayIcon = createIcon(
 );
 
 export const triangleIcon = createIcon(
-  <path d="M12 3 22 21H2Z" />,
+  <path d="M12 3 22 21H2Z" strokeWidth="1.5" />,
   tablerIconProps,
 );

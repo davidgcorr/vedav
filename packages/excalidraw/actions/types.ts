@@ -45,7 +45,6 @@ export type ActionFilterFn = (action: Action) => void;
 export type ActionName =
   | "insertLatex"
   | "editLatex"
-  | "insertTriangle"
   | "insertArray"
   | "editArray"
   | "insertMindMap"

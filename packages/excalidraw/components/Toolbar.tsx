@@ -30,6 +30,7 @@ import {
   DotsIcon,
 } from "./icons";
 import {
+  TriangleToolButton,
   ArrowToolButton,
   DiamondToolButton,
   EllipseToolButton,
@@ -302,7 +303,7 @@ export const Toolbar = ({
         )}
         <RectangleToolButton {...toolProps} />
         <DiamondToolButton {...toolProps} />
-        {actionManager.renderAction("insertTriangle")}
+        <TriangleToolButton {...toolProps} />
         <EllipseToolButton {...toolProps} />
         <ArrowToolButton {...toolProps} />
         <LineToolButton {...toolProps} />

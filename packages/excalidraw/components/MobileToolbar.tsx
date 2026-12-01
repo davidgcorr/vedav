@@ -10,6 +10,7 @@ import { useTunnels } from "../context/tunnels";
 import DropdownMenu from "./dropdownMenu/DropdownMenu";
 import { ToolPopover } from "./ToolPopover";
 import {
+  TriangleToolButton,
   EraserToolButton,
   FrameToolButton,
   FreedrawToolPopover,
@@ -248,7 +249,7 @@ export const MobileToolbar = ({
       {/* Frame Tool */}
       {showFrameToolOutside && <FrameToolButton {...toolProps} hideShortcut />}
 
-      {actionManager.renderAction("insertTriangle")}
+      <TriangleToolButton {...toolProps} />
       {actionManager.renderAction("insertArray")}
       {actionManager.renderAction("insertDataTable")}
       {app.props.onOpenDataChart &&
