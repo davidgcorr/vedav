@@ -1,3 +1,4 @@
+export { actionInsertTriangle } from "./actionTriangle";
 export { actionInsertArray, actionEditArray } from "./actionArray";
 export {
   actionInsertLatex,

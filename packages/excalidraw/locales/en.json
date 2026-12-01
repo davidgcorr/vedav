@@ -21,6 +21,7 @@
     "latexColor": "Formula color",
     "latexApply": "Apply",
     "latexInsert": "Insert formula",
+    "insertTriangle": "Insert triangle",
     "insertArray": "Insert array / vector",
     "arrayProperties": "Array / vector",
     "arrayValues": "Values",

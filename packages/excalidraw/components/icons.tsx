@@ -2777,4 +2777,10 @@ export const arrayIcon = createIcon(
     <rect x="5" y="7" width="14" height="10" rx="1" />
     <path d="M12 7v10" />
   </g>,
+  tablerIconProps,
+);
+
+export const triangleIcon = createIcon(
+  <path d="M12 3 22 21H2Z" />,
+  tablerIconProps,
 );

@@ -6,8 +6,14 @@ import { createUndoAction, createRedoAction } from "../actions/actionHistory";
 import { actionDuplicateSelection } from "../actions/actionDuplicateSelection";
 
 import { API } from "./helpers/api";
-import { Pointer, UI } from "./helpers/ui";
-import { render, screen, fireEvent, waitFor } from "./test-utils";
+import { Keyboard, Pointer, UI } from "./helpers/ui";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  GlobalTestState,
+} from "./test-utils";
 
 const { h } = window;
 const selectedArray = () =>
@@ -17,6 +23,20 @@ const selectedArray = () =>
   );
 
 describe("rough arrays", () => {
+  it("renders the array icon at toolbar scale and inserts with Y", async () => {
+    await render(<Excalidraw />);
+    const button = screen.getByTestId("toolbar-array");
+    const icon = button.querySelector("svg")!;
+    expect(icon).toHaveAttribute("viewBox", "0 0 24 24");
+    expect(icon).toHaveAttribute("stroke", "currentColor");
+    expect(button).toHaveAttribute("title", "Insert array / vector (Y)");
+    Keyboard.keyPress("y", GlobalTestState.interactiveCanvas);
+    expect(selectedArray()?.settings.values).toEqual(["1", "2", "3", "4", "5"]);
+    const count = h.elements.length;
+    fireEvent.keyDown(screen.getByLabelText("Values"), { key: "y" });
+    expect(h.elements).toHaveLength(count);
+  });
+
   it("parses delimited values and JSON without losing quoted commas or empty cells", () => {
     expect(parseArrayValues("42")).toEqual(["42"]);
     expect(parseArrayValues("1, 2, , 4")).toEqual(["1", "2", "", "4"]);

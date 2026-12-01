@@ -54,6 +54,7 @@ import {
   isIframeElement,
   isIframeLikeElement,
   isLinearElement,
+  isLineElement,
 } from "./typeChecks";
 import { getCornerRadius, isPathALoop } from "./utils";
 import { headingForPointIsHorizontal } from "./heading";
@@ -859,6 +860,46 @@ export const generateLinearCollisionShape = (
   }
 };
 
+/** Small rounded joins for native triangle polygons; keep the edges straight. */
+const getSoftTrianglePath = (points: readonly LocalPoint[]): string | null => {
+  if (points.length !== 4 || !isPathALoop(points)) {
+    return null;
+  }
+  const vertices = points.slice(0, 3);
+  const lengths = vertices.map((point, index) =>
+    pointDistance(point, vertices[(index + 1) % 3]),
+  );
+  const inset = Math.min(12, ...lengths.map((length) => length / 8));
+  if (inset <= 0) {
+    return null;
+  }
+  const corners = vertices.map((point, index) => {
+    const previous = vertices[(index + 2) % 3];
+    const next = vertices[(index + 1) % 3];
+    const before = inset / lengths[(index + 2) % 3];
+    const after = inset / lengths[index];
+    return {
+      entry: [
+        point[0] + (previous[0] - point[0]) * before,
+        point[1] + (previous[1] - point[1]) * before,
+      ],
+      exit: [
+        point[0] + (next[0] - point[0]) * after,
+        point[1] + (next[1] - point[1]) * after,
+      ],
+      point,
+    };
+  });
+  return `M ${corners[0].entry.join(" ")} ${corners
+    .map(
+      ({ entry, exit, point }, index) =>
+        `${index ? `L ${entry.join(" ")} ` : ""}Q ${point.join(
+          " ",
+        )} ${exit.join(" ")}`,
+    )
+    .join(" ")} Z`;
+};
+
 /**
  * Generates the roughjs shape for given element.
  *
@@ -1019,6 +1060,20 @@ const _generateElementShape = (
           ];
         }
       } else if (!element.roundness) {
+        const trianglePath =
+          isLineElement(element) &&
+          element.polygon &&
+          !isTransparent(element.strokeColor)
+            ? getSoftTrianglePath(points)
+            : null;
+        if (trianglePath) {
+          return [
+            generator.path(
+              trianglePath,
+              generateRoughOptions(element, true, isDarkMode),
+            ),
+          ];
+        }
         // curve is always the first element
         // this simplifies finding the curve for an element
         if (options.fill) {

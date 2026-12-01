@@ -10,6 +10,8 @@ import type { ActionName } from "./types";
 export type ShortcutName =
   | SubtypeOf<
       ActionName,
+      | "insertArray"
+      | "insertTriangle"
       | "insertDataTable"
       | "insertDataChart"
       | "insertLatex"
@@ -62,6 +64,8 @@ export type ShortcutName =
   | "toolLock";
 
 const shortcutMap: Record<ShortcutName, string[]> = {
+  insertArray: [getShortcutKey("Y")],
+  insertTriangle: [getShortcutKey("Z")],
   insertDataTable: [getShortcutKey("U")],
   insertDataChart: [getShortcutKey("C")],
   insertLatex: [getShortcutKey("J")],

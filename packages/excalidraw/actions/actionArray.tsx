@@ -6,9 +6,17 @@ import { getSelectedElements } from "../scene";
 import { t } from "../i18n";
 
 import { register } from "./register";
+import { getShortcutFromShortcutName } from "./shortcuts";
 
 export const actionInsertArray = register({
   name: "insertArray",
+  keyTest: (event) =>
+    !event.shiftKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.repeat &&
+    event.key.toLowerCase() === "y",
   label: "labels.insertArray",
   icon: arrayIcon,
   keywords: ["array", "vector", "list", "cells"],
@@ -30,7 +38,11 @@ export const actionInsertArray = register({
       type="button"
       icon={arrayIcon}
       aria-label={t("labels.insertArray")}
-      title={t("labels.insertArray")}
+      aria-keyshortcuts="Y"
+      keyBindingLabel={getShortcutFromShortcutName("insertArray")}
+      title={`${t("labels.insertArray")} (${getShortcutFromShortcutName(
+        "insertArray",
+      )})`}
       data-testid="toolbar-array"
       onClick={() => updateData(null)}
     />
