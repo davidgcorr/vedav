@@ -390,6 +390,7 @@ import {
 } from "../actions/colorTargets";
 
 import { getLatexData } from "./Latex/data";
+import { getArrayGroup } from "./Array/data";
 
 import { getTableData } from "./DataTable/data";
 
@@ -6314,6 +6315,41 @@ class App extends React.Component<AppProps, AppState> {
     );
 
     const chartHit = this.getElementAtPosition(sceneX, sceneY);
+    const arrayCell =
+      chartHit?.type === "text" && chartHit.containerId
+        ? this.scene.getElement(chartHit.containerId)
+        : chartHit;
+    if (
+      !this.state.viewModeEnabled &&
+      arrayCell?.type === "rectangle" &&
+      arrayCell.customData?.arrayCell?.version === 1
+    ) {
+      const group = getArrayGroup(this.scene.getNonDeletedElements(), [
+        arrayCell,
+      ]);
+      if (group) {
+        this.setState(
+          {
+            selectedElementIds: { [arrayCell.id]: true },
+            selectedGroupIds: {},
+            editingGroupId: group.groupId,
+          },
+          () => {
+            const center = getContainerCenter(
+              arrayCell,
+              this.scene.getNonDeletedElementsMap(),
+            );
+            this.text.startTextEditing({
+              sceneX: center.x,
+              sceneY: center.y,
+              insertAtParentCenter: true,
+              container: arrayCell,
+            });
+          },
+        );
+      }
+      return;
+    }
     if (
       chartHit &&
       isStickyNoteElement(chartHit) &&

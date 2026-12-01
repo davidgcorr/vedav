@@ -2770,3 +2770,11 @@ export const tableImportIcon = createIcon(
   <path d="M4 12v8h16v-8M12 3v12M8 11l4 4 4-4" />,
   tablerIconProps,
 );
+
+export const arrayIcon = createIcon(
+  <g strokeWidth="1.5">
+    <path d="M3 5H1v14h2M21 5h2v14h-2" />
+    <rect x="5" y="7" width="14" height="10" rx="1" />
+    <path d="M12 7v10" />
+  </g>,
+);

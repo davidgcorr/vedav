@@ -1,3 +1,4 @@
+export { actionInsertArray, actionEditArray } from "./actionArray";
 export {
   actionInsertLatex,
   actionEditLatex,

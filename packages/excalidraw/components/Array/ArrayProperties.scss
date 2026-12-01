@@ -1,0 +1,40 @@
+.excalidraw .array-properties {
+  display: grid;
+  gap: 0.5rem;
+
+  label {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  textarea,
+  select,
+  button {
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid var(--default-border-color);
+    border-radius: 0.4rem;
+    padding: 0.4rem;
+    background: var(--island-bg-color);
+    color: var(--text-primary-color);
+    font: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  label.array-properties__checkbox {
+    display: flex;
+    align-items: center;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  &__hint {
+    font-size: 0.75rem;
+    color: var(--text-secondary-color);
+  }
+}

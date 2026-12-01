@@ -248,6 +248,7 @@ export const MobileToolbar = ({
       {/* Frame Tool */}
       {showFrameToolOutside && <FrameToolButton {...toolProps} hideShortcut />}
 
+      {actionManager.renderAction("insertArray")}
       {actionManager.renderAction("insertDataTable")}
       {app.props.onOpenDataChart &&
         actionManager.renderAction("insertDataChart")}
