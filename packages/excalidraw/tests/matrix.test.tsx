@@ -48,6 +48,84 @@ describe("matrices", () => {
     vi.unstubAllGlobals();
   });
 
+  it("inserts large summarized brackets with diagonal dots and dimensions below, then edits the entry and color", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Matrix format"), {
+      target: { value: "summarized" },
+    });
+    fireEvent.change(dialog.getByLabelText("Rows"), {
+      target: { value: "1000" },
+    });
+    fireEvent.change(dialog.getByLabelText("Columns"), {
+      target: { value: "10000" },
+    });
+    fireEvent.change(dialog.getByLabelText("Entry character"), {
+      target: { value: "W" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    const source = selectedMatrixSvg().getAttribute("aria-label")!;
+    expect(source).toContain("W_{1,1}");
+    expect(source).toContain("W_{1000,10000}");
+    expect(source).toContain(String.raw`\ddots`);
+    expect(source).toContain(
+      String.raw`\end{bmatrix}\\\scriptstyle 1000\times 10000`,
+    );
+    expect(
+      selectedMatrixSvg().querySelectorAll('[data-mml-node="msub"]'),
+    ).toHaveLength(2);
+    expect(selectedMatrix()!.members).toHaveLength(1);
+    const elementId = selectedMatrix()!.members[0].id;
+    fireEvent.change(screen.getByLabelText("Entry character"), {
+      target: { value: "d" },
+    });
+    fireEvent.change(screen.getByLabelText("Matrix color"), {
+      target: { value: "#1971c2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(selectedMatrix()!.settings.entrySymbol).toBe("d"),
+    );
+    expect(selectedMatrixSvg().getAttribute("color")).toBe("#1971c2");
+    expect(selectedMatrixSvg().getAttribute("aria-label")).toContain(
+      "d_{1000,10000}",
+    );
+    expect(selectedMatrix()!.members[0].id).toBe(elementId);
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)!.settings).toMatchObject({
+      rows: 1000,
+      columns: 10000,
+      format: "summarized",
+      entrySymbol: "d",
+      color: "#1971c2",
+    });
+    API.executeAction(createUndoAction(h.history));
+    expect(selectedMatrix()!.settings.entrySymbol).toBe("W");
+  });
+
+  it.each([
+    [1, 1],
+    [1, 10000],
+    [10000, 1],
+    [2, 10000],
+    [10000, 2],
+  ])("summarizes %s × %s without inventing indices", async (rows, columns) => {
+    await render(<Excalidraw />);
+    const settings = { rows, columns, format: "summarized" as const };
+    expect(validateMatrixSettings(settings)).toMatchObject(settings);
+    const { svg } = await renderLatex(
+      { ...sampleLatex(), source: matrixLatex(settings) },
+      h.app.ownerDocument,
+    );
+    expect(svg.querySelector('[data-mml-node="merror"]')).toBeNull();
+    const expectedEntries = Math.min(rows, 2) * Math.min(columns, 2);
+    expect(svg.querySelectorAll('[data-mml-node="msub"]')).toHaveLength(
+      expectedEntries,
+    );
+  });
+
   it("renames dimensional notation and retains the letter through resizing, format changes, and reload", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
@@ -161,7 +239,12 @@ describe("matrices", () => {
     );
     expect(selectedMatrix()!.members[0].id).toBe(cellId);
     assertCells("#e03131", "#ffc9c9");
-    for (const format of ["brackets", "dimensions", "cells"] as const) {
+    for (const format of [
+      "brackets",
+      "summarized",
+      "dimensions",
+      "cells",
+    ] as const) {
       fireEvent.change(screen.getByLabelText("Matrix format"), {
         target: { value: format },
       });

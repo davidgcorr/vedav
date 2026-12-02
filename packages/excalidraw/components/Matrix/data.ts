@@ -23,7 +23,7 @@ import type { AppClassProperties } from "../../types";
 export type MatrixSettings = {
   rows: number;
   columns: number;
-  format: "cells" | "brackets" | "dimensions";
+  format: "cells" | "brackets" | "summarized" | "dimensions";
   cellFill?: string;
   entrySymbol?: string;
   matrixName?: string;
@@ -38,18 +38,18 @@ export const validateMatrixSettings = (settings: MatrixSettings) => {
       (dimension) =>
         Number.isInteger(dimension) && dimension >= 1 && dimension <= 10000,
     ) ||
-    !["cells", "brackets", "dimensions"].includes(settings.format)
+    !["cells", "brackets", "summarized", "dimensions"].includes(settings.format)
   ) {
     throw new Error(
       "Enter whole-number dimensions from 1 to 10,000 and a matrix format.",
     );
   }
   if (
-    settings.format !== "dimensions" &&
+    (settings.format === "cells" || settings.format === "brackets") &&
     settings.rows * settings.columns > 400
   ) {
     throw new Error(
-      "Cell and bracket formats support up to 400 entries. Use dimensional notation for larger matrices.",
+      "Cell and bracket formats support up to 400 entries. Use summarized brackets or dimensional notation for larger matrices.",
     );
   }
   if (
@@ -178,6 +178,35 @@ export const matrixLatex = ({
   const symbol = /[\p{L}\p{N}]/u.test(entrySymbol)
     ? entrySymbol
     : `{${escaped[entrySymbol] ?? entrySymbol}}`;
+  if (format === "summarized") {
+    const entry = (row: number, column: number) =>
+      `${symbol}_{${row},${column}}`;
+    let body: string;
+    if (rows > 2 && columns > 2) {
+      body = String.raw`${entry(1, 1)}&&\\&\ddots&\\&&${entry(rows, columns)}`;
+    } else {
+      // Vectors and small axes have no omitted diagonal: abbreviate only
+      // the long axis, without inventing entries or duplicating corners.
+      const indices = (size: number) =>
+        size > 2
+          ? [1, null, size]
+          : Array.from({ length: size }, (_, index) => index + 1);
+      body = indices(rows)
+        .map((row) =>
+          indices(columns)
+            .map((column) =>
+              row === null
+                ? String.raw`\vdots`
+                : column === null
+                ? String.raw`\cdots`
+                : entry(row, column),
+            )
+            .join("&"),
+        )
+        .join(String.raw`\\`);
+    }
+    return String.raw`\begin{gathered}\begin{bmatrix}${body}\end{bmatrix}\\\scriptstyle ${rows}\times ${columns}\end{gathered}`;
+  }
   return String.raw`\begin{bmatrix}${Array.from({ length: rows }, (_, row) =>
     Array.from(
       { length: columns },

@@ -144,6 +144,7 @@ export const MatrixProperties = ({
           >
             <option value="cells">{t("labels.matrixCells")}</option>
             <option value="brackets">{t("labels.matrixBrackets")}</option>
+            <option value="summarized">{t("labels.matrixSummarized")}</option>
             <option value="dimensions">{t("labels.matrixDimensions")}</option>
           </select>
         </label>
@@ -165,7 +166,7 @@ export const MatrixProperties = ({
             )}
           </>
         )}
-        {format === "brackets" && (
+        {(format === "brackets" || format === "summarized") && (
           <label>
             {t("labels.matrixEntrySymbol")}
             <input
