@@ -179,6 +179,7 @@ export const SelectedShapeActions = ({
       {renderAction("editLatex")}
       {renderAction("editMindMap")}
       {renderAction("editArray")}
+      {renderAction("editMatrix")}
       {renderAction("editDataChart")}
       {renderAction("changeNoteOutlineColor")}
       {predicates.strokeWidth && renderAction("changeStrokeWidth")}
@@ -318,6 +319,7 @@ const CombinedShapeProperties = ({
               {renderAction("editLatex")}
               {renderAction("editMindMap")}
               {renderAction("editArray")}
+              {renderAction("editMatrix")}
               {renderAction("editDataChart")}
               {renderAction("changeLinearAnimation")}
               {renderAction("changeNoteOutlineColor")}

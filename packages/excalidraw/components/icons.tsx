@@ -2771,6 +2771,15 @@ export const tableImportIcon = createIcon(
   tablerIconProps,
 );
 
+export const matrixIcon = createIcon(
+  <g strokeWidth="1.5">
+    <path d="M4 3H2v18h2M20 3h2v18h-2" />
+    <rect x="6" y="5" width="12" height="14" />
+    <path d="M12 5v14M6 12h12" />
+  </g>,
+  tablerIconProps,
+);
+
 export const arrayIcon = createIcon(
   <g strokeWidth="1.5">
     <path d="M3 5H1v14h2M21 5h2v14h-2" />

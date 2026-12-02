@@ -1,3 +1,4 @@
+export { actionInsertMatrix, actionEditMatrix } from "./actionMatrix";
 export { actionInsertArray, actionEditArray } from "./actionArray";
 export {
   actionInsertLatex,

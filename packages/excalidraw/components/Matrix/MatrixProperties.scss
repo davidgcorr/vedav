@@ -1,0 +1,36 @@
+.excalidraw .matrix-properties {
+  fieldset {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  label {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  input,
+  select,
+  button {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--default-border-color);
+    border-radius: 0.4rem;
+    padding: 0.4rem;
+    background: var(--island-bg-color);
+    color: var(--text-primary-color);
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-secondary-color);
+  }
+}

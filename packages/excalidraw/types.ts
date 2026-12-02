@@ -504,6 +504,7 @@ export interface AppState {
     | { name: "commandPalette" }
     | { name: "settings" }
     | { name: "latex"; elementId?: string }
+    | { name: "matrix" }
     | { name: "noteFooter"; elementId: string }
     | { name: "elementLinkSelector"; sourceElementId: ExcalidrawElement["id"] }
     | { name: "charts"; data: Spreadsheet; rawText: string };

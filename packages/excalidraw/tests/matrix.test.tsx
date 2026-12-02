@@ -1,0 +1,268 @@
+import React from "react";
+import { within } from "@testing-library/react";
+
+import { Excalidraw } from "../index";
+import {
+  getMatrixGroup,
+  matrixLatex,
+  saveMatrix,
+  validateMatrixSettings,
+} from "../components/Matrix/data";
+import { createRedoAction, createUndoAction } from "../actions/actionHistory";
+import { actionDuplicateSelection } from "../actions/actionDuplicateSelection";
+import { restoreElements } from "../data/restore";
+import { renderLatex, sampleLatex } from "../components/Latex/data";
+
+import { API } from "./helpers/api";
+import { act, fireEvent, render, screen, waitFor } from "./test-utils";
+
+const { h } = window;
+const selectedMatrix = () =>
+  getMatrixGroup(
+    h.elements,
+    h.elements.filter((element) => h.state.selectedElementIds[element.id]),
+  );
+
+describe("matrices", () => {
+  it("fills all square cells, preserves individual edits on resize, and can refill with the same value", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Fill cells with"), {
+      target: { value: "x" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    const labels = () =>
+      selectedMatrix()!.members.filter((element) => element.type === "text");
+    expect(labels().map((label) => label.originalText)).toEqual(
+      Array(9).fill("x"),
+    );
+    const first = labels()[0];
+    API.updateElement(first, { text: "edited", originalText: "edited" });
+    fireEvent.change(screen.getByLabelText("Columns"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() => expect(labels()).toHaveLength(12));
+    expect(labels()[0].originalText).toBe("edited");
+    expect(labels()[3].originalText).toBe("x");
+    fireEvent.click(screen.getByRole("button", { name: "Fill all cells" }));
+    await waitFor(() =>
+      expect(labels().every((label) => label.originalText === "x")).toBe(true),
+    );
+    API.executeAction(createUndoAction(h.history));
+    expect(labels()[0].originalText).toBe("edited");
+    fireEvent.change(screen.getByLabelText("Fill cells with"), {
+      target: { value: "hello" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(labels().every((label) => label.originalText === "hello")).toBe(
+        true,
+      ),
+    );
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)?.settings.cellFill).toBe("hello");
+  });
+
+  it("changes the bracketed character while retaining every row and column suffix", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "brackets" });
+    });
+    fireEvent.change(screen.getByLabelText("Entry character"), {
+      target: { value: "W" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(selectedMatrix()?.settings.entrySymbol).toBe("W"),
+    );
+    const source = matrixLatex(selectedMatrix()!.settings);
+    for (const suffix of ["1,1", "1,2", "2,1", "2,2"]) {
+      expect(source).toContain(`W_{${suffix}}`);
+    }
+    const { svg } = await renderLatex(
+      { ...sampleLatex(), source },
+      h.app.ownerDocument,
+    );
+    expect(svg.querySelectorAll('[data-mml-node="msub"]')).toHaveLength(4);
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)?.settings.entrySymbol).toBe("W");
+    for (const entrySymbol of ["&", "\\", "_", "^", "~", "α"]) {
+      const { svg } = await renderLatex(
+        {
+          ...sampleLatex(),
+          source: matrixLatex({
+            rows: 1,
+            columns: 2,
+            format: "brackets",
+            entrySymbol,
+          }),
+        },
+        h.app.ownerDocument,
+      );
+      expect(svg.querySelectorAll('[data-mml-node="msub"]')).toHaveLength(2);
+    }
+    const count = h.elements.length;
+    await expect(
+      saveMatrix(
+        h.app,
+        { rows: 2, columns: 2, format: "brackets", entrySymbol: "ab" },
+        selectedMatrix()!.groupId,
+      ),
+    ).rejects.toThrow("one non-space");
+    expect(h.elements).toHaveLength(count);
+  });
+
+  it("asks for dimensions and format before inserting square, editable cells", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    expect(h.elements).toHaveLength(0);
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Rows"), { target: { value: "2" } });
+    fireEvent.change(dialog.getByLabelText("Columns"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    const group = selectedMatrix()!;
+    expect(group.settings).toEqual({ rows: 2, columns: 4, format: "cells" });
+    const cells = group.members.filter(
+      (element) => element.type === "rectangle",
+    );
+    expect(cells).toHaveLength(8);
+    expect(cells.every((cell) => cell.width === cell.height)).toBe(true);
+    expect(cells[4].x).toBe(cells[0].x);
+    expect(cells[4].y).toBe(cells[0].y + cells[0].height);
+    expect(
+      group.members.filter(
+        (element) => element.type === "text" && element.containerId,
+      ),
+    ).toHaveLength(8);
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)?.settings).toEqual(
+      group.settings,
+    );
+  });
+
+  it("resizes while retaining values and identities, and undoes/redoes in one step", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "cells" });
+    });
+    const group = selectedMatrix()!;
+    const cell = group.members[0];
+    const label = group.members[1];
+    if (label.type !== "text") {
+      throw new Error("Expected a bound cell label");
+    }
+    API.updateElement(label, { text: "42", originalText: "42" });
+    API.updateElement(cell, { strokeColor: "#e03131" });
+    fireEvent.change(screen.getByLabelText("Columns"), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() => expect(selectedMatrix()?.settings.columns).toBe(3));
+    expect(selectedMatrix()!.members[0]).toMatchObject({
+      id: cell.id,
+      strokeColor: "#e03131",
+    });
+    expect(selectedMatrix()!.members[1]).toMatchObject({
+      id: label.id,
+      originalText: "42",
+      containerId: cell.id,
+    });
+    API.executeAction(createUndoAction(h.history));
+    expect(
+      getMatrixGroup(h.elements, [
+        h.elements.find((element) => element.id === cell.id)!,
+      ])?.settings.columns,
+    ).toBe(2);
+    API.executeAction(createRedoAction(h.history));
+    expect(selectedMatrix()?.settings.columns).toBe(3);
+  });
+
+  it("renders proper math and changes between all three formats", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 3, format: "cells" });
+    });
+    const groupId = selectedMatrix()!.groupId;
+    for (const format of ["brackets", "dimensions", "cells"] as const) {
+      fireEvent.change(screen.getByLabelText("Matrix format"), {
+        target: { value: format },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() =>
+        expect(selectedMatrix()?.settings.format).toBe(format),
+      );
+      const group = selectedMatrix()!;
+      expect(group.groupId).toBe(groupId);
+      if (format !== "cells") {
+        expect(group.members).toHaveLength(1);
+        const image = group.members[0];
+        expect(image.type).toBe("image");
+        if (image.type === "image") {
+          expect(h.app.api.getFiles()[image.fileId!].mimeType).toBe(
+            "image/svg+xml",
+          );
+        }
+      }
+    }
+    expect(matrixLatex({ rows: 2, columns: 3, format: "brackets" })).toContain(
+      "a_{2,3}",
+    );
+    expect(matrixLatex({ rows: 2, columns: 3, format: "dimensions" })).toBe(
+      String.raw`A \in \mathbb{R}^{2 \times 3}`,
+    );
+  });
+
+  it("keeps duplicates independent and rejects invalid or locked edits", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 1, columns: 3, format: "cells" });
+    });
+    const original = selectedMatrix()!;
+    API.executeAction(actionDuplicateSelection);
+    const duplicate = selectedMatrix()!;
+    expect(duplicate.groupId).not.toBe(original.groupId);
+    await act(async () => {
+      await saveMatrix(
+        h.app,
+        { rows: 3, columns: 1, format: "cells" },
+        duplicate.groupId,
+      );
+    });
+    expect(getMatrixGroup(h.elements, original.members)?.settings.rows).toBe(1);
+    const count = h.elements.length;
+    await expect(
+      saveMatrix(
+        h.app,
+        { rows: 21, columns: 20, format: "cells" },
+        duplicate.groupId,
+      ),
+    ).rejects.toThrow("400");
+    expect(h.elements).toHaveLength(count);
+    API.updateElement(selectedMatrix()!.members[0], { locked: true });
+    await expect(
+      saveMatrix(
+        h.app,
+        { rows: 2, columns: 2, format: "cells" },
+        duplicate.groupId,
+      ),
+    ).rejects.toThrow("no longer editable");
+    for (const rows of [0, -1, 1.5, NaN, Infinity, 10001]) {
+      expect(() =>
+        validateMatrixSettings({ rows, columns: 2, format: "cells" }),
+      ).toThrow();
+    }
+    expect(
+      validateMatrixSettings({
+        rows: 10000,
+        columns: 10000,
+        format: "dimensions",
+      }).rows,
+    ).toBe(10000);
+  });
+});

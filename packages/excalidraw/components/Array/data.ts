@@ -23,7 +23,12 @@ export const parseArrayValues = (source: string): string[] => {
   try {
     values = JSON.parse(source);
   } catch {
-    values = source.split(/[,\t\n]/).map((value) => value.trim());
+    values = source;
+  }
+  // JSON arrays preserve exact cell contents. Plain phrases (including a
+  // quoted JSON string) become words; repeated delimiters never add empty cells.
+  if (typeof values === "string") {
+    values = values.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
   }
   if (
     !Array.isArray(values) &&
@@ -42,7 +47,7 @@ export const parseArrayValues = (source: string): string[] => {
     )
   ) {
     throw new Error(
-      "Enter 1–100 values, separated by commas, tabs or new lines, or a JSON array.",
+      "Enter 1–100 values, separated by spaces or punctuation, or a JSON array.",
     );
   }
   const result = values.map(String);

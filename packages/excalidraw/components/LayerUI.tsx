@@ -38,6 +38,7 @@ import {
 } from "../actions/colorTargets";
 
 import { NoteFooterEditor } from "./NoteFooterEditor";
+import { MatrixDialog } from "./Matrix/MatrixProperties";
 import { LatexDialog } from "./Latex/LatexDialog";
 
 import { SelectedShapeActions, CompactShapeActions } from "./Actions";
@@ -663,6 +664,7 @@ const LayerUI = ({
           }}
         />
       )}
+      {appState.openDialog?.name === "matrix" && <MatrixDialog />}
       {appState.openDialog?.name === "latex" && (
         <LatexDialog
           key={appState.openDialog.elementId ?? "new"}

@@ -316,6 +316,7 @@ export const Toolbar = ({
         <StickyNoteToolButton {...toolProps} />
         <EraserToolButton {...toolProps} />
         {actionManager.renderAction("insertArray")}
+        {actionManager.renderAction("insertMatrix")}
         {actionManager.renderAction("insertDataTable")}
         {app.props.onOpenDataChart &&
           actionManager.renderAction("insertDataChart")}

@@ -37,9 +37,44 @@ describe("rough arrays", () => {
     expect(h.elements).toHaveLength(count);
   });
 
-  it("parses delimited values and JSON without losing quoted commas or empty cells", () => {
+  it("splits phrases on whitespace and punctuation while preserving explicit JSON cells", () => {
     expect(parseArrayValues("42")).toEqual(["42"]);
-    expect(parseArrayValues("1, 2, , 4")).toEqual(["1", "2", "", "4"]);
+    expect(parseArrayValues("The cat is red")).toEqual([
+      "The",
+      "cat",
+      "is",
+      "red",
+    ]);
+    expect(parseArrayValues('"The cat is red"')).toEqual([
+      "The",
+      "cat",
+      "is",
+      "red",
+    ]);
+    expect(parseArrayValues("  The, cat. is; red!?  ")).toEqual([
+      "The",
+      "cat",
+      "is",
+      "red",
+    ]);
+    expect(parseArrayValues("café—猫…rojo / blue | green + violet")).toEqual([
+      "café",
+      "猫",
+      "rojo",
+      "blue",
+      "green",
+      "violet",
+    ]);
+    expect(parseArrayValues('["The cat", "a,b", "", -1.5]')).toEqual([
+      "The cat",
+      "a,b",
+      "",
+      "-1.5",
+    ]);
+    expect(() => parseArrayValues(" , . ; ")).toThrow();
+    expect(() => parseArrayValues(" ")).toThrow();
+    expect(() => parseArrayValues(Array(101).fill("word").join(" "))).toThrow();
+    expect(parseArrayValues("1, 2, , 4")).toEqual(["1", "2", "4"]);
     expect(parseArrayValues("a\tb\nc")).toEqual(["a", "b", "c"]);
     expect(parseArrayValues('["a,b", 0, false, null]')).toEqual([
       "a,b",
@@ -52,6 +87,43 @@ describe("rough arrays", () => {
     expect(() =>
       parseArrayValues(JSON.stringify(Array(101).fill(1))),
     ).toThrow();
+  });
+
+  it("turns a phrase into individual cells when Apply is clicked", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-array"));
+    fireEvent.change(screen.getByLabelText("Values"), {
+      target: { value: "The cat is red" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    expect(selectedArray()!.settings.values).toEqual([
+      "The",
+      "cat",
+      "is",
+      "red",
+    ]);
+    expect(selectedArray()!.cells).toHaveLength(4);
+    fireEvent.change(screen.getByLabelText("Values"), {
+      target: { value: "The, cat. is; red!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    expect(selectedArray()!.settings.values).toEqual([
+      "The",
+      "cat",
+      "is",
+      "red",
+    ]);
+    fireEvent.change(screen.getByLabelText("Values"), {
+      target: { value: " ... " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("1–100 values");
+    expect(selectedArray()!.settings.values).toEqual([
+      "The",
+      "cat",
+      "is",
+      "red",
+    ]);
   });
 
   it("inserts editable bound cells and applies vector layout and indices", async () => {
