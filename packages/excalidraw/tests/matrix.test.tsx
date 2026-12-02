@@ -12,6 +12,7 @@ import { createRedoAction, createUndoAction } from "../actions/actionHistory";
 import { actionDuplicateSelection } from "../actions/actionDuplicateSelection";
 import { restoreElements } from "../data/restore";
 import { renderLatex, sampleLatex } from "../components/Latex/data";
+import { dataURLToString } from "../data/blob";
 
 import { API } from "./helpers/api";
 import { mockMultipleHTMLImageElements } from "./helpers/mocks";
@@ -24,6 +25,17 @@ const selectedMatrix = () =>
     h.elements.filter((element) => h.state.selectedElementIds[element.id]),
   );
 
+const selectedMatrixSvg = () => {
+  const element = selectedMatrix()!.members[0];
+  if (element.type !== "image") {
+    throw new Error("Expected a matrix image");
+  }
+  return new h.app.ownerWindow.DOMParser().parseFromString(
+    dataURLToString(h.app.api.getFiles()[element.fileId!].dataURL),
+    "image/svg+xml",
+  ).documentElement;
+};
+
 describe("matrices", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
@@ -34,6 +46,239 @@ describe("matrices", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("renames dimensional notation and retains the letter through resizing, format changes, and reload", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Matrix format"), {
+      target: { value: "dimensions" },
+    });
+    expect(dialog.getByLabelText("Matrix name")).toHaveValue("A");
+    fireEvent.change(dialog.getByLabelText("Matrix name"), {
+      target: { value: "W" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    expect(selectedMatrixSvg().getAttribute("aria-label")).toBe(
+      String.raw`W \in \mathbb{R}^{3 \times 3}`,
+    );
+    fireEvent.change(screen.getByLabelText("Columns"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() => expect(selectedMatrix()!.settings.columns).toBe(4));
+    for (const format of ["cells", "brackets", "dimensions"] as const) {
+      fireEvent.change(screen.getByLabelText("Matrix format"), {
+        target: { value: format },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() =>
+        expect(selectedMatrix()!.settings.format).toBe(format),
+      );
+      expect(selectedMatrix()!.settings.matrixName).toBe("W");
+    }
+    expect(selectedMatrixSvg().getAttribute("aria-label")).toBe(
+      String.raw`W \in \mathbb{R}^{3 \times 4}`,
+    );
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)!.settings.matrixName).toBe("W");
+    act(() => {
+      h.app.api.updateScene({ elements: restored });
+    });
+    await act(async () => {
+      await saveMatrix(
+        h.app,
+        { rows: 4, columns: 4, format: "dimensions" },
+        selectedMatrix()!.groupId,
+      );
+    });
+    expect(selectedMatrixSvg().getAttribute("aria-label")).toBe(
+      String.raw`W \in \mathbb{R}^{4 \times 4}`,
+    );
+    fireEvent.change(screen.getByLabelText("Matrix name"), {
+      target: { value: "θ" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(selectedMatrix()!.settings.matrixName).toBe("θ"),
+    );
+    expect(selectedMatrixSvg().getAttribute("aria-label")).toContain("θ");
+    API.executeAction(createUndoAction(h.history));
+    expect(selectedMatrix()!.settings.matrixName).toBe("W");
+    const original = selectedMatrix()!;
+    for (const matrixName of ["", "AB", "1", "\\alpha", "&"]) {
+      await expect(
+        saveMatrix(
+          h.app,
+          { ...original.settings, matrixName },
+          original.groupId,
+        ),
+      ).rejects.toThrow("single letter");
+      expect(selectedMatrix()!.members).toEqual(original.members);
+    }
+  });
+
+  it("customizes native matrix colors and preserves them through value edits and format changes", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Matrix color"), {
+      target: { value: "#1971c2" },
+    });
+    fireEvent.change(dialog.getByLabelText("Cell background color"), {
+      target: { value: "#a5d8ff" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    const assertCells = (color: string, backgroundColor: string) => {
+      expect(
+        selectedMatrix()!.members.every(
+          (element) => element.strokeColor === color,
+        ),
+      ).toBe(true);
+      expect(
+        selectedMatrix()!
+          .members.filter((element) => element.type === "rectangle")
+          .every((element) => element.backgroundColor === backgroundColor),
+      ).toBe(true);
+    };
+    assertCells("#1971c2", "#a5d8ff");
+    const cellId = selectedMatrix()!.members[0].id;
+    fireEvent.change(screen.getByLabelText("Matrix color"), {
+      target: { value: "#e03131" },
+    });
+    fireEvent.change(screen.getByLabelText("Cell background color"), {
+      target: { value: "#ffc9c9" },
+    });
+    fireEvent.change(screen.getByLabelText("Fill cells with"), {
+      target: { value: "x" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(selectedMatrix()!.settings.color).toBe("#e03131"),
+    );
+    expect(selectedMatrix()!.members[0].id).toBe(cellId);
+    assertCells("#e03131", "#ffc9c9");
+    for (const format of ["brackets", "dimensions", "cells"] as const) {
+      fireEvent.change(screen.getByLabelText("Matrix format"), {
+        target: { value: format },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() =>
+        expect(selectedMatrix()!.settings.format).toBe(format),
+      );
+      if (format !== "cells") {
+        expect(selectedMatrixSvg().getAttribute("color")).toBe("#e03131");
+      }
+    }
+    assertCells("#e03131", "#ffc9c9");
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)!.settings).toMatchObject({
+      color: "#e03131",
+      backgroundColor: "#ffc9c9",
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Transparent background" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(selectedMatrix()!.settings.backgroundColor).toBe("transparent"),
+    );
+    assertCells("#e03131", "transparent");
+    API.executeAction(createUndoAction(h.history));
+    assertCells("#e03131", "#ffc9c9");
+  });
+
+  it("changes bracketed ink with the picker and rejects invisible or invalid matrix colors", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "brackets" });
+    });
+    fireEvent.change(screen.getByLabelText("Matrix color picker"), {
+      target: { value: "#2f9e44" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(selectedMatrix()!.settings.color).toBe("#2f9e44"),
+    );
+    expect(selectedMatrixSvg().getAttribute("color")).toBe("#2f9e44");
+    const original = selectedMatrix()!;
+    for (const color of ["transparent", "#00000000", "not-a-color"]) {
+      await expect(
+        saveMatrix(h.app, { ...original.settings, color }, original.groupId),
+      ).rejects.toThrow();
+      expect(selectedMatrix()!.members).toEqual(original.members);
+    }
+    expect(() =>
+      validateMatrixSettings({
+        ...original.settings,
+        backgroundColor: "invalid",
+      }),
+    ).toThrow("valid matrix color");
+  });
+
+  it("keeps SVG ink visible when changing the entry character on an older matrix", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 3, columns: 3, format: "brackets" });
+    });
+    const element = selectedMatrix()!.members[0];
+    // Image borders are transparent; legacy matrix metadata did not store ink.
+    expect(element.strokeColor).toBe("transparent");
+    API.updateElement(element, {
+      customData: {
+        matrix: { ...element.customData!.matrix, color: undefined },
+      },
+    });
+    for (const entrySymbol of ["d", "W", "a"]) {
+      fireEvent.change(screen.getByLabelText("Entry character"), {
+        target: { value: entrySymbol },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() =>
+        expect(selectedMatrix()!.settings.entrySymbol).toBe(entrySymbol),
+      );
+      const svg = selectedMatrixSvg();
+      expect(svg.getAttribute("color")).toBe("#1e1e1e");
+      expect(svg.querySelectorAll("path").length).toBeGreaterThan(0);
+      expect(svg.querySelectorAll('[data-mml-node="msub"]')).toHaveLength(9);
+    }
+  });
+
+  it("preserves matrix ink through image edits, reloads, and conversion back to square cells", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 1, columns: 2, format: "cells" });
+    });
+    const groupId = selectedMatrix()!.groupId;
+    API.updateElement(selectedMatrix()!.members[0], { strokeColor: "#e03131" });
+    for (const format of ["brackets", "dimensions", "brackets"] as const) {
+      await act(async () => {
+        await saveMatrix(
+          h.app,
+          { rows: 1, columns: 2, format, entrySymbol: "d" },
+          groupId,
+        );
+      });
+      expect(selectedMatrixSvg().getAttribute("color")).toBe("#e03131");
+      act(() => {
+        h.app.api.updateScene({ elements: restoreElements(h.elements, null) });
+      });
+    }
+    await act(async () => {
+      await saveMatrix(
+        h.app,
+        { rows: 1, columns: 2, format: "cells" },
+        groupId,
+      );
+    });
+    expect(
+      selectedMatrix()!.members.every(
+        (element) => element.strokeColor === "#e03131",
+      ),
+    ).toBe(true);
   });
 
   it("keeps the existing values and shows an error when the replacement image fails to load", async () => {
@@ -240,7 +485,11 @@ describe("matrices", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
     await waitFor(() => expect(h.state.openDialog).toBeNull());
     const group = selectedMatrix()!;
-    expect(group.settings).toEqual({ rows: 2, columns: 4, format: "cells" });
+    expect(group.settings).toMatchObject({
+      rows: 2,
+      columns: 4,
+      format: "cells",
+    });
     const cells = group.members.filter(
       (element) => element.type === "rectangle",
     );

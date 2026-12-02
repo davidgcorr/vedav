@@ -1,4 +1,5 @@
 import { useState } from "react";
+import tinycolor from "tinycolor2";
 
 import { t } from "../../i18n";
 import { useApp, useExcalidrawSetAppState } from "../App";
@@ -9,6 +10,32 @@ import { saveMatrix } from "./data";
 import "./MatrixProperties.scss";
 
 import type { MatrixSettings } from "./data";
+
+const MatrixColorInput = ({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) => (
+  <div className="matrix-properties__color-control">
+    <input
+      type="color"
+      aria-label={`${label} picker`}
+      value={tinycolor(value).toHexString()}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+    <input
+      type="text"
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+      spellCheck={false}
+    />
+  </div>
+);
 
 export const MatrixProperties = ({
   settings,
@@ -25,6 +52,11 @@ export const MatrixProperties = ({
   const [format, setFormat] = useState(settings.format);
   const [cellFill, setCellFill] = useState(settings.cellFill ?? "0");
   const [entrySymbol, setEntrySymbol] = useState(settings.entrySymbol ?? "a");
+  const [matrixName, setMatrixName] = useState(settings.matrixName ?? "A");
+  const [color, setColor] = useState(settings.color ?? "#1e1e1e");
+  const [backgroundColor, setBackgroundColor] = useState(
+    settings.backgroundColor ?? "transparent",
+  );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async (fillCells = false) => {
@@ -39,11 +71,21 @@ export const MatrixProperties = ({
           rows: Number(rows),
           columns: Number(columns),
           format,
+          ...(!groupId || color !== (settings.color ?? "#1e1e1e")
+            ? { color }
+            : {}),
+          ...(!groupId ||
+          backgroundColor !== (settings.backgroundColor ?? "transparent")
+            ? { backgroundColor }
+            : {}),
           ...(settings.cellFill !== undefined || cellFill !== "0" || fillCells
             ? { cellFill }
             : {}),
           ...(settings.entrySymbol !== undefined || entrySymbol !== "a"
             ? { entrySymbol }
+            : {}),
+          ...(settings.matrixName !== undefined || matrixName !== "A"
+            ? { matrixName }
             : {}),
         },
         groupId,
@@ -133,6 +175,42 @@ export const MatrixProperties = ({
               onChange={(event) => setEntrySymbol(event.currentTarget.value)}
             />
           </label>
+        )}
+        {format === "dimensions" && (
+          <label>
+            {t("labels.matrixName")}
+            <input
+              type="text"
+              required
+              value={matrixName}
+              onChange={(event) => setMatrixName(event.currentTarget.value)}
+              spellCheck={false}
+            />
+          </label>
+        )}
+        <div>
+          <span>{t("labels.matrixColor")}</span>
+          <MatrixColorInput
+            label={t("labels.matrixColor")}
+            value={color}
+            onChange={setColor}
+          />
+        </div>
+        {format === "cells" && (
+          <div>
+            <span>{t("labels.matrixBackground")}</span>
+            <MatrixColorInput
+              label={t("labels.matrixBackground")}
+              value={backgroundColor}
+              onChange={setBackgroundColor}
+            />
+            <button
+              type="button"
+              onClick={() => setBackgroundColor("transparent")}
+            >
+              {t("labels.matrixTransparentBackground")}
+            </button>
+          </div>
         )}
         <p className="matrix-properties__hint">{t("labels.matrixHint")}</p>
         <output aria-live="polite">

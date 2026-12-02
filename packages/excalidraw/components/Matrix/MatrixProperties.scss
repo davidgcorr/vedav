@@ -24,6 +24,19 @@
     font: inherit;
   }
 
+  &__color-control {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.3rem 0;
+
+    input[type="color"] {
+      flex: 0 0 2.5rem;
+      height: 2rem;
+      padding: 0.15rem;
+      cursor: pointer;
+    }
+  }
+
   button {
     cursor: pointer;
   }

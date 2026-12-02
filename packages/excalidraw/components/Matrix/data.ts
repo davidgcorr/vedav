@@ -1,4 +1,9 @@
-import { randomId, viewportCoordsToSceneCoords } from "@excalidraw/common";
+import {
+  isTransparent,
+  normalizeInputColor,
+  randomId,
+  viewportCoordsToSceneCoords,
+} from "@excalidraw/common";
 import { CaptureUpdateAction, newElementWith } from "@excalidraw/element";
 import { getCommonBounds } from "@excalidraw/element/bounds";
 import { loadHTMLImageElement } from "@excalidraw/element/image";
@@ -21,6 +26,9 @@ export type MatrixSettings = {
   format: "cells" | "brackets" | "dimensions";
   cellFill?: string;
   entrySymbol?: string;
+  matrixName?: string;
+  color?: string;
+  backgroundColor?: string;
 };
 
 export const validateMatrixSettings = (settings: MatrixSettings) => {
@@ -58,7 +66,35 @@ export const validateMatrixSettings = (settings: MatrixSettings) => {
       "Use a single-line cell value up to 100 characters and one non-space entry character.",
     );
   }
-  return settings;
+  if (
+    settings.matrixName !== undefined &&
+    (typeof settings.matrixName !== "string" ||
+      !/^\p{L}$/u.test(settings.matrixName))
+  ) {
+    throw new Error("Use a single letter for the matrix name.");
+  }
+  for (const value of [settings.color, settings.backgroundColor]) {
+    if (
+      value !== undefined &&
+      (typeof value !== "string" || !normalizeInputColor(value))
+    ) {
+      throw new Error("Enter a valid matrix color and cell background color.");
+    }
+  }
+  if (settings.color !== undefined && isTransparent(settings.color)) {
+    throw new Error(
+      "Choose a visible matrix color. Cell backgrounds can be transparent.",
+    );
+  }
+  return {
+    ...settings,
+    ...(settings.color !== undefined
+      ? { color: normalizeInputColor(settings.color)! }
+      : {}),
+    ...(settings.backgroundColor !== undefined
+      ? { backgroundColor: normalizeInputColor(settings.backgroundColor)! }
+      : {}),
+  };
 };
 
 export const getMatrixGroup = (
@@ -83,8 +119,20 @@ export const getMatrixGroup = (
     return null;
   }
   try {
-    const { rows, columns, format, cellFill, entrySymbol } =
-      anchor.customData!.matrix;
+    const {
+      rows,
+      columns,
+      format,
+      cellFill,
+      entrySymbol,
+      matrixName,
+      color: savedColor,
+      backgroundColor: savedBackground,
+    } = anchor.customData!.matrix;
+    const cell = members.find((element) => element.type === "rectangle");
+    const color =
+      cell && !isTransparent(cell.strokeColor) ? cell.strokeColor : savedColor;
+    const backgroundColor = cell?.backgroundColor ?? savedBackground;
     return {
       groupId,
       members,
@@ -94,6 +142,9 @@ export const getMatrixGroup = (
         format,
         ...(cellFill !== undefined ? { cellFill } : {}),
         ...(entrySymbol !== undefined ? { entrySymbol } : {}),
+        ...(matrixName !== undefined ? { matrixName } : {}),
+        ...(color !== undefined ? { color } : {}),
+        ...(backgroundColor !== undefined ? { backgroundColor } : {}),
       }),
     };
   } catch {
@@ -106,9 +157,10 @@ export const matrixLatex = ({
   columns,
   format,
   entrySymbol = "a",
+  matrixName = "A",
 }: MatrixSettings) => {
   if (format === "dimensions") {
-    return String.raw`A \in \mathbb{R}^{${rows} \times ${columns}}`;
+    return String.raw`${matrixName} \in \mathbb{R}^{${rows} \times ${columns}}`;
   }
   // Treat the character as a literal, so TeX delimiters cannot alter the grid.
   const escaped: Record<string, string> = {
@@ -157,6 +209,31 @@ export const saveMatrix = async (
   if (app.state.viewModeEnabled || (groupId && !initial)) {
     throw new Error("This matrix is no longer editable.");
   }
+  if (
+    settings.matrixName === undefined &&
+    initial?.settings.matrixName !== undefined
+  ) {
+    settings.matrixName = initial.settings.matrixName;
+  }
+  // Image strokeColor is always transparent, regardless of its SVG's ink.
+  // Keep the ink in matrix metadata instead; older images fall back to black.
+  const savedColor = settings.color ?? initial?.settings.color;
+  const strokeColor = initial?.members[0].strokeColor;
+  const color =
+    typeof savedColor === "string" && !isTransparent(savedColor)
+      ? savedColor
+      : strokeColor && !isTransparent(strokeColor)
+      ? strokeColor
+      : "#1e1e1e";
+  const backgroundColor =
+    settings.backgroundColor ??
+    initial?.settings.backgroundColor ??
+    "transparent";
+  const recolor =
+    settings.color !== undefined && settings.color !== initial?.settings.color;
+  const recolorBackground =
+    settings.backgroundColor !== undefined &&
+    settings.backgroundColor !== initial?.settings.backgroundColor;
   let formula: Awaited<ReturnType<typeof renderLatex>> | undefined;
   let imageFile:
     | Parameters<AppClassProperties["api"]["addFiles"]>[0][number]
@@ -168,7 +245,7 @@ export const saveMatrix = async (
         version: 1,
         source: matrixLatex(settings),
         fontSize: 28,
-        color: initial?.members[0].strokeColor ?? "#1e1e1e",
+        color,
       },
       app.ownerDocument,
     );
@@ -214,7 +291,7 @@ export const saveMatrix = async (
   const template = previous?.members[0];
   const groupIds = [id, ...(template?.groupIds.slice(1) ?? [])];
   const metadata = (role: string) => ({
-    matrix: { version: 1, ...settings, role },
+    matrix: { version: 1, ...settings, role, color, backgroundColor },
   });
   const created: ExcalidrawElement[] = [];
   if (settings.format === "cells") {
@@ -245,7 +322,9 @@ export const saveMatrix = async (
           fontSize: oldLabel?.type === "text" ? oldLabel.fontSize : 20,
           fontFamily:
             oldLabel?.type === "text" ? oldLabel.fontFamily : undefined,
-          strokeColor: oldLabel?.strokeColor ?? old?.strokeColor ?? "#1e1e1e",
+          strokeColor: recolor
+            ? color
+            : oldLabel?.strokeColor ?? old?.strokeColor ?? color,
           textAlign: "center",
           verticalAlign: "middle",
           groupIds,
@@ -258,8 +337,10 @@ export const saveMatrix = async (
           y: row * size,
           width: size,
           height: size,
-          strokeColor: old?.strokeColor ?? template?.strokeColor ?? "#1e1e1e",
-          backgroundColor: old?.backgroundColor ?? "transparent",
+          strokeColor: recolor ? color : old?.strokeColor ?? color,
+          backgroundColor: recolorBackground
+            ? backgroundColor
+            : old?.backgroundColor ?? backgroundColor,
           fillStyle: old?.fillStyle ?? "hachure",
           roughness: old?.roughness ?? 1,
           strokeWidth: old?.strokeWidth ?? 2,
@@ -313,7 +394,6 @@ export const saveMatrix = async (
         fileId: imageFile.id,
         status: "saved",
         groupIds,
-        strokeColor: template?.strokeColor ?? "#1e1e1e",
         customData: metadata("formula"),
       }),
     );
@@ -372,6 +452,8 @@ export const saveMatrix = async (
           angle: positioned.angle,
           frameId: positioned.frameId,
           groupIds: positioned.groupIds,
+          strokeColor: positioned.strokeColor,
+          backgroundColor: positioned.backgroundColor,
           customData: { ...old.customData, ...positioned.customData },
           boundElements: [
             ...(positioned.boundElements ?? []),
