@@ -1,6 +1,7 @@
 import { randomId, viewportCoordsToSceneCoords } from "@excalidraw/common";
 import { CaptureUpdateAction, newElementWith } from "@excalidraw/element";
 import { getCommonBounds } from "@excalidraw/element/bounds";
+import { loadHTMLImageElement } from "@excalidraw/element/image";
 import {
   newElement,
   newImageElement,
@@ -160,6 +161,7 @@ export const saveMatrix = async (
   let imageFile:
     | Parameters<AppClassProperties["api"]["addFiles"]>[0][number]
     | undefined;
+  let decodedImage: HTMLImageElement | undefined;
   if (settings.format !== "cells") {
     formula = await renderLatex(
       {
@@ -186,6 +188,18 @@ export const saveMatrix = async (
       created: Date.now(),
       lastRetrieved: Date.now(),
     };
+    try {
+      decodedImage = await loadHTMLImageElement(dataURL, () =>
+        app.renderEnvironment.createImage(),
+      );
+      if (!decodedImage.naturalWidth || !decodedImage.naturalHeight) {
+        throw new Error("Empty matrix image");
+      }
+    } catch {
+      throw new Error(
+        "The matrix could not be rendered. Your previous matrix has been kept. Try applying again.",
+      );
+    }
   }
   // Rendering is asynchronous: resolve the group again before committing.
   const previous = resolvePrevious();
@@ -386,8 +400,14 @@ export const saveMatrix = async (
   const oldIds = new Set(previous?.members.map((element) => element.id));
   const elements = app.api.getSceneElementsIncludingDeleted();
   const existingIds = new Set(elements.map((element) => element.id));
-  if (imageFile) {
+  if (imageFile && decodedImage) {
     app.api.addFiles([imageFile]);
+    // addFiles invalidates cached images for existing scene elements. Seed the
+    // decoded replacement afterwards, before exposing its new fileId to render.
+    app.imageCache.set(imageFile.id, {
+      image: decodedImage,
+      mimeType: "image/svg+xml",
+    });
   }
   app.api.updateScene({
     elements: [

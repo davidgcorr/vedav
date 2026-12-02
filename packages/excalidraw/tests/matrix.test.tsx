@@ -14,6 +14,7 @@ import { restoreElements } from "../data/restore";
 import { renderLatex, sampleLatex } from "../components/Latex/data";
 
 import { API } from "./helpers/api";
+import { mockMultipleHTMLImageElements } from "./helpers/mocks";
 import { act, fireEvent, render, screen, waitFor } from "./test-utils";
 
 const { h } = window;
@@ -24,6 +25,118 @@ const selectedMatrix = () =>
   );
 
 describe("matrices", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    mockMultipleHTMLImageElements(
+      Array.from({ length: 30 }, () => [100, 100] as const),
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the existing values and shows an error when the replacement image fails to load", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, {
+        rows: 2,
+        columns: 2,
+        format: "brackets",
+        entrySymbol: "a",
+      });
+    });
+    const original = selectedMatrix()!;
+    const originalFileCount = Object.keys(h.app.api.getFiles()).length;
+    vi.spyOn(h.app.renderEnvironment, "createImage").mockImplementation(() => {
+      const image = h.app.ownerDocument.createElement("img");
+      queueMicrotask(() =>
+        image.onerror?.(new h.app.ownerWindow.Event("error")),
+      );
+      return image;
+    });
+    fireEvent.change(screen.getByLabelText("Entry character"), {
+      target: { value: "b" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "previous matrix has been kept",
+      ),
+    );
+    expect(selectedMatrix()!.members).toEqual(original.members);
+    expect(selectedMatrix()!.settings.entrySymbol).toBe("a");
+    expect(Object.keys(h.app.api.getFiles())).toHaveLength(originalFileCount);
+    expect(screen.getByRole("button", { name: "Apply matrix" })).toBeEnabled();
+  });
+
+  it("keeps an immediately drawable image through repeated value changes and undo", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "brackets" });
+    });
+    const groupId = selectedMatrix()!.groupId;
+    const imageId = selectedMatrix()!.members[0].id;
+    const assertDrawable = () => {
+      const element = selectedMatrix()!.members[0];
+      expect(element.id).toBe(imageId);
+      if (element.type !== "image") {
+        throw new Error("Expected a matrix image");
+      }
+      const image = h.app.imageCache.get(element.fileId!)?.image;
+      expect(image).toBeInstanceOf(h.app.ownerWindow.HTMLImageElement);
+      expect((image as HTMLImageElement).naturalWidth).toBeGreaterThan(0);
+    };
+    for (const entrySymbol of ["b", "W", "a", "&"]) {
+      await act(async () => {
+        await saveMatrix(
+          h.app,
+          { rows: 2, columns: 2, format: "brackets", entrySymbol },
+          groupId,
+        );
+      });
+      assertDrawable();
+    }
+    API.executeAction(createUndoAction(h.history));
+    expect(selectedMatrix()!.settings.entrySymbol).toBe("a");
+    assertDrawable();
+  });
+
+  it("keeps the previous matrix visible until the replacement image is decoded", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "cells" });
+    });
+    const original = selectedMatrix()!;
+    const images: HTMLImageElement[] = [];
+    vi.spyOn(h.app.renderEnvironment, "createImage").mockImplementation(() => {
+      const image = h.app.ownerDocument.createElement("img");
+      Object.defineProperty(image, "naturalWidth", { value: 100 });
+      Object.defineProperty(image, "naturalHeight", { value: 100 });
+      images.push(image);
+      return image;
+    });
+    let pending: Promise<void>;
+    act(() => {
+      pending = saveMatrix(
+        h.app,
+        { rows: 2, columns: 2, format: "brackets", entrySymbol: "b" },
+        original.groupId,
+      );
+    });
+    await waitFor(() => expect(images.length).toBeGreaterThan(0));
+    expect(selectedMatrix()!.settings.format).toBe("cells");
+    await act(async () => {
+      images[0].onload?.(new h.app.ownerWindow.Event("load"));
+      await pending;
+    });
+    const image = selectedMatrix()!.members[0];
+    expect(image.type).toBe("image");
+    if (image.type === "image") {
+      expect(h.app.imageCache.get(image.fileId!)?.image).toBe(images[0]);
+    }
+  });
+
   it("fills all square cells, preserves individual edits on resize, and can refill with the same value", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
