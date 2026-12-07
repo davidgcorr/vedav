@@ -59,7 +59,7 @@
     "insertArray": "Insert array / vector",
     "arrayProperties": "Array / vector",
     "arrayValues": "Values",
-    "arrayHint": "Type a phrase: spaces and punctuation split it into cells. Use a JSON array to keep phrases or punctuation inside a cell. Double-click a cell to edit its value on the canvas.",
+    "arrayHint": "Separate values with spaces or commas. Decimal points, number signs, and scientific notation are kept. Phrase punctuation splits cells; use a JSON array to keep phrases or punctuation inside a cell. Double-click a cell to edit its value on the canvas.",
     "arrayLayout": "Layout",
     "arrayHorizontal": "Horizontal array",
     "arrayVertical": "Vertical vector",

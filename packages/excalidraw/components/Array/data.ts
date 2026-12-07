@@ -25,10 +25,14 @@ export const parseArrayValues = (source: string): string[] => {
   } catch {
     values = source;
   }
-  // JSON arrays preserve exact cell contents. Plain phrases (including a
-  // quoted JSON string) become words; repeated delimiters never add empty cells.
+  // Keep decimal points and signs inside numeric tokens while still splitting
+  // phrases on punctuation. Boundaries prevent splitting words such as 3D.
+  // JSON arrays keep explicit cell boundaries, including empty cells.
   if (typeof values === "string") {
-    values = values.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+    values =
+      values.match(
+        /(?<![\p{L}\p{N}_])[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?![\p{L}\p{N}_])|[^\s\p{P}\p{S}]+/gu,
+      ) ?? [];
   }
   if (
     !Array.isArray(values) &&

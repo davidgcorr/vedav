@@ -23,6 +23,54 @@ const selectedArray = () =>
   );
 
 describe("rough arrays", () => {
+  it("keeps signed decimals and scientific notation in plain and quoted input", () => {
+    expect(
+      parseArrayValues(
+        '"0.151", "-0.369", "0.102", "0.398", "-0.125", "0.261", "-0.048", "0.340", "-0.195", "0.179"',
+      ),
+    ).toEqual([
+      "0.151",
+      "-0.369",
+      "0.102",
+      "0.398",
+      "-0.125",
+      "0.261",
+      "-0.048",
+      "0.340",
+      "-0.195",
+      "0.179",
+    ]);
+    expect(
+      parseArrayValues("0.151, -0.369; +0.102 | -.5 .25 1e-3 -2.5E+4"),
+    ).toEqual(["0.151", "-0.369", "+0.102", "-.5", ".25", "1e-3", "-2.5E+4"]);
+    expect(parseArrayValues('"-0.369"')).toEqual(["-0.369"]);
+    expect(parseArrayValues("3D, v2, item123, 123abc")).toEqual([
+      "3D",
+      "v2",
+      "item123",
+      "123abc",
+    ]);
+  });
+
+  it.each([
+    '"0.151", "-0.369", "0.102", "0.398", "-0.125", "0.261", "-0.048", "0.340", "-0.195", "0.179"',
+    "[0.151, -0.369, 0.102, 0.398, -0.125, 0.261, -0.048, 0.340, -0.195, 0.179]",
+  ])(
+    "applies a floating point vector without splitting numbers: %s",
+    async (source) => {
+      await render(<Excalidraw />);
+      fireEvent.click(screen.getByTestId("toolbar-array"));
+      fireEvent.change(screen.getByLabelText("Values"), {
+        target: { value: source },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+      expect(selectedArray()!.cells).toHaveLength(10);
+      expect(selectedArray()!.settings.values.map(Number)).toEqual([
+        0.151, -0.369, 0.102, 0.398, -0.125, 0.261, -0.048, 0.34, -0.195, 0.179,
+      ]);
+    },
+  );
+
   it("renders the array icon at toolbar scale and inserts with Y", async () => {
     await render(<Excalidraw />);
     const button = screen.getByTestId("toolbar-array");
