@@ -1,6 +1,8 @@
 import React from "react";
 import { within } from "@testing-library/react";
 
+import { getCommonBounds } from "@excalidraw/element";
+
 import { Excalidraw } from "../index";
 import {
   getMatrixGroup,
@@ -13,9 +15,11 @@ import { actionDuplicateSelection } from "../actions/actionDuplicateSelection";
 import { restoreElements } from "../data/restore";
 import { renderLatex, sampleLatex } from "../components/Latex/data";
 import { dataURLToString } from "../data/blob";
+import { renderSummarizedMatrix } from "../components/Matrix/renderSummarizedMatrix";
 
 import { API } from "./helpers/api";
 import { mockMultipleHTMLImageElements } from "./helpers/mocks";
+import { Keyboard, Pointer, UI } from "./helpers/ui";
 import { act, fireEvent, render, screen, waitFor } from "./test-utils";
 
 const { h } = window;
@@ -48,6 +52,232 @@ describe("matrices", () => {
     vi.unstubAllGlobals();
   });
 
+  it("customizes stroke width for cells and every mathematical format, preserving it on edits and reload", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Matrix stroke width"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    const cells = () =>
+      selectedMatrix()!.members.filter(
+        (element) => element.type === "rectangle",
+      );
+    expect(cells().every((cell) => cell.strokeWidth === 4)).toBe(true);
+    const firstId = cells()[0].id;
+    fireEvent.change(screen.getByLabelText("Matrix stroke width"), {
+      target: { value: "6" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(6));
+    expect(cells()[0].id).toBe(firstId);
+    expect(cells().every((cell) => cell.strokeWidth === 6)).toBe(true);
+    for (const format of ["brackets", "summarized", "dimensions"] as const) {
+      fireEvent.change(screen.getByLabelText("Matrix format"), {
+        target: { value: format },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() =>
+        expect(selectedMatrix()!.settings.format).toBe(format),
+      );
+      const svg = selectedMatrixSvg();
+      expect(svg.getAttribute("data-matrix-stroke-width")).toBe("6");
+      const glyph = svg.querySelector("path:not([data-matrix-brackets])")!;
+      expect(glyph.getAttribute("stroke-width")).toBe("2.5");
+      expect(glyph.getAttribute("vector-effect")).toBe("non-scaling-stroke");
+      if (format === "summarized") {
+        expect(
+          svg
+            .querySelector("[data-matrix-brackets]")!
+            .getAttribute("stroke-width"),
+        ).toBe("6");
+      }
+    }
+    fireEvent.change(screen.getByLabelText("Matrix stroke width"), {
+      target: { value: "1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(1));
+    expect(
+      selectedMatrixSvg().querySelector("path")!.getAttribute("stroke-width"),
+    ).toBe("0");
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)!.settings.strokeWidth).toBe(1);
+    API.executeAction(createUndoAction(h.history));
+    expect(selectedMatrix()!.settings.strokeWidth).toBe(6);
+    for (const strokeWidth of [0, -1, 9, NaN, Infinity]) {
+      expect(() =>
+        validateMatrixSettings({
+          rows: 2,
+          columns: 2,
+          format: "cells",
+          strokeWidth,
+        }),
+      ).toThrow("1 to 8");
+    }
+  });
+
+  it.each(["brackets", "summarized", "dimensions"] as const)(
+    "resizes %s from edges independently and preserves resizing on Apply",
+    async (format) => {
+      await render(<Excalidraw />);
+      await act(async () => {
+        await saveMatrix(h.app, { rows: 4, columns: 4, format });
+      });
+      const original = selectedMatrix()!.members[0];
+      const originalWidth = original.width;
+      const originalHeight = original.height;
+      const resizeEdge = (edge: "e" | "s", amount: number) => {
+        const element = selectedMatrix()!.members[0];
+        const mouse = new Pointer("mouse");
+        mouse.moveTo(
+          edge === "e"
+            ? element.x + element.width
+            : element.x + element.width / 2,
+          edge === "s"
+            ? element.y + element.height
+            : element.y + element.height / 2,
+        );
+        mouse.down();
+        mouse.move(edge === "e" ? amount : 0, edge === "s" ? amount : 0);
+        mouse.up();
+      };
+      resizeEdge("e", -30);
+      expect(selectedMatrix()!.members[0].width).toBeCloseTo(
+        originalWidth - 30,
+      );
+      expect(selectedMatrix()!.members[0].height).toBeCloseTo(originalHeight);
+      const heightReduction = Math.min(20, originalHeight / 4);
+      resizeEdge("s", -heightReduction);
+      const resized = selectedMatrix()!.members[0];
+      expect(resized.width).toBeCloseTo(originalWidth - 30);
+      expect(resized.height).toBeCloseTo(originalHeight - heightReduction);
+      const width = resized.width;
+      const height = resized.height;
+      fireEvent.change(screen.getByLabelText("Matrix color"), {
+        target: { value: "#1971c2" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() =>
+        expect(selectedMatrix()!.settings.color).toBe("#1971c2"),
+      );
+      expect(selectedMatrix()!.members[0].width).toBeCloseTo(width);
+      expect(selectedMatrix()!.members[0].height).toBeCloseTo(height);
+      const restored = restoreElements(h.elements, null);
+      const restoredMatrix = getMatrixGroup(restored, restored)!;
+      expect(restoredMatrix.members[0].width).toBeCloseTo(width);
+      expect(restoredMatrix.members[0].height).toBeCloseTo(height);
+      Keyboard.withModifierKeys({ shift: true }, () => resizeEdge("e", -10));
+      const constrained = selectedMatrix()!.members[0];
+      expect(constrained.width / constrained.height).toBeCloseTo(
+        width / height,
+      );
+      API.executeAction(createUndoAction(h.history));
+      expect(selectedMatrix()!.members[0].width).toBeCloseTo(width);
+      expect(selectedMatrix()!.members[0].height).toBeCloseTo(height);
+    },
+  );
+
+  it("resizes square-cell matrix edges independently, and keeps normal image edges proportional", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "cells" });
+    });
+    const mouse = new Pointer("mouse");
+    const bounds = () => getCommonBounds(selectedMatrix()!.members);
+    const [x1, y1, x2, y2] = bounds();
+    mouse.moveTo(x2 + 3, (y1 + y2) / 2);
+    mouse.down();
+    mouse.move(-24, 0);
+    mouse.up();
+    let [nx1, ny1, nx2, ny2] = bounds();
+    expect(nx2 - nx1).toBeCloseTo(x2 - x1 - 24);
+    expect(ny2 - ny1).toBeCloseTo(y2 - y1);
+    mouse.moveTo((nx1 + nx2) / 2, ny2 + 3);
+    mouse.down();
+    mouse.move(0, -16);
+    mouse.up();
+    [nx1, ny1, nx2, ny2] = bounds();
+    expect(nx2 - nx1).toBeCloseTo(x2 - x1 - 24);
+    expect(ny2 - ny1).toBeCloseTo(y2 - y1 - 16);
+    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Apply matrix" }),
+      ).toBeEnabled(),
+    );
+    const [ax1, ay1, ax2, ay2] = bounds();
+    expect(ax2 - ax1).toBeCloseTo(nx2 - nx1);
+    expect(ay2 - ay1).toBeCloseTo(ny2 - ny1);
+    const image = API.createElement({
+      type: "image",
+      x: 200,
+      y: 200,
+      width: 120,
+      height: 100,
+    });
+    API.setElements([image]);
+    UI.resize(image, "e", [-20, 0]);
+    expect(h.elements[0].width / h.elements[0].height).toBeCloseTo(1.2);
+  });
+
+  it.each([
+    [100, 100, "square"],
+    [1000, 100, "tall"],
+    [100, 1000, "wide"],
+    [101, 100, "tall"],
+    [100, 101, "wide"],
+    [10000, 1, "tall"],
+    [1, 10000, "wide"],
+    [1, 1, "square"],
+    [2, 2, "square"],
+  ] as const)(
+    "draws %s × %s summarized matrices %s without stretching the entries",
+    async (rows, columns, shape) => {
+      await render(<Excalidraw />);
+      const settings = { rows, columns, format: "summarized" as const };
+      const data = { ...sampleLatex(), source: matrixLatex(settings) };
+      const { svg } = await renderSummarizedMatrix(
+        data,
+        h.app.ownerDocument,
+        settings,
+      );
+      const matrix = svg.querySelector("[data-matrix-width]")!;
+      const matrixWidth = Number(matrix.getAttribute("data-matrix-width"));
+      const matrixHeight = Number(matrix.getAttribute("data-matrix-height"));
+      if (shape === "square") {
+        expect(matrixWidth).toBeCloseTo(matrixHeight);
+      } else if (shape === "tall") {
+        expect(matrixHeight).toBeGreaterThan(matrixWidth);
+      } else {
+        expect(matrixWidth).toBeGreaterThan(matrixHeight);
+      }
+      expect(
+        Math.max(matrixWidth / matrixHeight, matrixHeight / matrixWidth),
+      ).toBeLessThanOrEqual(2.5);
+      const caption = svg.querySelector("[data-matrix-dimensions]")!;
+      expect(Number(caption.getAttribute("y"))).toBeGreaterThan(matrixHeight);
+      expect(
+        Number(caption.getAttribute("x")) +
+          Number(caption.getAttribute("width")) / 2,
+      ).toBeCloseTo(Number(svg.getAttribute("width")) / 2);
+      const first = matrix.querySelector("svg")!;
+      const naturalEntry = await renderLatex(
+        { ...data, source: "a_{1,1}" },
+        h.app.ownerDocument,
+      );
+      expect(first.getAttribute("width")).toBe(
+        naturalEntry.svg.getAttribute("width"),
+      );
+      expect(first.getAttribute("height")).toBe(
+        naturalEntry.svg.getAttribute("height"),
+      );
+      expect(first.getAttribute("transform")).toBeNull();
+    },
+  );
+
   it("inserts large summarized brackets with diagonal dots and dimensions below, then edits the entry and color", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
@@ -77,6 +307,10 @@ describe("matrices", () => {
       selectedMatrixSvg().querySelectorAll('[data-mml-node="msub"]'),
     ).toHaveLength(2);
     expect(selectedMatrix()!.members).toHaveLength(1);
+    const bounds = selectedMatrixSvg().querySelector("[data-matrix-width]")!;
+    expect(Number(bounds.getAttribute("data-matrix-width"))).toBeGreaterThan(
+      Number(bounds.getAttribute("data-matrix-height")),
+    );
     const elementId = selectedMatrix()!.members[0].id;
     fireEvent.change(screen.getByLabelText("Entry character"), {
       target: { value: "d" },

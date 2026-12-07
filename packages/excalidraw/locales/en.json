@@ -26,6 +26,7 @@
     "matrixRows": "Rows",
     "matrixColumns": "Columns",
     "matrixFormat": "Matrix format",
+    "matrixStrokeWidth": "Matrix stroke width",
     "matrixName": "Matrix name",
     "matrixColor": "Matrix color",
     "matrixBackground": "Cell background color",

@@ -15,7 +15,11 @@ import {
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
-import { generateIdFromFile, getDataURL } from "../../data/blob";
+import {
+  dataURLToString,
+  generateIdFromFile,
+  getDataURL,
+} from "../../data/blob";
 import { renderLatex } from "../Latex/data";
 
 import type { AppClassProperties } from "../../types";
@@ -29,6 +33,7 @@ export type MatrixSettings = {
   matrixName?: string;
   color?: string;
   backgroundColor?: string;
+  strokeWidth?: number;
 };
 
 export const validateMatrixSettings = (settings: MatrixSettings) => {
@@ -73,6 +78,14 @@ export const validateMatrixSettings = (settings: MatrixSettings) => {
   ) {
     throw new Error("Use a single letter for the matrix name.");
   }
+  if (
+    settings.strokeWidth !== undefined &&
+    (!Number.isFinite(settings.strokeWidth) ||
+      settings.strokeWidth < 1 ||
+      settings.strokeWidth > 8)
+  ) {
+    throw new Error("Choose a matrix stroke width from 1 to 8.");
+  }
   for (const value of [settings.color, settings.backgroundColor]) {
     if (
       value !== undefined &&
@@ -102,13 +115,16 @@ export const getMatrixGroup = (
   selected: readonly ExcalidrawElement[],
 ) => {
   const anchor = selected.find(
-    (element) => element.customData?.matrix?.version === 1,
+    (element) =>
+      !element.isDeleted && element.customData?.matrix?.version === 1,
   );
   const groupId = anchor?.groupIds[0];
   if (
     !anchor ||
     !groupId ||
-    selected.some((element) => !element.groupIds.includes(groupId))
+    selected.some(
+      (element) => !element.isDeleted && !element.groupIds.includes(groupId),
+    )
   ) {
     return null;
   }
@@ -128,11 +144,13 @@ export const getMatrixGroup = (
       matrixName,
       color: savedColor,
       backgroundColor: savedBackground,
+      strokeWidth: savedStrokeWidth,
     } = anchor.customData!.matrix;
     const cell = members.find((element) => element.type === "rectangle");
     const color =
       cell && !isTransparent(cell.strokeColor) ? cell.strokeColor : savedColor;
     const backgroundColor = cell?.backgroundColor ?? savedBackground;
+    const strokeWidth = cell?.strokeWidth ?? savedStrokeWidth;
     return {
       groupId,
       members,
@@ -145,6 +163,7 @@ export const getMatrixGroup = (
         ...(matrixName !== undefined ? { matrixName } : {}),
         ...(color !== undefined ? { color } : {}),
         ...(backgroundColor !== undefined ? { backgroundColor } : {}),
+        ...(strokeWidth !== undefined ? { strokeWidth } : {}),
       }),
     };
   } catch {
@@ -152,16 +171,7 @@ export const getMatrixGroup = (
   }
 };
 
-export const matrixLatex = ({
-  rows,
-  columns,
-  format,
-  entrySymbol = "a",
-  matrixName = "A",
-}: MatrixSettings) => {
-  if (format === "dimensions") {
-    return String.raw`${matrixName} \in \mathbb{R}^{${rows} \times ${columns}}`;
-  }
+export const matrixEntrySymbol = (entrySymbol: string) => {
   // Treat the character as a literal, so TeX delimiters cannot alter the grid.
   const escaped: Record<string, string> = {
     "\\": String.raw`\backslash`,
@@ -175,9 +185,22 @@ export const matrixLatex = ({
     "^": String.raw`\text{\textasciicircum}`,
     "~": String.raw`\text{\textasciitilde}`,
   };
-  const symbol = /[\p{L}\p{N}]/u.test(entrySymbol)
+  return /[\p{L}\p{N}]/u.test(entrySymbol)
     ? entrySymbol
     : `{${escaped[entrySymbol] ?? entrySymbol}}`;
+};
+
+export const matrixLatex = ({
+  rows,
+  columns,
+  format,
+  entrySymbol = "a",
+  matrixName = "A",
+}: MatrixSettings) => {
+  if (format === "dimensions") {
+    return String.raw`${matrixName} \in \mathbb{R}^{${rows} \times ${columns}}`;
+  }
+  const symbol = matrixEntrySymbol(entrySymbol);
   if (format === "summarized") {
     const entry = (row: number, column: number) =>
       `${symbol}_{${row},${column}}`;
@@ -263,13 +286,22 @@ export const saveMatrix = async (
   const recolorBackground =
     settings.backgroundColor !== undefined &&
     settings.backgroundColor !== initial?.settings.backgroundColor;
+  const strokeWidth =
+    settings.strokeWidth ?? initial?.settings.strokeWidth ?? 2;
+  const restroke =
+    settings.strokeWidth !== undefined &&
+    settings.strokeWidth !== initial?.settings.strokeWidth;
   let formula: Awaited<ReturnType<typeof renderLatex>> | undefined;
   let imageFile:
     | Parameters<AppClassProperties["api"]["addFiles"]>[0][number]
     | undefined;
   let decodedImage: HTMLImageElement | undefined;
   if (settings.format !== "cells") {
-    formula = await renderLatex(
+    const render =
+      settings.format === "summarized"
+        ? (await import("./renderSummarizedMatrix")).renderSummarizedMatrix
+        : renderLatex;
+    formula = await render(
       {
         version: 1,
         source: matrixLatex(settings),
@@ -277,7 +309,21 @@ export const saveMatrix = async (
         color,
       },
       app.ownerDocument,
+      settings,
     );
+    formula.svg.setAttribute("data-matrix-stroke-width", String(strokeWidth));
+    // MathJax uses filled glyph outlines. Add a small outline in pixel units
+    // so entries, subscripts, and brackets thicken consistently at every size.
+    formula.svg.querySelectorAll("path").forEach((path) => {
+      const isBracket = path.hasAttribute("data-matrix-brackets");
+      path.setAttribute("stroke", color);
+      path.setAttribute(
+        "stroke-width",
+        String(isBracket ? strokeWidth : (strokeWidth - 1) * 0.5),
+      );
+      path.setAttribute("stroke-linejoin", "round");
+      path.setAttribute("vector-effect", "non-scaling-stroke");
+    });
     const file = new app.ownerWindow.File(
       [new app.ownerWindow.XMLSerializer().serializeToString(formula.svg)],
       "matrix.svg",
@@ -320,14 +366,19 @@ export const saveMatrix = async (
   const template = previous?.members[0];
   const groupIds = [id, ...(template?.groupIds.slice(1) ?? [])];
   const metadata = (role: string) => ({
-    matrix: { version: 1, ...settings, role, color, backgroundColor },
+    matrix: {
+      version: 1,
+      ...settings,
+      role,
+      color,
+      backgroundColor,
+      strokeWidth,
+    },
   });
   const created: ExcalidrawElement[] = [];
   if (settings.format === "cells") {
-    const size = Math.max(
-      64,
-      template?.type === "rectangle" ? template.width : 64,
-    );
+    const size = template?.type === "rectangle" ? template.width : 64;
+    const cellHeight = template?.type === "rectangle" ? template.height : 64;
     for (let row = 0; row < settings.rows; row++) {
       for (let column = 0; column < settings.columns; column++) {
         const role = `cell:${row}:${column}`;
@@ -363,16 +414,16 @@ export const saveMatrix = async (
         const cell = newElement({
           type: "rectangle",
           x: column * size,
-          y: row * size,
+          y: row * cellHeight,
           width: size,
-          height: size,
+          height: cellHeight,
           strokeColor: recolor ? color : old?.strokeColor ?? color,
           backgroundColor: recolorBackground
             ? backgroundColor
             : old?.backgroundColor ?? backgroundColor,
           fillStyle: old?.fillStyle ?? "hachure",
           roughness: old?.roughness ?? 1,
-          strokeWidth: old?.strokeWidth ?? 2,
+          strokeWidth: restroke ? strokeWidth : old?.strokeWidth ?? strokeWidth,
           strokeStyle: old?.strokeStyle ?? "solid",
           roundness: old?.roundness ?? null,
           groupIds,
@@ -384,46 +435,77 @@ export const saveMatrix = async (
           newElementWith(label, {
             containerId: cell.id,
             x: cell.x + (size - label.width) / 2,
-            y: cell.y + (size - label.height) / 2,
+            y: cell.y + (cellHeight - label.height) / 2,
           }),
         );
       }
     }
-    // Keep cells square and large enough for the chosen value.
-    const fittedSize = Math.max(
-      size,
+    // Keep manually resized proportions, growing only if labels need room.
+    const fitScale = Math.max(
+      1,
       ...created
         .filter((element) => element.type === "text")
-        .map((label) => Math.max(label.width, label.height) + 24),
+        .map((label) =>
+          Math.max((label.width + 24) / size, (label.height + 24) / cellHeight),
+        ),
     );
+    const fittedWidth = size * fitScale;
+    const fittedHeight = cellHeight * fitScale;
     for (let index = 0; index < created.length; index += 2) {
       const cell = created[index];
       const label = created[index + 1];
       const row = Math.floor(index / 2 / settings.columns);
       const column = (index / 2) % settings.columns;
       created[index] = newElementWith(cell, {
-        x: column * fittedSize,
-        y: row * fittedSize,
-        width: fittedSize,
-        height: fittedSize,
+        x: column * fittedWidth,
+        y: row * fittedHeight,
+        width: fittedWidth,
+        height: fittedHeight,
       });
       created[index + 1] = newElementWith(label, {
-        x: column * fittedSize + (fittedSize - label.width) / 2,
-        y: row * fittedSize + (fittedSize - label.height) / 2,
+        x: column * fittedWidth + (fittedWidth - label.width) / 2,
+        y: row * fittedHeight + (fittedHeight - label.height) / 2,
       });
     }
   } else if (formula && imageFile) {
+    let scaleX = 1;
+    let scaleY = 1;
+    if (template?.type === "image") {
+      const file = template.fileId && app.api.getFiles()[template.fileId];
+      const stored = template.customData?.matrix;
+      // Older matrices have no natural-size metadata; recover it from the SVG.
+      const svg =
+        file &&
+        new app.ownerWindow.DOMParser().parseFromString(
+          dataURLToString(file.dataURL),
+          "image/svg+xml",
+        ).documentElement;
+      const naturalWidth =
+        stored?.naturalWidth ?? (svg && Number(svg.getAttribute("width")));
+      const naturalHeight =
+        stored?.naturalHeight ?? (svg && Number(svg.getAttribute("height")));
+      if (naturalWidth > 0 && naturalHeight > 0) {
+        scaleX = template.width / naturalWidth;
+        scaleY = template.height / naturalHeight;
+      }
+    }
     created.push(
       newImageElement({
         type: "image",
         x: 0,
         y: 0,
-        width: formula.width,
-        height: formula.height,
+        width: formula.width * scaleX,
+        height: formula.height * scaleY,
         fileId: imageFile.id,
         status: "saved",
         groupIds,
-        customData: metadata("formula"),
+        customData: {
+          matrix: {
+            ...metadata("formula").matrix,
+            naturalWidth: formula.width,
+            naturalHeight: formula.height,
+          },
+        },
       }),
     );
   }
@@ -483,6 +565,7 @@ export const saveMatrix = async (
           groupIds: positioned.groupIds,
           strokeColor: positioned.strokeColor,
           backgroundColor: positioned.backgroundColor,
+          strokeWidth: positioned.strokeWidth,
           customData: { ...old.customData, ...positioned.customData },
           boundElements: [
             ...(positioned.boundElements ?? []),

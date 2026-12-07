@@ -1397,14 +1397,30 @@ export const resizeMultipleElements = (
       ? [midX, midY]
       : anchorsMap[handleDirection];
 
+    // A native-cell matrix is one resizable grid. Its bound labels must not
+    // force both axes to scale when the user drags just one grid edge.
+    const matrixGroupId =
+      targetElements[0]?.latest.customData?.matrix?.version === 1
+        ? targetElements[0].latest.groupIds[0]
+        : undefined;
+    const isMatrixEdgeResize =
+      handleDirection.length === 1 &&
+      matrixGroupId &&
+      targetElements.every(
+        ({ latest }) =>
+          latest.customData?.matrix?.version === 1 &&
+          latest.groupIds[0] === matrixGroupId &&
+          latest.angle === 0,
+      );
     const keepAspectRatio =
       shouldMaintainAspectRatio ||
-      targetElements.some(
-        (item) =>
-          item.latest.angle !== 0 ||
-          isTextElement(item.latest) ||
-          isInGroup(item.latest),
-      );
+      (!isMatrixEdgeResize &&
+        targetElements.some(
+          (item) =>
+            item.latest.angle !== 0 ||
+            isTextElement(item.latest) ||
+            isInGroup(item.latest),
+        ));
 
     if (keepAspectRatio) {
       scaleX = scale;

@@ -54,6 +54,9 @@ export const MatrixProperties = ({
   const [entrySymbol, setEntrySymbol] = useState(settings.entrySymbol ?? "a");
   const [matrixName, setMatrixName] = useState(settings.matrixName ?? "A");
   const [color, setColor] = useState(settings.color ?? "#1e1e1e");
+  const [strokeWidth, setStrokeWidth] = useState(
+    String(settings.strokeWidth ?? 2),
+  );
   const [backgroundColor, setBackgroundColor] = useState(
     settings.backgroundColor ?? "transparent",
   );
@@ -71,6 +74,9 @@ export const MatrixProperties = ({
           rows: Number(rows),
           columns: Number(columns),
           format,
+          ...(Number(strokeWidth) !== (settings.strokeWidth ?? 2)
+            ? { strokeWidth: Number(strokeWidth) }
+            : {}),
           ...(!groupId || color !== (settings.color ?? "#1e1e1e")
             ? { color }
             : {}),
@@ -189,6 +195,18 @@ export const MatrixProperties = ({
             />
           </label>
         )}
+        <label>
+          {t("labels.matrixStrokeWidth")}
+          <input
+            type="number"
+            min="1"
+            max="8"
+            step="0.5"
+            required
+            value={strokeWidth}
+            onChange={(event) => setStrokeWidth(event.currentTarget.value)}
+          />
+        </label>
         <div>
           <span>{t("labels.matrixColor")}</span>
           <MatrixColorInput

@@ -683,9 +683,16 @@ export class AppSelectionTool {
 
     // images are proportional by default, and so is a sticky note's corner
     // (its label's font ceiling scales with it); Shift frees them. A note's
-    // edges stay free by default — Shift constrains them like any shape.
+    // edges and matrix edges stay free by default — Shift constrains them.
+    const isEdgeResize =
+      typeof transformHandleType === "string" &&
+      transformHandleType.length === 1;
     const proportionalByDefault =
-      selectedElements.some((element) => isImageElement(element)) ||
+      selectedElements.some(
+        (element) =>
+          isImageElement(element) &&
+          !(isEdgeResize && element.customData?.matrix?.version === 1),
+      ) ||
       (selectedElements.length === 1 &&
         isStickyNoteElement(selectedElements[0]) &&
         typeof transformHandleType === "string" &&
