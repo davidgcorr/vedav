@@ -18,12 +18,17 @@ VeDav is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw). The e
 | **Animate** | Add moving dots, flowing dashes, or flowing arrows along connectors and shape outlines. Adjust speed, direction, color, marker amount, and size, or use shape effects such as bounce, shake, and spin. |
 | **Add paper notes** | Drag white notes onto the canvas. Customize their border and text colors, stroke width, and shadow strength, distance, and diffusion. Double-click the bottom-right footer to edit or clear its text. |
 | **Map ideas** | Build two-sided mind maps, add child and sibling topics, style branches, and arrange the tree. |
+| **Build loops** | Insert a cycle with editable shapes and labels. Set **2–40 elements** using plus/minus, direct entry, a slider, or count presets. Items arrange automatically with room between them; customize spacing, item size and shape, starting angle, and direction. |
 | **Write math** | Insert LaTeX or handwritten formulas with a live preview. Double-click a formula to edit its source. |
 | **Work with data** | Import charts from CSV/JSON and tables from CSV, Excel, or JSON. Edit chart settings, table headers, and cells directly in the editor. |
 | **Present** | Hide the controls and use the laser pointer. Press **Esc** or click the faint **×** in the top-right corner to exit. |
 | **Export and embed** | Download PNG, SVG, animated GIF, or standalone HTML. Copy a self-contained iframe to embed animated diagrams in another page. |
 
 Charts and tables share the editor's color palettes, fill patterns, stroke controls, and roughness presets. Caveat and Patrick Hand are also available in the text font selector.
+
+Choose **Insert loop** in the toolbar or command palette, then use the **Loop** properties to change the number of items. Existing labels and colors stay when the count changes. Double-click a label to rename it; click any shape or arrow to move, resize, animate, or style it individually. Use **Select entire loop** for the whole diagram. Keep loops grouped to continue using their count and layout controls.
+
+Choose **Ungroup loop** in the Loop properties to release the diagram into ordinary shapes, labels, and arrows without automatic layout or count settings. Their appearance and text bindings stay intact. Undo restores the editable loop.
 
 ## Get started
 

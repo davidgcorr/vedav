@@ -383,6 +383,7 @@ function CommandPaletteInner({
         actionManager.actions.insertDataTable,
         actionManager.actions.insertLatex,
         actionManager.actions.insertMindMap,
+        actionManager.actions.insertLoop,
       ].map((action) => actionToCommand(action, DEFAULT_CATEGORIES.editor));
 
       const exportCommands: CommandPaletteItem[] = [

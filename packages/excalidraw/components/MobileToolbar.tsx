@@ -257,6 +257,7 @@ export const MobileToolbar = ({
         actionManager.renderAction("insertDataChart")}
       {actionManager.renderAction("insertLatex")}
       {actionManager.renderAction("insertMindMap")}
+      {actionManager.renderAction("insertLoop")}
 
       {/* Other Shapes */}
       <DropdownMenu open={isOtherShapesMenuOpen}>

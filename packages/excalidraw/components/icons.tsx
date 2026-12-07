@@ -2793,3 +2793,14 @@ export const triangleIcon = createIcon(
   <path d="M12 3 22 21H2Z" strokeWidth="1.5" />,
   tablerIconProps,
 );
+
+export const loopIcon = createIcon(
+  <g strokeWidth="1.7">
+    <path d="M14.5 4.4A8 8 0 0 1 20 12m-3 6.3a8 8 0 0 1-10 0M4.2 13.5a8 8 0 0 1 5.3-9.1" />
+    <path d="m17.5 10 2.5 2 2-2.5" />
+    <circle cx="12" cy="4" r="2" />
+    <circle cx="19" cy="16" r="2" />
+    <circle cx="5" cy="16" r="2" />
+  </g>,
+  tablerIconProps,
+);

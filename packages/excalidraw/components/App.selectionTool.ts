@@ -79,6 +79,7 @@ import {
 import { snapDraggedElements, snapResizingElements } from "../snapping";
 
 import { selectGroupsForSelectedElements } from "./App.selection";
+import { getLoopData, getLoopGroup } from "./Loop/data";
 
 import type React from "react";
 import type { PointerDownState } from "../types";
@@ -365,9 +366,20 @@ export class AppSelectionTool {
           }));
           // If we click on something
         } else if (hitElement != null) {
+          const loop = getLoopData(hitElement)
+            ? getLoopGroup(this.app.scene.getNonDeletedElements(), [hitElement])
+            : null;
+          // Loop members behave like normal shapes on a plain click. Respect
+          // any outer group the user subsequently creates around the loop.
+          const selectLoopMember =
+            !event.shiftKey &&
+            !event.altKey &&
+            loop &&
+            hitElement.groupIds[hitElement.groupIds.length - 1] ===
+              loop.groupId;
           // == deep selection ==
           // on CMD/CTRL, drill down to hit element regardless of groups etc.
-          if (event[KEYS.CTRL_OR_CMD]) {
+          if (event[KEYS.CTRL_OR_CMD] || selectLoopMember) {
             if (event.altKey) {
               // ctrl + alt means we're lasso selecting - start lasso trail and switch to lasso tool
 

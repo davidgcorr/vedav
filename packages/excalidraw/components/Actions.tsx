@@ -178,6 +178,7 @@ export const SelectedShapeActions = ({
       {renderAction("editDataTable")}
       {renderAction("editLatex")}
       {renderAction("editMindMap")}
+      {renderAction("editLoop")}
       {renderAction("editArray")}
       {renderAction("editMatrix")}
       {renderAction("editDataChart")}
@@ -318,6 +319,7 @@ const CombinedShapeProperties = ({
               {renderAction("editDataTable")}
               {renderAction("editLatex")}
               {renderAction("editMindMap")}
+              {renderAction("editLoop")}
               {renderAction("editArray")}
               {renderAction("editMatrix")}
               {renderAction("editDataChart")}

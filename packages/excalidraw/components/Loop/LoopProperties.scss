@@ -1,0 +1,55 @@
+.excalidraw .loop-properties {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  label {
+    display: grid;
+    gap: 0.25rem;
+  }
+  input,
+  select {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  input[type="checkbox"] {
+    width: auto;
+    justify-self: start;
+  }
+  button,
+  select,
+  input[type="number"] {
+    padding: 0.4rem;
+    border: 1px solid var(--default-border-color);
+    border-radius: 0.4rem;
+    background: var(--island-bg-color);
+    color: var(--text-primary-color);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  button[aria-pressed="true"] {
+    background: var(--button-hover-bg);
+  }
+  &__count {
+    display: grid;
+    grid-template-columns: 2rem 1fr 2rem;
+    gap: 0.25rem;
+  }
+  &__presets {
+    display: flex;
+    gap: 0.25rem;
+    button {
+      flex: 1;
+    }
+  }
+  p {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-secondary-color);
+  }
+}

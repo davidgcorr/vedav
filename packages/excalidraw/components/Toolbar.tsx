@@ -322,6 +322,7 @@ export const Toolbar = ({
           actionManager.renderAction("insertDataChart")}
         {actionManager.renderAction("insertLatex")}
         {actionManager.renderAction("insertMindMap")}
+        {actionManager.renderAction("insertLoop")}
 
         <div
           className="App-toolbar__divider"
