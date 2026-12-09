@@ -56,7 +56,8 @@
     input {
       text-align: center;
       font-variant-numeric: tabular-nums;
-      min-height: 2.5rem;
+      height: 1.875rem;
+      padding: 0.25rem 0.4rem;
     }
     label {
       min-width: 0;
@@ -64,7 +65,9 @@
     }
   }
   &__times {
-    padding-bottom: 0.7rem;
+    height: 1.875rem;
+    display: flex;
+    align-items: center;
     color: var(--text-secondary-color);
   }
 }

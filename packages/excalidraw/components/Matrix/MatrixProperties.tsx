@@ -13,7 +13,6 @@ import { useApp, useExcalidrawSetAppState } from "../App";
 import { Dialog } from "../Dialog";
 import {
   latexIcon,
-  FreedrawIcon,
   StrokeWidthBaseIcon,
   StrokeWidthBoldIcon,
   StrokeWidthExtraBoldIcon,
@@ -311,73 +310,38 @@ export const MatrixProperties = ({
           onChange={(format) => setDraft({ ...draft, format })}
         />
         {format !== "cells" && (
-          <>
-            <DiagramOptionPicker
-              label={t("labels.matrixNotationStyle")}
-              name="matrix-notation-style"
-              value={draft.notationStyle}
-              options={[
-                {
-                  value: "normal",
-                  label: "LaTeX",
-                  icon: latexIcon,
-                },
-                {
-                  value: "handdrawn",
-                  label: t("labels.latexHanddrawn"),
-                  icon: FreedrawIcon,
-                },
-              ]}
-              onChange={(notationStyle) =>
-                setDraft({ ...draft, notationStyle })
-              }
-            />
-            {draft.notationStyle === "handdrawn" && (
-              <>
-                <DiagramOptionPicker
-                  label={t("labels.latexHandFont")}
-                  name="matrix-hand-font"
-                  value={draft.handFont}
-                  options={(["Patrick Hand", "Caveat"] as const).map(
-                    (font) => ({
-                      value: font,
-                      label: font,
-                      icon: (
-                        <span
-                          className="matrix-properties__font-sample"
-                          style={{
-                            fontFamily: getFontFamilyString({
-                              fontFamily: FONT_FAMILY[font],
-                            }),
-                          }}
-                          aria-hidden="true"
-                        >
-                          {font === "Caveat" ? "Ca" : "Pa"}
-                        </span>
-                      ),
-                    }),
-                  )}
-                  onChange={(handFont) => setDraft({ ...draft, handFont })}
-                />
-                <label>
-                  {t("labels.latexVariation")}
-                  <input
-                    type="range"
-                    min={0}
-                    max={2}
-                    step={0.1}
-                    value={draft.variation}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        variation: Number(event.currentTarget.value),
-                      })
-                    }
-                  />
-                </label>
-              </>
-            )}
-          </>
+          <DiagramOptionPicker
+            label={t("labels.matrixNotationStyle")}
+            name="matrix-notation-style"
+            value={draft.notationStyle === "normal" ? "latex" : draft.handFont}
+            options={[
+              { value: "latex", label: "LaTeX", icon: latexIcon },
+              ...(["Patrick Hand", "Caveat"] as const).map((font) => ({
+                value: font,
+                label: font,
+                icon: (
+                  <span
+                    className="matrix-properties__font-sample"
+                    style={{
+                      fontFamily: getFontFamilyString({
+                        fontFamily: FONT_FAMILY[font],
+                      }),
+                    }}
+                    aria-hidden="true"
+                  >
+                    {font === "Caveat" ? "Ca" : "Pa"}
+                  </span>
+                ),
+              })),
+            ]}
+            onChange={(font) =>
+              setDraft({
+                ...draft,
+                notationStyle: font === "latex" ? "normal" : "handdrawn",
+                handFont: font === "latex" ? draft.handFont : font,
+              })
+            }
+          />
         )}
         {!groupId && (
           <div className="diagram-feature-colors">

@@ -250,7 +250,16 @@ describe("matrices", () => {
         matrixName: "T_q",
       });
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Hand drawn" }));
+    const notationStyles = screen.getByRole("group", {
+      name: "Notation style",
+    });
+    expect(
+      within(notationStyles)
+        .getAllByRole("radio")
+        .map((input) => input.getAttribute("aria-label")),
+    ).toEqual(["LaTeX", "Patrick Hand", "Caveat"]);
+    expect(screen.queryByLabelText("Handwritten variation")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Patrick Hand" }));
     await waitForMatrixUpdate();
     expect(selectedMatrixSvg().getAttribute("data-latex-style")).toBe(
       "handdrawn",
@@ -261,9 +270,6 @@ describe("matrices", () => {
     expect(selectedMatrixSvg().getAttribute("aria-label")).toContain("T_{q}");
     for (const handFont of ["Caveat", "Patrick Hand"]) {
       fireEvent.click(screen.getByRole("radio", { name: handFont }));
-      fireEvent.change(screen.getByLabelText("Handwritten variation"), {
-        target: { value: "1.5" },
-      });
       fireEvent.change(screen.getByLabelText("Columns"), {
         target: { value: "128" },
       });
@@ -271,7 +277,7 @@ describe("matrices", () => {
       expect(selectedMatrix()!.settings).toMatchObject({
         notationStyle: "handdrawn",
         handFont,
-        variation: 1.5,
+        variation: 1,
         columns: 128,
       });
     }
@@ -279,7 +285,7 @@ describe("matrices", () => {
     expect(getMatrixGroup(restored, restored)!.settings).toMatchObject({
       notationStyle: "handdrawn",
       handFont: "Patrick Hand",
-      variation: 1.5,
+      variation: 1,
     });
     for (const format of ["brackets", "summarized", "dimensions"] as const) {
       fireEvent.click(
@@ -287,7 +293,7 @@ describe("matrices", () => {
       );
       await waitForMatrixUpdate();
       expect(selectedMatrix()!.settings.notationStyle).toBe("handdrawn");
-      expect(screen.getByRole("radio", { name: "Hand drawn" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "Patrick Hand" })).toBeChecked();
       expect(
         selectedMatrixSvg().querySelector("[data-handwriting-glyph]"),
       ).not.toBeNull();
