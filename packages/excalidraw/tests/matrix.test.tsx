@@ -31,12 +31,18 @@ const matrixFormatLabels = {
 
 const { h } = window;
 const chooseMatrixColor = async (label: string, value: string) => {
-  fireEvent.click(screen.getByRole("button", { name: label }));
+  const sharedLabel =
+    label === "Matrix color"
+      ? "Stroke"
+      : label === "Cell background color"
+      ? "Background"
+      : label;
+  fireEvent.click(screen.getByRole("button", { name: sharedLabel }));
   const input = await screen.findByRole("textbox", {
-    name: label,
+    name: sharedLabel,
   });
   fireEvent.change(input, { target: { value } });
-  fireEvent.click(screen.getByRole("button", { name: label }));
+  fireEvent.click(screen.getByRole("button", { name: sharedLabel }));
 };
 
 const waitForMatrixUpdate = () =>
@@ -82,6 +88,38 @@ describe("matrices", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("uses shared styling controls without duplicate matrix controls", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "cells" });
+    });
+    const panel = screen.getByTestId("matrix-properties");
+    expect(within(panel).queryByText(/Square cells can be edited/)).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "Fill all cells" }),
+    ).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "Transparent background" }),
+    ).toBeNull();
+    expect(
+      within(panel).queryByRole("spinbutton", { name: "Matrix stroke width" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Matrix help" })).toBeTruthy();
+    for (const name of [
+      "Matrix stroke width",
+      "Matrix color",
+      "Cell background color",
+    ]) {
+      expect(within(panel).queryByRole("group", { name })).toBeNull();
+      expect(within(panel).queryByRole("button", { name })).toBeNull();
+    }
+    const widths = screen.getByRole("group", { name: "Stroke width" });
+    expect(within(widths).getAllByRole("radio")).toHaveLength(3);
+    fireEvent.click(within(widths).getByTestId("strokeWidth-bold"));
+    await waitForMatrixUpdate();
+    expect(selectedMatrix()!.settings.strokeWidth).toBe(4);
   });
 
   it("commits a superscript name on blur even when the panel closes, without stealing selection", async () => {
@@ -223,7 +261,7 @@ describe("matrices", () => {
     expect(input.ownerDocument.activeElement).toBe(input);
   });
 
-  it("shows labeled format icons in the matrix dialog and compact icons in the left panel", async () => {
+  it("shows compact format icons with hover labels in the dialog and left panel", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
@@ -234,7 +272,7 @@ describe("matrices", () => {
         "viewBox",
         "0 0 24 24",
       );
-      expect(within(picker).getByText(name)).toBeTruthy();
+      expect(option.closest("label")).toHaveAttribute("title", name);
     }
     fireEvent.click(dialog.getByRole("radio", { name: "Bracketed entries" }));
     fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
@@ -243,35 +281,33 @@ describe("matrices", () => {
     expect(
       within(sidebar).getByRole("radio", { name: "Bracketed entries" }),
     ).toBeChecked();
-    expect(
-      sidebar.querySelector(".diagram-options__choices--compact"),
-    ).toBeTruthy();
+    expect(sidebar.querySelector(".diagram-options__choices")).toBeTruthy();
     expect(sidebar.querySelectorAll("svg")).toHaveLength(4);
-    expect(within(sidebar).getByText("Bracketed entries")).toBeTruthy();
+    expect(within(sidebar).queryByText("Bracketed entries")).toBeNull();
   });
 
   it("customizes stroke width for cells and every mathematical format, preserving it on edits and reload", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
-    fireEvent.change(dialog.getByLabelText("Matrix stroke width"), {
-      target: { value: "4" },
-    });
     fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
     await waitFor(() => expect(h.state.openDialog).toBeNull());
     const cells = () =>
       selectedMatrix()!.members.filter(
         (element) => element.type === "rectangle",
       );
-    expect(cells().every((cell) => cell.strokeWidth === 4)).toBe(true);
+    expect(cells().every((cell) => cell.strokeWidth === 2)).toBe(true);
     const firstId = cells()[0].id;
-    fireEvent.change(screen.getByLabelText("Matrix stroke width"), {
-      target: { value: "6" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Stroke width" })).getByRole(
+        "radio",
+        { name: "Bold" },
+      ),
+    );
     await waitForMatrixUpdate();
-    await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(6));
+    await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(4));
     expect(cells()[0].id).toBe(firstId);
-    expect(cells().every((cell) => cell.strokeWidth === 6)).toBe(true);
+    expect(cells().every((cell) => cell.strokeWidth === 4)).toBe(true);
     for (const format of ["brackets", "summarized", "dimensions"] as const) {
       fireEvent.click(
         screen.getByRole("radio", { name: matrixFormatLabels[format] }),
@@ -281,21 +317,24 @@ describe("matrices", () => {
         expect(selectedMatrix()!.settings.format).toBe(format),
       );
       const svg = selectedMatrixSvg();
-      expect(svg.getAttribute("data-matrix-stroke-width")).toBe("6");
+      expect(svg.getAttribute("data-matrix-stroke-width")).toBe("4");
       const glyph = svg.querySelector("path:not([data-matrix-brackets])")!;
-      expect(glyph.getAttribute("stroke-width")).toBe("2.5");
+      expect(glyph.getAttribute("stroke-width")).toBe("1.5");
       expect(glyph.getAttribute("vector-effect")).toBe("non-scaling-stroke");
       if (format === "summarized") {
         expect(
           svg
             .querySelector("[data-matrix-brackets]")!
             .getAttribute("stroke-width"),
-        ).toBe("6");
+        ).toBe("4");
       }
     }
-    fireEvent.change(screen.getByLabelText("Matrix stroke width"), {
-      target: { value: "1" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Stroke width" })).getByRole(
+        "radio",
+        { name: "Thin" },
+      ),
+    );
     await waitForMatrixUpdate();
     await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(1));
     expect(
@@ -304,7 +343,7 @@ describe("matrices", () => {
     const restored = restoreElements(h.elements, null);
     expect(getMatrixGroup(restored, restored)!.settings.strokeWidth).toBe(1);
     API.executeAction(createUndoAction(h.history));
-    expect(selectedMatrix()!.settings.strokeWidth).toBe(6);
+    expect(selectedMatrix()!.settings.strokeWidth).toBe(4);
     for (const strokeWidth of [0, -1, 9, NaN, Infinity]) {
       expect(() =>
         validateMatrixSettings({
@@ -733,7 +772,11 @@ describe("matrices", () => {
       backgroundColor: "#ffc9c9",
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Transparent background" }),
+      within(
+        screen
+          .getByRole("button", { name: "Background" })
+          .closest(".color-picker-container") as HTMLElement,
+      ).getByRole("button", { name: "transparent" }),
     );
     await waitForMatrixUpdate();
     await waitFor(() =>
@@ -933,7 +976,7 @@ describe("matrices", () => {
     }
   });
 
-  it("fills all square cells, preserves individual edits on resize, and can refill with the same value", async () => {
+  it("fills square cells automatically and preserves individual edits on resize", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
@@ -956,12 +999,6 @@ describe("matrices", () => {
     await waitFor(() => expect(labels()).toHaveLength(12));
     expect(labels()[0].originalText).toBe("edited");
     expect(labels()[3].originalText).toBe("x");
-    fireEvent.click(screen.getByRole("button", { name: "Fill all cells" }));
-    await waitFor(() =>
-      expect(labels().every((label) => label.originalText === "x")).toBe(true),
-    );
-    API.executeAction(createUndoAction(h.history));
-    expect(labels()[0].originalText).toBe("edited");
     fireEvent.change(screen.getByLabelText("Fill cells with"), {
       target: { value: "hello" },
     });

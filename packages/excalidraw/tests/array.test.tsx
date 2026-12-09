@@ -38,6 +38,43 @@ const selectedArray = () =>
   );
 
 describe("rough arrays", () => {
+  it("keeps explanations in hover help and custom delimiter controls on one row", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-array"));
+    const panel = screen.getByTestId("array-properties");
+    expect(
+      within(panel).queryByRole("button", { name: "Vector color" }),
+    ).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "Cell background color" }),
+    ).toBeNull();
+    expect(within(panel).queryByText(/Separate values with spaces/)).toBeNull();
+    const help = screen.getByRole("button", { name: "Vector help" });
+    fireEvent.pointerEnter(help.closest(".diagram-help")!);
+    expect(
+      help.ownerDocument.querySelector(".excalidraw-tooltip"),
+    ).toHaveTextContent("Separate values with spaces or commas");
+    fireEvent.pointerLeave(help.closest(".diagram-help")!);
+    fireEvent.click(screen.getByRole("radio", { name: "Custom delimiters" }));
+    const delimiters = screen.getByRole("group", { name: "Delimiters" });
+    expect(within(delimiters).getAllByRole("radio")).toHaveLength(5);
+    fireEvent.click(within(delimiters).getByRole("radio", { name: "[ ]" }));
+    await waitForArrayUpdate();
+    expect(selectedArray()!.settings).toMatchObject({
+      openingDelimiter: "[",
+      closingDelimiter: "]",
+    });
+    const opening = screen.getByLabelText("Opening delimiter");
+    expect(opening.parentElement).toHaveClass(
+      "array-properties__delimiter-fields",
+    );
+    expect(screen.getByLabelText("Closing delimiter").parentElement).toBe(
+      opening.parentElement,
+    );
+    expect(
+      screen.getByLabelText("Value separator (horizontal)").parentElement,
+    ).toBe(opening.parentElement);
+  });
   it("uses the native color palette without revealing square cells in a bracketed vector", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-array"));
@@ -46,7 +83,7 @@ describe("rough arrays", () => {
     );
     await waitForArrayUpdate();
     const palette = screen
-      .getByRole("button", { name: "Vector color" })
+      .getByRole("button", { name: "Stroke" })
       .closest(".color-picker-container")!;
     fireEvent.click(
       within(palette as HTMLElement).getByRole("button", { name: "#e03131" }),

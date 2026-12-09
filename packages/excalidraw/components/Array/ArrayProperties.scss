@@ -10,7 +10,7 @@
   textarea,
   label > input[type="text"],
   select,
-  .array-properties__delimiter-presets > button {
+  .array-properties__delimiter-fields > input {
     box-sizing: border-box;
     width: 100%;
     border: 1px solid var(--default-border-color);
@@ -21,12 +21,21 @@
     font: inherit;
   }
 
-  &__delimiter-presets {
-    display: flex;
-    gap: 0.3rem;
-    button[aria-pressed="true"] {
-      background: var(--color-primary-light);
+  &__delimiter-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+    input {
+      min-width: 0;
+      text-align: center;
     }
+  }
+  &__delimiter-glyph {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.06em;
   }
 
   textarea {

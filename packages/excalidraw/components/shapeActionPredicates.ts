@@ -1,3 +1,4 @@
+import { selectedDiagram } from "../actions/diagramStyle";
 import { isTransparent } from "@excalidraw/common";
 
 import {
@@ -94,6 +95,8 @@ export const getShapeActionPredicates = (
   app: AppClassProperties,
 ) => {
   const activeToolType = appState.activeTool.type;
+  const diagram = selectedDiagram([...elementsMap.values()], appState);
+  const matrix = diagram?.kind === "matrix" ? diagram : null;
 
   // A property is relevant when it applies to the active tool (so it can be
   // preconfigured before drawing) or to any currently selected element.
@@ -123,12 +126,10 @@ export const getShapeActionPredicates = (
     showExtraActions: hasSelection && !isEditingTextOrNewElement,
 
     // color
-    strokeColor: canChangeStrokeColor(appState, targetElements),
-    backgroundColor: canChangeBackgroundColor(
-      appState,
-      targetElements,
-      elementsMap,
-    ),
+    strokeColor: !!matrix || canChangeStrokeColor(appState, targetElements),
+    backgroundColor:
+      matrix?.settings.format === "cells" ||
+      canChangeBackgroundColor(appState, targetElements, elementsMap),
     fill:
       // bucket fill never renders transparent (it falls back to a real
       // color), so its fill style stays relevant either way
@@ -141,7 +142,7 @@ export const getShapeActionPredicates = (
       ),
 
     // stroke / shape properties
-    strokeWidth: forToolOrSelection(hasStrokeWidth),
+    strokeWidth: !!matrix || forToolOrSelection(hasStrokeWidth),
     freedrawMode: forToolOrSelection(hasFreedrawMode),
     strokeStyle: forToolOrSelection(hasStrokeStyle),
     sloppiness: forToolOrSelection(hasRoughness),

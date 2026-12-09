@@ -1,3 +1,4 @@
+import { selectedDiagram, updateDiagramStyle } from "./diagramStyle";
 import { pointFrom } from "@excalidraw/math";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -371,7 +372,7 @@ export const actionChangeStrokeColor = register<
   name: "changeStrokeColor",
   label: "labels.stroke",
   trackEvent: false,
-  perform: (elements, appState, value) => {
+  perform: (elements, appState, value, app) => {
     const { color, ...appStateUpdates } = value ?? {};
     if (color === undefined) {
       return {
@@ -383,6 +384,17 @@ export const actionChangeStrokeColor = register<
     // render-time closure of the memoized picker (see `resolveColorTarget`)
     const target = resolveColorTarget(appState, elements, "strokeColor");
     const elementsMap = arrayToMap(elements);
+    const diagramResult = updateDiagramStyle(
+      app,
+      elements,
+      appState,
+      { color },
+      {
+        ...appStateUpdates,
+        ...getColorTargetAppStateUpdates(target, color),
+      },
+    );
+    if (diagramResult !== undefined) return diagramResult;
 
     return {
       // a note and its label share one ink: coloring the label while editing
@@ -427,13 +439,16 @@ export const actionChangeStrokeColor = register<
           excludedColors={target.excludedColors}
           type="elementStroke"
           label={label}
-          color={getFormValue(
-            elements,
-            app,
-            (element) => element.strokeColor,
-            true,
-            (hasSelection) => (!hasSelection ? target.currentValue : null),
-          )}
+          color={
+            selectedDiagram(elements, appState)?.settings.color ??
+            getFormValue(
+              elements,
+              app,
+              (element) => element.strokeColor,
+              true,
+              (hasSelection) => (!hasSelection ? target.currentValue : null),
+            )
+          }
           onChange={(color) => updateData({ color })}
           elements={elements}
           appState={appState}
@@ -460,6 +475,18 @@ export const actionChangeBackgroundColor = register<
     }
     const target = resolveColorTarget(appState, elements, "backgroundColor");
     const elementsMap = arrayToMap(elements);
+
+    const diagramResult = updateDiagramStyle(
+      app,
+      elements,
+      appState,
+      { backgroundColor: color },
+      {
+        ...appStateUpdates,
+        ...getColorTargetAppStateUpdates(target, color),
+      },
+    );
+    if (diagramResult !== undefined) return diagramResult;
 
     let nextElements;
 
@@ -541,15 +568,18 @@ export const actionChangeBackgroundColor = register<
           excludedColors={target.excludedColors}
           type="elementBackground"
           label={t("labels.background")}
-          color={getFormValue(
-            elements,
-            app,
-            (element) =>
-              getColorTargetElement(element, "backgroundColor", elementsMap)
-                .backgroundColor,
-            true,
-            (hasSelection) => (!hasSelection ? target.currentValue : null),
-          )}
+          color={
+            selectedDiagram(elements, appState)?.settings.backgroundColor ??
+            getFormValue(
+              elements,
+              app,
+              (element) =>
+                getColorTargetElement(element, "backgroundColor", elementsMap)
+                  .backgroundColor,
+              true,
+              (hasSelection) => (!hasSelection ? target.currentValue : null),
+            )
+          }
           onChange={(color) => updateData({ color })}
           elements={elements}
           appState={appState}
@@ -719,9 +749,17 @@ export const actionChangeStrokeWidth = register<StrokeWidthKey>({
   name: "changeStrokeWidth",
   label: "labels.strokeWidth",
   trackEvent: false,
-  perform: (elements, appState, value) => {
+  perform: (elements, appState, value, app) => {
     invariant(value, "actionChangeStrokeWidth: value must be defined");
 
+    const diagramResult = updateDiagramStyle(
+      app,
+      elements,
+      appState,
+      { strokeWidth: getStrokeWidthByKey("rectangle", value) },
+      { currentItemStrokeWidthKey: value },
+    );
+    if (diagramResult !== undefined) return diagramResult;
     return {
       elements: changeProperty(elements, appState, (el) =>
         newElementWith(el, {

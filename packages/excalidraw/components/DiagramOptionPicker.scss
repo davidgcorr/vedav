@@ -7,8 +7,9 @@
   min-width: 0;
 
   &__choices {
-    display: grid;
-    gap: 0.4rem;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
   }
   label.diagram-options__choice {
     position: relative;
@@ -19,8 +20,11 @@
     gap: 0.5rem;
     box-sizing: border-box;
     min-width: 0;
-    min-height: 4.5rem;
-    padding: 0.65rem 0.3rem;
+    width: 2rem;
+    height: 2rem;
+    min-height: 2rem;
+    flex: 0 0 2rem;
+    padding: 0.25rem;
     border: 1px solid var(--default-border-color);
     border-radius: 0.5rem;
     background: var(--island-bg-color);
@@ -41,8 +45,8 @@
       outline-offset: 2px;
     }
     svg {
-      width: 1.5rem;
-      height: 1.5rem;
+      width: 1.25rem;
+      height: 1.25rem;
       flex-shrink: 0;
     }
     input[type="radio"] {
@@ -54,12 +58,36 @@
       border: 0;
     }
   }
-  &__choices--compact label.diagram-options__choice {
-    min-height: 2.25rem;
-    padding: 0.3rem;
-  }
-  &__selection {
+}
+
+.excalidraw .diagram-panel-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.excalidraw .diagram-help {
+  display: inline-flex;
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
     color: var(--text-secondary-color);
-    font-size: 0.7rem;
+    cursor: help;
+    &:hover,
+    &:focus-visible {
+      background: var(--button-hover-bg);
+      color: var(--text-primary-color);
+    }
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
   }
 }

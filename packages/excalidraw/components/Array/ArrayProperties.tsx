@@ -1,7 +1,8 @@
+import { useId } from "react";
+
 import { useLiveEditor } from "../../hooks/useLiveEditor";
 import { t } from "../../i18n";
-import { useUIAppState } from "../../context/ui-appState";
-import { ColorPicker } from "../ColorPicker/ColorPicker";
+import { DiagramHelp } from "../DiagramHelp";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 import {
   arrayCellsIcon,
@@ -9,7 +10,7 @@ import {
   arrayCustomIcon,
   arrayVerticalIcon,
 } from "../icons";
-import { useApp, useExcalidrawSetAppState } from "../App";
+import { useApp } from "../App";
 
 import { parseArrayValues, saveArray } from "./data";
 
@@ -25,9 +26,7 @@ export const ArrayProperties = ({
   settings: ArraySettings;
 }) => {
   const app = useApp();
-  const appState = useUIAppState();
-  const setAppState = useExcalidrawSetAppState();
-  const elements = app.scene.getNonDeletedElements();
+  const valuesInputId = useId();
   const ink = settings.color ?? "#1e1e1e";
   const fill = settings.backgroundColor ?? "transparent";
   const { draft, setDraft, error, pending } = useLiveEditor({
@@ -129,47 +128,62 @@ export const ArrayProperties = ({
           setDraft({ ...draft, vertical: layout === "vertical" })
         }
       />
-      <label>
-        {t("labels.arrayValues")}
-        <textarea
-          rows={3}
-          value={source}
-          onChange={(event) =>
-            setDraft({ ...draft, source: event.currentTarget.value })
-          }
+      <div className="diagram-panel-label">
+        <label htmlFor={valuesInputId}>{t("labels.arrayValues")}</label>
+        <DiagramHelp
+          label={t("labels.arrayHelp")}
+          text={t("labels.arrayHint")}
         />
-      </label>
-      <span className="array-properties__hint">{t("labels.arrayHint")}</span>
+      </div>
+      <textarea
+        id={valuesInputId}
+        aria-label={t("labels.arrayValues")}
+        rows={3}
+        value={source}
+        onChange={(event) =>
+          setDraft({ ...draft, source: event.currentTarget.value })
+        }
+      />
       {draft.style === "custom" && (
         <>
-          <div className="array-properties__delimiter-presets">
-            {[
+          <DiagramOptionPicker
+            label={t("labels.arrayDelimiters")}
+            name="array-delimiters"
+            value={draft.openingDelimiter + draft.closingDelimiter}
+            options={[
               ["(", ")"],
               ["[", "]"],
               ["{", "}"],
               ["|", "|"],
               ["<", ">"],
-            ].map(([openingDelimiter, closingDelimiter]) => (
-              <button
-                type="button"
-                key={openingDelimiter}
-                aria-pressed={
-                  draft.openingDelimiter === openingDelimiter &&
-                  draft.closingDelimiter === closingDelimiter
-                }
-                onClick={() =>
-                  setDraft({ ...draft, openingDelimiter, closingDelimiter })
-                }
-              >
-                {openingDelimiter} {closingDelimiter}
-              </button>
-            ))}
-          </div>
-          <label>
-            {t("labels.arrayOpeningDelimiter")}
+            ].map(([opening, closing]) => ({
+              value: opening + closing,
+              label: `${opening} ${closing}`,
+              icon: (
+                <span
+                  className="array-properties__delimiter-glyph"
+                  aria-hidden="true"
+                >
+                  {opening}
+                  {closing}
+                </span>
+              ),
+            }))}
+            onChange={(pair) =>
+              setDraft({
+                ...draft,
+                openingDelimiter: pair[0],
+                closingDelimiter: pair[1],
+              })
+            }
+          />
+          <div className="array-properties__delimiter-fields">
             <input
               type="text"
               maxLength={32}
+              aria-label={t("labels.arrayOpeningDelimiter")}
+              title={t("labels.arrayOpeningDelimiter")}
+              placeholder="("
               value={draft.openingDelimiter}
               onChange={(event) =>
                 setDraft({
@@ -178,12 +192,23 @@ export const ArrayProperties = ({
                 })
               }
             />
-          </label>
-          <label>
-            {t("labels.arrayClosingDelimiter")}
             <input
               type="text"
               maxLength={32}
+              aria-label={t("labels.arraySeparator")}
+              title={t("labels.arraySeparator")}
+              placeholder=","
+              value={draft.separator}
+              onChange={(event) =>
+                setDraft({ ...draft, separator: event.currentTarget.value })
+              }
+            />
+            <input
+              type="text"
+              maxLength={32}
+              aria-label={t("labels.arrayClosingDelimiter")}
+              title={t("labels.arrayClosingDelimiter")}
+              placeholder=")"
               value={draft.closingDelimiter}
               onChange={(event) =>
                 setDraft({
@@ -192,10 +217,10 @@ export const ArrayProperties = ({
                 })
               }
             />
-          </label>
+          </div>
         </>
       )}
-      {draft.style !== "cells" && (
+      {draft.style === "brackets" && (
         <label>
           {t("labels.arraySeparator")}
           <input
@@ -207,35 +232,6 @@ export const ArrayProperties = ({
             }
           />
         </label>
-      )}
-      <fieldset className="array-properties__colors">
-        <legend>{t("labels.arrayColor")}</legend>
-        <ColorPicker
-          type="arrayColor"
-          label={t("labels.arrayColor")}
-          color={draft.color}
-          elements={elements}
-          appState={appState}
-          updateData={setAppState}
-          excludedColors={["transparent"]}
-          onChange={(color) => setDraft({ ...draft, color })}
-        />
-      </fieldset>
-      {draft.style === "cells" && (
-        <fieldset className="array-properties__colors">
-          <legend>{t("labels.matrixBackground")}</legend>
-          <ColorPicker
-            type="arrayBackground"
-            label={t("labels.matrixBackground")}
-            color={draft.backgroundColor}
-            elements={elements}
-            appState={appState}
-            updateData={setAppState}
-            onChange={(backgroundColor) =>
-              setDraft({ ...draft, backgroundColor })
-            }
-          />
-        </fieldset>
       )}
       <label className="array-properties__checkbox">
         <input

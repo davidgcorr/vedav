@@ -12,6 +12,7 @@
 
   label > input:not([type="radio"]),
   label > select,
+  .matrix-properties__name,
   > fieldset > button {
     box-sizing: border-box;
     width: 100%;
