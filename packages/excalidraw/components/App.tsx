@@ -5597,7 +5597,7 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       if (
-        (event.key === KEYS.G || event.key === KEYS.S) &&
+        (event.key === KEYS.C || event.key === KEYS.S) &&
         !event.altKey &&
         !event[KEYS.CTRL_OR_CMD]
       ) {
@@ -5610,7 +5610,7 @@ class App extends React.Component<AppProps, AppState> {
         }
 
         if (
-          event.key === KEYS.G &&
+          event.key === KEYS.C &&
           (hasBackground(this.state.activeTool.type) ||
             selectedElements.some((element) => hasBackground(element.type)))
         ) {
@@ -5665,8 +5665,7 @@ class App extends React.Component<AppProps, AppState> {
       const lowerCased = event.key.toLocaleLowerCase();
       const isPickingStroke =
         lowerCased === KEYS.S && event.shiftKey && !event[KEYS.CTRL_OR_CMD];
-      const isPickingBackground =
-        event.key === KEYS.I || (lowerCased === KEYS.G && event.shiftKey);
+      const isPickingBackground = lowerCased === KEYS.G && event.shiftKey;
 
       if (isPickingStroke || isPickingBackground) {
         this.openEyeDropper({

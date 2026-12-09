@@ -22,6 +22,15 @@
     width: 100%;
     margin: 0;
   }
+  .control-label {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .latex-font-sample {
+    font-size: 1.125rem;
+    line-height: 1;
+  }
   > button {
     cursor: pointer;
     font-size: 0.75rem;

@@ -1,10 +1,12 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 
 import { useLiveEditor } from "../../hooks/useLiveEditor";
 import { t } from "../../i18n";
+import { registerDiagramEditor } from "../diagramEditor";
 import { DiagramHelp } from "../DiagramHelp";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 import {
+  arrayIndicesIcon,
   arrayCellsIcon,
   arrayParenthesesIcon,
   arrayCustomIcon,
@@ -29,7 +31,7 @@ export const ArrayProperties = ({
   const valuesInputId = useId();
   const ink = settings.color ?? "#1e1e1e";
   const fill = settings.backgroundColor ?? "transparent";
-  const { draft, setDraft, error, pending } = useLiveEditor({
+  const { draft, setDraft, error, pending, flush } = useLiveEditor({
     value: {
       source: JSON.stringify(settings.values),
       vertical: settings.vertical,
@@ -77,6 +79,10 @@ export const ArrayProperties = ({
     },
     ownerWindow: app.ownerWindow,
   });
+  useEffect(
+    () => (groupId ? registerDiagramEditor(app, groupId, flush) : undefined),
+    [app, groupId, flush],
+  );
   const { source, vertical, indices } = draft;
   return (
     <fieldset
@@ -85,6 +91,23 @@ export const ArrayProperties = ({
       aria-busy={pending}
     >
       <legend>{t("labels.arrayProperties")}</legend>
+      <div className="diagram-panel-label">
+        <label htmlFor={valuesInputId}>{t("labels.arrayValues")}</label>
+        <DiagramHelp
+          label={t("labels.arrayHelp")}
+          text={t("labels.arrayHint")}
+        />
+      </div>
+      <input
+        type="text"
+        className="array-properties__values"
+        id={valuesInputId}
+        aria-label={t("labels.arrayValues")}
+        value={source}
+        onChange={(event) =>
+          setDraft({ ...draft, source: event.currentTarget.value })
+        }
+      />
       <DiagramOptionPicker
         label={t("labels.arrayStyle")}
         name="array-style"
@@ -107,42 +130,6 @@ export const ArrayProperties = ({
           },
         ]}
         onChange={(style) => setDraft({ ...draft, style })}
-      />
-      <DiagramOptionPicker
-        label={t("labels.arrayLayout")}
-        name="array-layout"
-        value={vertical ? "vertical" : "horizontal"}
-        options={[
-          {
-            value: "horizontal",
-            label: t("labels.arrayHorizontal"),
-            icon: arrayCellsIcon,
-          },
-          {
-            value: "vertical",
-            label: t("labels.arrayVertical"),
-            icon: arrayVerticalIcon,
-          },
-        ]}
-        onChange={(layout) =>
-          setDraft({ ...draft, vertical: layout === "vertical" })
-        }
-      />
-      <div className="diagram-panel-label">
-        <label htmlFor={valuesInputId}>{t("labels.arrayValues")}</label>
-        <DiagramHelp
-          label={t("labels.arrayHelp")}
-          text={t("labels.arrayHint")}
-        />
-      </div>
-      <textarea
-        id={valuesInputId}
-        aria-label={t("labels.arrayValues")}
-        rows={3}
-        value={source}
-        onChange={(event) =>
-          setDraft({ ...draft, source: event.currentTarget.value })
-        }
       />
       {draft.style === "custom" && (
         <>
@@ -178,48 +165,77 @@ export const ArrayProperties = ({
             }
           />
           <div className="array-properties__delimiter-fields">
-            <input
-              type="text"
-              maxLength={32}
-              aria-label={t("labels.arrayOpeningDelimiter")}
-              title={t("labels.arrayOpeningDelimiter")}
-              placeholder="("
-              value={draft.openingDelimiter}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  openingDelimiter: event.currentTarget.value,
-                })
-              }
-            />
-            <input
-              type="text"
-              maxLength={32}
-              aria-label={t("labels.arraySeparator")}
-              title={t("labels.arraySeparator")}
-              placeholder=","
-              value={draft.separator}
-              onChange={(event) =>
-                setDraft({ ...draft, separator: event.currentTarget.value })
-              }
-            />
-            <input
-              type="text"
-              maxLength={32}
-              aria-label={t("labels.arrayClosingDelimiter")}
-              title={t("labels.arrayClosingDelimiter")}
-              placeholder=")"
-              value={draft.closingDelimiter}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  closingDelimiter: event.currentTarget.value,
-                })
-              }
-            />
+            <label>
+              {t("labels.arrayDelimiterOpenLabel")}
+              <input
+                type="text"
+                maxLength={32}
+                aria-label={t("labels.arrayOpeningDelimiter")}
+                title={t("labels.arrayOpeningDelimiter")}
+                placeholder="("
+                value={draft.openingDelimiter}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    openingDelimiter: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              {t("labels.arrayDelimiterBetweenLabel")}
+              <input
+                type="text"
+                maxLength={32}
+                aria-label={t("labels.arraySeparator")}
+                title={t("labels.arraySeparator")}
+                placeholder=","
+                value={draft.separator}
+                onChange={(event) =>
+                  setDraft({ ...draft, separator: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              {t("labels.arrayDelimiterCloseLabel")}
+              <input
+                type="text"
+                maxLength={32}
+                aria-label={t("labels.arrayClosingDelimiter")}
+                title={t("labels.arrayClosingDelimiter")}
+                placeholder=")"
+                value={draft.closingDelimiter}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    closingDelimiter: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
           </div>
         </>
       )}
+      <DiagramOptionPicker
+        label={t("labels.arrayLayout")}
+        name="array-layout"
+        value={vertical ? "vertical" : "horizontal"}
+        options={[
+          {
+            value: "horizontal",
+            label: t("labels.arrayHorizontal"),
+            icon: arrayCellsIcon,
+          },
+          {
+            value: "vertical",
+            label: t("labels.arrayVertical"),
+            icon: arrayVerticalIcon,
+          },
+        ]}
+        onChange={(layout) =>
+          setDraft({ ...draft, vertical: layout === "vertical" })
+        }
+      />
       {draft.style === "brackets" && (
         <label>
           {t("labels.arraySeparator")}
@@ -233,16 +249,21 @@ export const ArrayProperties = ({
           />
         </label>
       )}
-      <label className="array-properties__checkbox">
-        <input
-          type="checkbox"
-          checked={indices}
-          onChange={(event) =>
-            setDraft({ ...draft, indices: event.currentTarget.checked })
-          }
-        />
-        {t("labels.arrayIndices")}
-      </label>
+      <fieldset className="array-properties__indices">
+        <legend>{t("labels.arrayIndex")}</legend>
+        <div className="buttonList">
+          <button
+            type="button"
+            title={t("labels.arrayIndices")}
+            aria-label={t("labels.arrayIndices")}
+            aria-pressed={indices}
+            className={indices ? "active" : undefined}
+            onClick={() => setDraft({ ...draft, indices: !indices })}
+          >
+            {arrayIndicesIcon}
+          </button>
+        </div>
+      </fieldset>
       {error && <span role="alert">{error}</span>}
     </fieldset>
   );

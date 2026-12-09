@@ -1,4 +1,3 @@
-import { selectedDiagram } from "../actions/diagramStyle";
 import { isTransparent } from "@excalidraw/common";
 
 import {
@@ -21,6 +20,8 @@ import type {
   NonDeletedElementsMap,
   NonDeletedSceneElementsMap,
 } from "@excalidraw/element/types";
+
+import { selectedDiagram } from "../actions/diagramStyle";
 
 import { alignActionsPredicate } from "../actions/actionAlign";
 import {
@@ -120,6 +121,7 @@ export const getShapeActionPredicates = (
   const hasSelection = targetElements.length > 0;
 
   return {
+    diagramFeatures: !!diagram,
     /** some element(s) selected */
     hasSelection,
     /** actions on selected elements (delete/duplicate/...) */
@@ -128,7 +130,7 @@ export const getShapeActionPredicates = (
     // color
     strokeColor: !!matrix || canChangeStrokeColor(appState, targetElements),
     backgroundColor:
-      matrix?.settings.format === "cells" ||
+      !!matrix ||
       canChangeBackgroundColor(appState, targetElements, elementsMap),
     fill:
       // bucket fill never renders transparent (it falls back to a real

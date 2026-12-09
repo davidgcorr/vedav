@@ -1,5 +1,6 @@
 import {
   isTransparent,
+  SVG_NS,
   normalizeInputColor,
   randomId,
   viewportCoordsToSceneCoords,
@@ -352,13 +353,9 @@ export const saveMatrix = async (
         source: matrixLatex(settings),
         fontSize: 28,
         color,
-        ...(settings.format === "dimensions"
-          ? {
-              style: settings.notationStyle,
-              handFont: settings.handFont,
-              variation: settings.variation,
-            }
-          : {}),
+        style: settings.notationStyle,
+        handFont: settings.handFont,
+        variation: settings.variation,
       },
       app.ownerDocument,
       settings,
@@ -376,6 +373,20 @@ export const saveMatrix = async (
       path.setAttribute("stroke-linejoin", "round");
       path.setAttribute("vector-effect", "non-scaling-stroke");
     });
+    if (!isTransparent(backgroundColor)) {
+      const background = app.ownerDocument.createElementNS(SVG_NS, "rect");
+      const viewBox = formula.svg
+        .getAttribute("viewBox")!
+        .split(/\s+/)
+        .map(Number);
+      background.setAttribute("x", String(viewBox[0]));
+      background.setAttribute("y", String(viewBox[1]));
+      background.setAttribute("width", String(viewBox[2]));
+      background.setAttribute("height", String(viewBox[3]));
+      background.setAttribute("fill", backgroundColor);
+      background.setAttribute("data-matrix-background", "true");
+      formula.svg.insertBefore(background, formula.svg.firstChild);
+    }
     const file = new app.ownerWindow.File(
       [new app.ownerWindow.XMLSerializer().serializeToString(formula.svg)],
       "matrix.svg",
@@ -460,6 +471,7 @@ export const saveMatrix = async (
             : oldLabel?.strokeColor ?? old?.strokeColor ?? color,
           textAlign: "center",
           verticalAlign: "middle",
+          opacity: oldLabel?.opacity ?? template?.opacity ?? 100,
           groupIds,
           renderEnvironment: app.renderEnvironment,
           customData: metadata(`label:${row}:${column}`),
@@ -479,6 +491,7 @@ export const saveMatrix = async (
           strokeWidth: restroke ? strokeWidth : old?.strokeWidth ?? strokeWidth,
           strokeStyle: old?.strokeStyle ?? "solid",
           roundness: old?.roundness ?? null,
+          opacity: old?.opacity ?? template?.opacity ?? 100,
           groupIds,
           boundElements: [{ type: "text", id: label.id }],
           customData: metadata(role),
@@ -551,6 +564,7 @@ export const saveMatrix = async (
         height: formula.height * scaleY,
         fileId: imageFile.id,
         status: "saved",
+        opacity: template?.opacity ?? 100,
         groupIds,
         customData: {
           matrix: {

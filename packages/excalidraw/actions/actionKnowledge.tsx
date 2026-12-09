@@ -94,7 +94,7 @@ export const actionEditLatex = register({
 export const actionInsertMindMap = register({
   name: "insertMindMap",
   keyTest: (event) =>
-    !event.shiftKey &&
+    event.shiftKey &&
     !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&

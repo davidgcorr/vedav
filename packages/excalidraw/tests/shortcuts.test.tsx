@@ -4,6 +4,8 @@ import { KEYS } from "@excalidraw/common";
 
 import { Excalidraw } from "../index";
 import { getTableData } from "../components/DataTable/data";
+import { getArrayGroup } from "../components/Array/data";
+import { getLoopGroup } from "../components/Loop/data";
 import { getMindMapNode } from "../components/MindMap/data";
 
 import { API } from "./helpers/api";
@@ -36,7 +38,7 @@ describe("shortcuts", () => {
 });
 
 describe("knowledge tool shortcuts", () => {
-  it.each(["u", "c", "j", "m", "U", "C", "J", "M"])(
+  it.each(["v", "m", "t", "g", "i", "j", "V", "M", "T", "G", "I", "J"])(
     "inserts with %s",
     async (key) => {
       const onOpenDataChart = vi.fn();
@@ -46,25 +48,28 @@ describe("knowledge tool shortcuts", () => {
 
       fireEvent.keyDown(document, { key });
 
-      if (key.toLowerCase() === "u") {
+      if (key.toLowerCase() === "t") {
         await waitFor(() =>
           expect(
             window.h.elements.some((element) => getTableData(element)),
           ).toBe(true),
         );
-      } else if (key.toLowerCase() === "c") {
+      } else if (key.toLowerCase() === "g") {
         expect(onOpenDataChart).toHaveBeenCalledTimes(1);
       } else if (key.toLowerCase() === "j") {
         expect(screen.getByLabelText("LaTeX source")).toHaveValue("E = mc^2");
+      } else if (key.toLowerCase() === "m") {
+        expect(window.h.state.openDialog?.name).toBe("matrix");
       } else {
-        expect(
-          window.h.elements.filter((element) => getMindMapNode(element)),
-        ).toHaveLength(5);
+        const getGroup =
+          key.toLowerCase() === "v" ? getArrayGroup : getLoopGroup;
+        expect(getGroup(window.h.elements, window.h.elements)).not.toBeNull();
+        expect(window.h.state.openPopup).toBeNull();
       }
     },
   );
 
-  it.each(["u", "c", "j", "m", "U", "C", "J", "M"])(
+  it.each(["v", "m", "t", "g", "i", "j", "V", "M", "T", "G", "I", "J"])(
     "does not insert with %s in view mode",
     async (key) => {
       const onOpenDataChart = vi.fn();
@@ -84,6 +89,39 @@ describe("knowledge tool shortcuts", () => {
     },
   );
 
+  it.each(["v", "m", "t", "g", "i"])(
+    "does not insert with modified or repeated %s",
+    async (key) => {
+      const onOpenDataChart = vi.fn();
+      await render(
+        <Excalidraw handleKeyboardGlobally onOpenDataChart={onOpenDataChart} />,
+      );
+      for (const modifiers of [
+        { ctrlKey: true },
+        { metaKey: true },
+        { altKey: true },
+        { repeat: true },
+      ]) {
+        fireEvent.keyDown(document, { key, ...modifiers });
+      }
+      expect(window.h.elements).toHaveLength(0);
+      expect(window.h.state.openDialog).toBeNull();
+      expect(onOpenDataChart).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps mind maps on Shift+M and selection/text on numeric shortcuts", async () => {
+    await render(<Excalidraw handleKeyboardGlobally />);
+    fireEvent.keyDown(document, { key: "M", shiftKey: true });
+    expect(
+      window.h.elements.filter((element) => getMindMapNode(element)),
+    ).toHaveLength(5);
+    fireEvent.keyDown(document, { key: "8" });
+    expect(window.h.state.activeTool.type).toBe("text");
+    fireEvent.keyDown(document, { key: "1" });
+    expect(window.h.state.activeTool.type).toBe("selection");
+  });
+
   it("keeps typing in the formula editor from triggering insert shortcuts", async () => {
     const onOpenDataChart = vi.fn();
     await render(
@@ -92,7 +130,20 @@ describe("knowledge tool shortcuts", () => {
     fireEvent.keyDown(document, { key: "j" });
     const input = screen.getByLabelText("LaTeX source");
 
-    for (const key of ["u", "c", "j", "m", "U", "C", "J", "M"]) {
+    for (const key of [
+      "v",
+      "m",
+      "t",
+      "g",
+      "i",
+      "j",
+      "V",
+      "M",
+      "T",
+      "G",
+      "I",
+      "J",
+    ]) {
       fireEvent.keyDown(input, { key });
     }
 

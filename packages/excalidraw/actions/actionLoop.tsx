@@ -10,9 +10,17 @@ import { t } from "../i18n";
 import { getSelectedElements } from "../scene";
 
 import { register } from "./register";
+import { getShortcutFromShortcutName } from "./shortcuts";
 
 export const actionInsertLoop = register({
   name: "insertLoop",
+  keyTest: (event) =>
+    !event.shiftKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.repeat &&
+    event.key.toLowerCase() === "i",
   label: "labels.insertLoop",
   icon: loopIcon,
   keywords: ["loop", "cycle", "circular", "process", "steps"],
@@ -30,7 +38,11 @@ export const actionInsertLoop = register({
       type="button"
       icon={loopIcon}
       aria-label={t("labels.insertLoop")}
-      title={t("labels.insertLoop")}
+      aria-keyshortcuts="I"
+      keyBindingLabel={getShortcutFromShortcutName("insertLoop")}
+      title={`${t("labels.insertLoop")} (${getShortcutFromShortcutName(
+        "insertLoop",
+      )})`}
       data-testid="toolbar-loop"
       onClick={() => updateData(null)}
     />

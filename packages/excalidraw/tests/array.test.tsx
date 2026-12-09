@@ -42,6 +42,9 @@ describe("rough arrays", () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const panel = screen.getByTestId("array-properties");
+    expect(within(panel).getAllByRole("textbox")[0]).toHaveAccessibleName(
+      "Values",
+    );
     expect(
       within(panel).queryByRole("button", { name: "Vector color" }),
     ).toBeNull();
@@ -57,6 +60,11 @@ describe("rough arrays", () => {
     fireEvent.pointerLeave(help.closest(".diagram-help")!);
     fireEvent.click(screen.getByRole("radio", { name: "Custom delimiters" }));
     const delimiters = screen.getByRole("group", { name: "Delimiters" });
+    const layout = screen.getByRole("group", { name: "Layout" });
+    expect(
+      delimiters.compareDocumentPosition(layout) &
+        delimiters.ownerDocument.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(within(delimiters).getAllByRole("radio")).toHaveLength(5);
     fireEvent.click(within(delimiters).getByRole("radio", { name: "[ ]" }));
     await waitForArrayUpdate();
@@ -65,15 +73,29 @@ describe("rough arrays", () => {
       closingDelimiter: "]",
     });
     const opening = screen.getByLabelText("Opening delimiter");
-    expect(opening.parentElement).toHaveClass(
+    expect(opening.closest(".array-properties__delimiter-fields")).toHaveClass(
       "array-properties__delimiter-fields",
     );
-    expect(screen.getByLabelText("Closing delimiter").parentElement).toBe(
-      opening.parentElement,
-    );
     expect(
-      screen.getByLabelText("Value separator (horizontal)").parentElement,
-    ).toBe(opening.parentElement);
+      screen
+        .getByLabelText("Closing delimiter")
+        .closest(".array-properties__delimiter-fields"),
+    ).toBe(opening.closest(".array-properties__delimiter-fields"));
+    const indices = screen.getByRole("button", {
+      name: "Show indices (from 0)",
+    });
+    expect(indices).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByText("Show indices (from 0)")).toBeNull();
+    const stroke = screen.getByRole("button", { name: "Stroke" });
+    expect(
+      indices.compareDocumentPosition(stroke) &
+        indices.ownerDocument.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByLabelText("Value separator (horizontal)")
+        .closest(".array-properties__delimiter-fields"),
+    ).toBe(opening.closest(".array-properties__delimiter-fields"));
   });
   it("uses the native color palette without revealing square cells in a bracketed vector", async () => {
     await render(<Excalidraw />);
@@ -277,17 +299,17 @@ describe("rough arrays", () => {
     },
   );
 
-  it("renders the array icon at toolbar scale and inserts with Y", async () => {
+  it("renders the array icon at toolbar scale and inserts with V", async () => {
     await render(<Excalidraw />);
     const button = screen.getByTestId("toolbar-array");
     const icon = button.querySelector("svg")!;
     expect(icon).toHaveAttribute("viewBox", "0 0 24 24");
     expect(icon).toHaveAttribute("stroke", "currentColor");
-    expect(button).toHaveAttribute("title", "Insert array / vector (Y)");
-    Keyboard.keyPress("y", GlobalTestState.interactiveCanvas);
+    expect(button).toHaveAttribute("title", "Insert array / vector (V)");
+    Keyboard.keyPress("v", GlobalTestState.interactiveCanvas);
     expect(selectedArray()?.settings.values).toEqual(["1", "2", "3", "4", "5"]);
     const count = h.elements.length;
-    fireEvent.keyDown(screen.getByLabelText("Values"), { key: "y" });
+    fireEvent.keyDown(screen.getByLabelText("Values"), { key: "v" });
     expect(h.elements).toHaveLength(count);
   });
 

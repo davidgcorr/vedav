@@ -23,7 +23,7 @@ export const DiagramOptionPicker = <T extends string>({
           key={option.value}
           title={option.label}
           className={`diagram-options__choice${
-            option.value === value ? " is-active" : ""
+            option.value === value ? " is-active active" : ""
           }`}
         >
           <input

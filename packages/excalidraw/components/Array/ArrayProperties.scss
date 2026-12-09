@@ -3,14 +3,16 @@
   gap: 0.5rem;
 
   label {
+    font-size: 0.75rem;
+    font-weight: 400;
     display: grid;
     gap: 0.3rem;
   }
 
-  textarea,
+  .array-properties__values,
   label > input[type="text"],
   select,
-  .array-properties__delimiter-fields > input {
+  .array-properties__delimiter-fields input {
     box-sizing: border-box;
     width: 100%;
     border: 1px solid var(--default-border-color);
@@ -28,6 +30,13 @@
     input {
       min-width: 0;
       text-align: center;
+      min-height: 2rem;
+      background: var(--color-surface-lowest, var(--island-bg-color));
+      cursor: text;
+      box-shadow: inset 0 0 0 1px var(--default-border-color);
+      &:focus {
+        outline: 1px solid var(--color-primary);
+      }
     }
   }
   &__delimiter-glyph {
@@ -36,10 +45,6 @@
     font-weight: 400;
     line-height: 1;
     letter-spacing: 0.06em;
-  }
-
-  textarea {
-    resize: vertical;
   }
 
   label.array-properties__checkbox {

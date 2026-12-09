@@ -8,9 +8,17 @@ import { t } from "../i18n";
 import { getSelectedElements } from "../scene";
 
 import { register } from "./register";
+import { getShortcutFromShortcutName } from "./shortcuts";
 
 export const actionInsertMatrix = register({
   name: "insertMatrix",
+  keyTest: (event) =>
+    !event.shiftKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.repeat &&
+    event.key.toLowerCase() === "m",
   label: "labels.insertMatrix",
   icon: matrixIcon,
   keywords: ["matrix", "dimensions", "rows", "columns", "math"],
@@ -31,7 +39,11 @@ export const actionInsertMatrix = register({
       type="button"
       icon={matrixIcon}
       aria-label={t("labels.insertMatrix")}
-      title={t("labels.insertMatrix")}
+      aria-keyshortcuts="M"
+      keyBindingLabel={getShortcutFromShortcutName("insertMatrix")}
+      title={`${t("labels.insertMatrix")} (${getShortcutFromShortcutName(
+        "insertMatrix",
+      )})`}
       data-testid="toolbar-matrix"
       onClick={() => updateData(null)}
     />

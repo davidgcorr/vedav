@@ -16,7 +16,7 @@ export const actionInsertDataChart = register({
     !event.metaKey &&
     !event.altKey &&
     !event.repeat &&
-    event.key.toLowerCase() === "c",
+    event.key.toLowerCase() === "g",
   label: "labels.insertDataChart",
   icon: dataChartIcon,
   keywords: [
@@ -46,6 +46,7 @@ export const actionInsertDataChart = register({
       type="button"
       icon={dataChartIcon}
       aria-label={t("labels.insertDataChart")}
+      aria-keyshortcuts="G"
       keyBindingLabel={getShortcutFromShortcutName("insertDataChart")}
       title={`${t("labels.insertDataChart")} (${getShortcutFromShortcutName(
         "insertDataChart",

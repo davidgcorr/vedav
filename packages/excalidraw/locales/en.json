@@ -1,5 +1,8 @@
 {
   "labels": {
+    "arrayDelimiterOpenLabel": "Open",
+    "arrayDelimiterBetweenLabel": "Separator",
+    "arrayDelimiterCloseLabel": "Close",
     "insertLoop": "Insert loop",
     "loop": "Loop",
     "loopSelectAll": "Select entire loop",
@@ -23,11 +26,11 @@
     "shadowStrength": "Strength",
     "shadowDistance": "Distance",
     "latexProperties": "Formula properties",
-    "latexStyle": "Formula style",
     "latexNormal": "Normal",
     "latexHanddrawn": "Hand drawn",
     "latexHandFont": "Handwriting font",
     "latexVariation": "Handwritten variation",
+    "latexFont": "Formula font",
 
     "insertLatex": "Insert LaTeX formula",
     "editLatex": "Edit formula",
@@ -51,7 +54,7 @@
     "matrixColor": "Matrix color",
     "matrixBackground": "Cell background color",
     "matrixTransparentBackground": "Transparent background",
-    "matrixCellFill": "Fill cells with",
+    "matrixCellFill": "Values",
     "matrixFillAll": "Fill all cells",
     "matrixEntrySymbol": "Entry character",
     "matrixCells": "Square cells",
@@ -79,6 +82,7 @@
     "arrayHorizontal": "Horizontal array",
     "arrayVertical": "Vertical vector",
     "arrayIndices": "Show indices (from 0)",
+    "arrayIndex": "Index",
     "arrayApply": "Apply array",
     "insertMindMap": "Insert mind map",
     "mindMap": "Mind map",

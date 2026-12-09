@@ -75,7 +75,6 @@ export const TOOLS = defineTools({
   },
   selection: {
     icon: SelectionIcon,
-    letterKey: KEYS.V,
     numericKey: KEYS["1"],
     fillable: true,
   },
@@ -121,7 +120,6 @@ export const TOOLS = defineTools({
   },
   text: {
     icon: TextIcon,
-    letterKey: KEYS.T,
     numericKey: KEYS["8"],
   },
   stickynote: {

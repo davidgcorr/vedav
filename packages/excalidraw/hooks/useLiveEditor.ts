@@ -22,6 +22,7 @@ export const useLiveEditor = <T>({
   const expected = useRef<string | null>(null);
   const task = useRef<(() => Promise<void>) | null>(null);
   const timer = useRef<number | null>(null);
+  const running = useRef<Promise<void> | null>(null);
   const flushedRevision = useRef<number | null>(null);
   const sourceKey = keyOf(value);
   const lastSource = useRef(sourceKey);
@@ -68,26 +69,34 @@ export const useLiveEditor = <T>({
       (mounted.current || flushedRevision.current === currentRevision) &&
       revision.current === currentRevision;
     setPending(true);
-    const execute = async () => {
+    const execute = () => {
       task.current = null;
-      try {
-        expected.current = key;
-        await callbacks.current.save(draft, isCurrent);
-        if (mounted.current && isCurrent()) {
-          setError("");
+      const work = (async () => {
+        try {
+          expected.current = key;
+          await callbacks.current.save(draft, isCurrent);
+          if (mounted.current && isCurrent()) {
+            setError("");
+          }
+        } catch (error) {
+          if (mounted.current && isCurrent()) {
+            setError((error as Error).message);
+          }
+        } finally {
+          if (mounted.current && isCurrent()) {
+            setPending(false);
+          }
+          if (flushedRevision.current === currentRevision) {
+            flushedRevision.current = null;
+          }
         }
-      } catch (error) {
-        if (mounted.current && isCurrent()) {
-          setError((error as Error).message);
+      })();
+      running.current = work;
+      return work.finally(() => {
+        if (running.current === work) {
+          running.current = null;
         }
-      } finally {
-        if (mounted.current && isCurrent()) {
-          setPending(false);
-        }
-        if (flushedRevision.current === currentRevision) {
-          flushedRevision.current = null;
-        }
-      }
+      });
     };
     task.current = execute;
     timer.current = ownerWindow.setTimeout(execute, 250);
@@ -105,12 +114,18 @@ export const useLiveEditor = <T>({
     draft,
     error,
     pending,
-    flush: () => {
+    flush: async () => {
       flushedRevision.current = revision.current;
       if (timer.current !== null) {
         ownerWindow.clearTimeout(timer.current);
       }
-      return task.current?.() ?? Promise.resolve();
+      while (task.current || running.current) {
+        if (task.current) {
+          await task.current();
+        } else if (running.current) {
+          await running.current;
+        }
+      }
     },
     setDraft: (next: T) => {
       revision.current++;

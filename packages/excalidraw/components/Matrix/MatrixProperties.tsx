@@ -1,5 +1,10 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
+import { FONT_FAMILY, getFontFamilyString } from "@excalidraw/common";
+
+import { useUIAppState } from "../../context/ui-appState";
+import { ColorPicker } from "../ColorPicker/ColorPicker";
+import { registerDiagramEditor } from "../diagramEditor";
 import { DiagramHelp } from "../DiagramHelp";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 import { useLiveEditor } from "../../hooks/useLiveEditor";
@@ -7,6 +12,11 @@ import { t } from "../../i18n";
 import { useApp, useExcalidrawSetAppState } from "../App";
 import { Dialog } from "../Dialog";
 import {
+  latexIcon,
+  FreedrawIcon,
+  StrokeWidthBaseIcon,
+  StrokeWidthBoldIcon,
+  StrokeWidthExtraBoldIcon,
   matrixCellsIcon,
   matrixBracketsIcon,
   matrixSummarizedIcon,
@@ -44,6 +54,8 @@ export const MatrixProperties = ({
   onSaved?: () => void;
 }) => {
   const app = useApp();
+  const uiState = useUIAppState();
+  const setAppState = useExcalidrawSetAppState();
   const nameInputId = useId();
   const {
     draft,
@@ -69,6 +81,10 @@ export const MatrixProperties = ({
     ownerWindow: app.ownerWindow,
     enabled: !!groupId,
   });
+  useEffect(
+    () => (groupId ? registerDiagramEditor(app, groupId, flush) : undefined),
+    [app, groupId, flush],
+  );
   const { rows, columns, format, cellFill, entrySymbol, matrixName } = draft;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -166,6 +182,69 @@ export const MatrixProperties = ({
             />
           </span>
         </legend>
+        {format === "cells" && (
+          <>
+            <label>
+              {t("labels.matrixCellFill")}
+              <input
+                type="text"
+                maxLength={100}
+                value={cellFill}
+                onChange={(event) =>
+                  setDraft({ ...draft, cellFill: event.currentTarget.value })
+                }
+              />
+            </label>
+          </>
+        )}
+        {(format === "brackets" || format === "summarized") && (
+          <label>
+            {t("labels.matrixEntrySymbol")}
+            <input
+              type="text"
+              required
+              value={entrySymbol}
+              onChange={(event) =>
+                setDraft({ ...draft, entrySymbol: event.currentTarget.value })
+              }
+            />
+          </label>
+        )}
+        {format === "dimensions" && (
+          <>
+            <div className="diagram-panel-label">
+              <label htmlFor={nameInputId}>{t("labels.matrixName")}</label>
+              <DiagramHelp
+                label={t("labels.matrixNameHelp")}
+                text={t("labels.matrixNameHint")}
+              />
+            </div>
+            <input
+              id={nameInputId}
+              className="matrix-properties__name"
+              aria-label={t("labels.matrixName")}
+              type="text"
+              required
+              value={matrixName}
+              placeholder="AB, T_q, T^*, T_q^2"
+              onBlur={() => {
+                if (groupId) {
+                  void flush();
+                }
+              }}
+              onKeyDown={(event) => {
+                if (groupId && event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
+              onChange={(event) =>
+                setDraft({ ...draft, matrixName: event.currentTarget.value })
+              }
+              spellCheck={false}
+            />
+          </>
+        )}
         <div
           className="matrix-properties__dimensions"
           role="group"
@@ -231,103 +310,55 @@ export const MatrixProperties = ({
           ]}
           onChange={(format) => setDraft({ ...draft, format })}
         />
-        {format === "cells" && (
+        {format !== "cells" && (
           <>
-            <label>
-              {t("labels.matrixCellFill")}
-              <input
-                type="text"
-                maxLength={100}
-                value={cellFill}
-                onChange={(event) =>
-                  setDraft({ ...draft, cellFill: event.currentTarget.value })
-                }
-              />
-            </label>
-          </>
-        )}
-        {(format === "brackets" || format === "summarized") && (
-          <label>
-            {t("labels.matrixEntrySymbol")}
-            <input
-              type="text"
-              required
-              value={entrySymbol}
-              onChange={(event) =>
-                setDraft({ ...draft, entrySymbol: event.currentTarget.value })
+            <DiagramOptionPicker
+              label={t("labels.matrixNotationStyle")}
+              name="matrix-notation-style"
+              value={draft.notationStyle}
+              options={[
+                {
+                  value: "normal",
+                  label: "LaTeX",
+                  icon: latexIcon,
+                },
+                {
+                  value: "handdrawn",
+                  label: t("labels.latexHanddrawn"),
+                  icon: FreedrawIcon,
+                },
+              ]}
+              onChange={(notationStyle) =>
+                setDraft({ ...draft, notationStyle })
               }
             />
-          </label>
-        )}
-        {format === "dimensions" && (
-          <>
-            <div className="diagram-panel-label">
-              <label htmlFor={nameInputId}>{t("labels.matrixName")}</label>
-              <DiagramHelp
-                label={t("labels.matrixNameHelp")}
-                text={t("labels.matrixNameHint")}
-              />
-            </div>
-            <input
-              id={nameInputId}
-              className="matrix-properties__name"
-              aria-label={t("labels.matrixName")}
-              type="text"
-              required
-              value={matrixName}
-              placeholder="AB, T_q, T^*, T_q^2"
-              onBlur={() => {
-                if (groupId) {
-                  void flush();
-                }
-              }}
-              onKeyDown={(event) => {
-                if (groupId && event.key === "Enter") {
-                  event.preventDefault();
-                  event.currentTarget.blur();
-                }
-              }}
-              onChange={(event) =>
-                setDraft({ ...draft, matrixName: event.currentTarget.value })
-              }
-              spellCheck={false}
-            />
-            <label>
-              {t("labels.matrixNotationStyle")}
-              <select
-                value={draft.notationStyle}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    notationStyle: event.currentTarget.value as NonNullable<
-                      MatrixSettings["notationStyle"]
-                    >,
-                  })
-                }
-              >
-                <option value="normal">{t("labels.latexNormal")}</option>
-                <option value="handdrawn">{t("labels.latexHanddrawn")}</option>
-              </select>
-            </label>
             {draft.notationStyle === "handdrawn" && (
               <>
-                <label>
-                  {t("labels.latexHandFont")}
-                  <select
-                    value={draft.handFont}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        handFont: event.currentTarget.value as NonNullable<
-                          MatrixSettings["handFont"]
-                        >,
-                      })
-                    }
-                  >
-                    <option value="Patrick Hand">Patrick Hand</option>
-                    <option value="Caveat">Caveat</option>
-                  </select>
-                </label>
+                <DiagramOptionPicker
+                  label={t("labels.latexHandFont")}
+                  name="matrix-hand-font"
+                  value={draft.handFont}
+                  options={(["Patrick Hand", "Caveat"] as const).map(
+                    (font) => ({
+                      value: font,
+                      label: font,
+                      icon: (
+                        <span
+                          className="matrix-properties__font-sample"
+                          style={{
+                            fontFamily: getFontFamilyString({
+                              fontFamily: FONT_FAMILY[font],
+                            }),
+                          }}
+                          aria-hidden="true"
+                        >
+                          {font === "Caveat" ? "Ca" : "Pa"}
+                        </span>
+                      ),
+                    }),
+                  )}
+                  onChange={(handFont) => setDraft({ ...draft, handFont })}
+                />
                 <label>
                   {t("labels.latexVariation")}
                   <input
@@ -348,9 +379,66 @@ export const MatrixProperties = ({
             )}
           </>
         )}
-        <output aria-live="polite">
-          {rows || "?"} × {columns || "?"}
-        </output>
+        {!groupId && (
+          <div className="diagram-feature-colors">
+            <div>
+              <h3 className="control-label">{t("labels.stroke")}</h3>
+              <ColorPicker
+                type="matrixColor"
+                label={t("labels.stroke")}
+                color={draft.color}
+                elements={app.scene.getNonDeletedElements()}
+                appState={uiState}
+                updateData={setAppState}
+                excludedColors={["transparent"]}
+                onChange={(color) => setDraft({ ...draft, color })}
+              />
+            </div>
+            <div>
+              <h3 className="control-label">{t("labels.background")}</h3>
+              <ColorPicker
+                type="matrixBackground"
+                label={t("labels.background")}
+                color={draft.backgroundColor}
+                elements={app.scene.getNonDeletedElements()}
+                appState={uiState}
+                updateData={setAppState}
+                onChange={(backgroundColor) =>
+                  setDraft({ ...draft, backgroundColor })
+                }
+              />
+            </div>
+            <DiagramOptionPicker
+              label={t("labels.strokeWidth")}
+              name="matrix-insert-stroke-width"
+              value={
+                Number(draft.strokeWidth) <= 1
+                  ? "1"
+                  : Number(draft.strokeWidth) <= 2
+                  ? "2"
+                  : "4"
+              }
+              options={[
+                {
+                  value: "1",
+                  label: t("labels.thin"),
+                  icon: StrokeWidthBaseIcon,
+                },
+                {
+                  value: "2",
+                  label: t("labels.medium"),
+                  icon: StrokeWidthBoldIcon,
+                },
+                {
+                  value: "4",
+                  label: t("labels.bold"),
+                  icon: StrokeWidthExtraBoldIcon,
+                },
+              ]}
+              onChange={(strokeWidth) => setDraft({ ...draft, strokeWidth })}
+            />
+          </div>
+        )}
         {(error || liveError) && <span role="alert">{liveError || error}</span>}
         {!groupId && <button type="submit">{t("labels.insertMatrix")}</button>}
       </fieldset>

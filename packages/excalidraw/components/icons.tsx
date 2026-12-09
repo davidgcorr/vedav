@@ -2862,6 +2862,31 @@ export const arrayVerticalIcon = createIcon(
   tablerIconProps,
 );
 
+export const arrayIndicesIcon = createIcon(
+  <g strokeWidth="1.5">
+    <rect x="3" y="4" width="18" height="9" rx="1" />
+    <path d="M9 4v9M15 4v9" />
+    <g
+      fill="currentColor"
+      stroke="none"
+      fontSize="6"
+      fontFamily="sans-serif"
+      textAnchor="middle"
+    >
+      <text x="6" y="21">
+        0
+      </text>
+      <text x="12" y="21">
+        1
+      </text>
+      <text x="18" y="21">
+        2
+      </text>
+    </g>
+  </g>,
+  tablerIconProps,
+);
+
 export const triangleIcon = createIcon(
   <path d="M12 3 22 21H2Z" strokeWidth="1.5" />,
   tablerIconProps,

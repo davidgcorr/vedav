@@ -89,21 +89,21 @@ describe("findShapeByKey()", () => {
   it("selection shortcuts activate selection when it's preferred", () => {
     const app = appWithPreferredTool("selection");
 
-    expect(findShapeByKey("v", app)).toBe("selection");
+    expect(findShapeByKey("v", app)).toBeNull();
     expect(findShapeByKey("1", app)).toBe("selection");
   });
 
   it("selection shortcuts activate lasso when it's preferred", () => {
     const app = appWithPreferredTool("lasso");
 
-    expect(findShapeByKey("v", app)).toBe("lasso");
+    expect(findShapeByKey("v", app)).toBeNull();
     expect(findShapeByKey("1", app)).toBe("lasso");
   });
 
   it("letter shortcuts are CapsLock-insensitive", () => {
     const app = appWithPreferredTool("selection");
 
-    expect(findShapeByKey("V", app)).toBe("selection");
+    expect(findShapeByKey("V", app)).toBeNull();
     expect(findShapeByKey("R", app)).toBe("rectangle");
     expect(findShapeByKey("X", app)).toBe("freedraw");
   });
@@ -375,13 +375,13 @@ describe("toolbar", () => {
     expect(queryTool("frame")).not.toBe(null);
   });
 
-  it("badges tools with their letter shortcut", async () => {
+  it("badges tools with their current shortcut", async () => {
     await render(<Excalidraw />);
     const badge = (type: string) =>
       queryTool(type)?.querySelector(".ToolIcon__keybinding")?.textContent;
-    expect(badge("selection")).toBe("V");
+    expect(badge("selection")).toBe("1");
     expect(badge("rectangle")).toBe("R");
-    expect(badge("text")).toBe("T");
+    expect(badge("text")).toBe("8");
     expect(badge("stickynote")).toBe("N");
     expect(badge("eraser")).toBe("E");
   });

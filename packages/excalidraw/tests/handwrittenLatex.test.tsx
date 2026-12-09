@@ -21,6 +21,18 @@ import { act, render, screen, fireEvent, waitFor } from "./test-utils";
 const { h } = window;
 
 describe("handwritten LaTeX", () => {
+  beforeEach(() =>
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    ),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
   it.each(["Patrick Hand", "Caveat"] as const)(
     "uses %s outlines while preserving mathematical layout",
     async (handFont) => {
@@ -97,12 +109,10 @@ describe("handwritten LaTeX", () => {
     const id = h.elements[0].id;
     const panel = within(screen.getByTestId("latex-properties"));
     expect(panel.queryByLabelText("LaTeX source")).toBeNull();
-    fireEvent.change(panel.getByLabelText("Formula style"), {
-      target: { value: "handdrawn" },
-    });
-    fireEvent.change(panel.getByLabelText("Handwriting font"), {
-      target: { value: "Caveat" },
-    });
+    expect(panel.getByRole("radio", { name: "LaTeX" })).toBeChecked();
+    expect(panel.getByRole("radio", { name: "Patrick Hand" })).toBeTruthy();
+    expect(panel.getByText("Formula color")).toHaveClass("control-label");
+    fireEvent.click(panel.getByRole("radio", { name: "Caveat" }));
     fireEvent.change(panel.getByLabelText("Handwritten variation"), {
       target: { value: "1.5" },
     });
@@ -126,7 +136,7 @@ describe("handwritten LaTeX", () => {
     );
     Keyboard.redo();
     await waitFor(() =>
-      expect(panel.getByLabelText("Formula style")).toHaveValue("handdrawn"),
+      expect(panel.getByRole("radio", { name: "Caveat" })).toBeChecked(),
     );
     fireEvent.click(panel.getByRole("button", { name: "Edit formula" }));
     await waitFor(() =>

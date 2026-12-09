@@ -20,7 +20,7 @@ export const actionInsertDataTable = register({
     !event.metaKey &&
     !event.altKey &&
     !event.repeat &&
-    event.key.toLowerCase() === "u",
+    event.key.toLowerCase() === "t",
   label: "labels.insertDataTable",
   icon: dataTableIcon,
   keywords: ["table", "data", "shadcn", "spreadsheet", "rows", "columns"],
@@ -43,6 +43,7 @@ export const actionInsertDataTable = register({
       type="button"
       icon={dataTableIcon}
       aria-label={t("labels.insertDataTable")}
+      aria-keyshortcuts="T"
       keyBindingLabel={getShortcutFromShortcutName("insertDataTable")}
       title={`${t("labels.insertDataTable")} (${getShortcutFromShortcutName(
         "insertDataTable",

@@ -1,5 +1,10 @@
 {
   "labels": {
+    "arrayIndex": "Índice",
+    "matrixCellFill": "Valores",
+    "arrayDelimiterOpenLabel": "Inicio",
+    "arrayDelimiterBetweenLabel": "Separador",
+    "arrayDelimiterCloseLabel": "Final",
     "shadowDiffusion": "Difusión",
     "noteFooter": "Texto al pie de la nota",
     "noteDate": "Fecha de la nota",
@@ -7,11 +12,11 @@
     "shadowStrength": "Intensidad",
     "shadowDistance": "Distancia",
     "latexProperties": "Propiedades de la fórmula",
-    "latexStyle": "Estilo de fórmula",
     "latexNormal": "Normal",
     "latexHanddrawn": "A mano",
     "latexHandFont": "Fuente manuscrita",
     "latexVariation": "Variación manuscrita",
+    "latexFont": "Fuente de la fórmula",
 
     "insertLatex": "Insertar fórmula LaTeX",
     "editLatex": "Editar fórmula",

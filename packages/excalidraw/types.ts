@@ -489,6 +489,7 @@ export interface AppState {
     | "animationColor"
     | "shapeAnimationColor"
     | "latexColor"
+    | "latexFont"
     | "mindMapColor"
     | "matrixColor"
     | "matrixBackground"

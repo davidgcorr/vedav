@@ -11,6 +11,8 @@ export type ShortcutName =
   | SubtypeOf<
       ActionName,
       | "insertArray"
+      | "insertMatrix"
+      | "insertLoop"
       | "insertDataTable"
       | "insertDataChart"
       | "insertLatex"
@@ -63,11 +65,13 @@ export type ShortcutName =
   | "toolLock";
 
 const shortcutMap: Record<ShortcutName, string[]> = {
-  insertArray: [getShortcutKey("Y")],
-  insertDataTable: [getShortcutKey("U")],
-  insertDataChart: [getShortcutKey("C")],
+  insertArray: [getShortcutKey("V")],
+  insertMatrix: [getShortcutKey("M")],
+  insertLoop: [getShortcutKey("I")],
+  insertDataTable: [getShortcutKey("T")],
+  insertDataChart: [getShortcutKey("G")],
   insertLatex: [getShortcutKey("J")],
-  insertMindMap: [getShortcutKey("M")],
+  insertMindMap: [getShortcutKey("Shift+M")],
   toggleTheme: [getShortcutKey("Shift+Alt+D")],
   saveScene: [getShortcutKey("CtrlOrCmd+S")],
   loadScene: [getShortcutKey("CtrlOrCmd+O")],

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
+import { FONT_FAMILY, getFontFamilyString } from "@excalidraw/common";
+
 import type { ExcalidrawImageElement } from "@excalidraw/element/types";
 
 import { useUIAppState } from "../../context/ui-appState";
 import { t } from "../../i18n";
 import { useApp, useExcalidrawSetAppState } from "../App";
 import { ColorPicker } from "../ColorPicker/ColorPicker";
+import { DiagramOptionPicker } from "../DiagramOptionPicker";
+import { latexIcon } from "../icons";
 
 import { getLatexData, saveLatex } from "./data";
 
@@ -24,6 +28,74 @@ const styleOf = (data: LatexData): Style => ({
   fontSize: data.fontSize,
   color: data.color,
 });
+
+const LatexFontPicker = ({
+  style,
+  onChange,
+}: {
+  style: Style;
+  onChange: (patch: Partial<Style>) => void;
+}) => (
+  <DiagramOptionPicker
+    label={t("labels.latexFont")}
+    name="latex-font"
+    value={
+      style.style === "normal"
+        ? "latex"
+        : style.handFont === "Caveat"
+        ? "caveat"
+        : "patrick"
+    }
+    options={[
+      { value: "latex", label: "LaTeX", icon: latexIcon },
+      {
+        value: "caveat",
+        label: "Caveat",
+        icon: (
+          <span
+            className="latex-font-sample"
+            style={{
+              fontFamily: getFontFamilyString({
+                fontFamily: FONT_FAMILY.Caveat,
+              }),
+            }}
+            aria-hidden="true"
+          >
+            Ca
+          </span>
+        ),
+      },
+      {
+        value: "patrick",
+        label: "Patrick Hand",
+        icon: (
+          <span
+            className="latex-font-sample"
+            style={{
+              fontFamily: getFontFamilyString({
+                fontFamily: FONT_FAMILY["Patrick Hand"],
+              }),
+            }}
+            aria-hidden="true"
+          >
+            Pa
+          </span>
+        ),
+      },
+    ]}
+    onChange={(font) =>
+      onChange({
+        style: font === "latex" ? "normal" : "handdrawn",
+        handFont:
+          font === "latex"
+            ? undefined
+            : font === "caveat"
+            ? "Caveat"
+            : "Patrick Hand",
+      })
+    }
+  />
+);
 
 export const LatexProperties = ({
   element,
@@ -130,51 +202,22 @@ export const LatexProperties = ({
   return (
     <fieldset className="latex-properties" data-testid="latex-properties">
       <legend>{t("labels.latexProperties")}</legend>
-      <label>
-        {t("labels.latexStyle")}
-        <select
-          aria-label={t("labels.latexStyle")}
-          value={draft.style}
-          onChange={(event) =>
-            change({ style: event.currentTarget.value as Style["style"] })
-          }
-        >
-          <option value="normal">{t("labels.latexNormal")}</option>
-          <option value="handdrawn">{t("labels.latexHanddrawn")}</option>
-        </select>
-      </label>
+      <LatexFontPicker style={draft} onChange={change} />
       {draft.style === "handdrawn" && (
-        <>
-          <label>
-            {t("labels.latexHandFont")}
-            <select
-              aria-label={t("labels.latexHandFont")}
-              value={draft.handFont}
-              onChange={(event) =>
-                change({
-                  handFont: event.currentTarget.value as Style["handFont"],
-                })
-              }
-            >
-              <option value="Patrick Hand">Patrick Hand</option>
-              <option value="Caveat">Caveat</option>
-            </select>
-          </label>
-          <label>
-            {t("labels.latexVariation")}
-            <input
-              type="range"
-              aria-label={t("labels.latexVariation")}
-              min="0"
-              max="2"
-              step="0.25"
-              value={draft.variation}
-              onChange={(event) =>
-                change({ variation: Number(event.currentTarget.value) })
-              }
-            />
-          </label>
-        </>
+        <label>
+          {t("labels.latexVariation")}
+          <input
+            type="range"
+            aria-label={t("labels.latexVariation")}
+            min="0"
+            max="2"
+            step="0.25"
+            value={draft.variation}
+            onChange={(event) =>
+              change({ variation: Number(event.currentTarget.value) })
+            }
+          />
+        </label>
       )}
       <label>
         {t("labels.fontSize")}
@@ -190,7 +233,7 @@ export const LatexProperties = ({
         />
       </label>
       <div>
-        <span>{t("labels.latexColor")}</span>
+        <h3 className="control-label">{t("labels.latexColor")}</h3>
         <ColorPicker
           type="latexColor"
           label={t("labels.latexColor")}

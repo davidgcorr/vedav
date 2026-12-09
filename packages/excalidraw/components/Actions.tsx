@@ -169,11 +169,17 @@ export const SelectedShapeActions = ({
 
   return (
     <div className="selected-shape-actions">
-      <div>{predicates.strokeColor && renderAction("changeStrokeColor")}</div>
-      {predicates.backgroundColor && (
+      <div>
+        {!predicates.diagramFeatures &&
+          predicates.strokeColor &&
+          renderAction("changeStrokeColor")}
+      </div>
+      {!predicates.diagramFeatures && predicates.backgroundColor && (
         <div>{renderAction("changeBackgroundColor")}</div>
       )}
-      {predicates.fill && renderAction("changeFillStyle")}
+      {!predicates.diagramFeatures &&
+        predicates.fill &&
+        renderAction("changeFillStyle")}
 
       {renderAction("editDataTable")}
       {renderAction("editLatex")}
@@ -181,6 +187,17 @@ export const SelectedShapeActions = ({
       {renderAction("editLoop")}
       {renderAction("editArray")}
       {renderAction("editMatrix")}
+      {predicates.diagramFeatures && (
+        <div className="diagram-feature-colors">
+          {predicates.strokeColor && (
+            <div>{renderAction("changeStrokeColor")}</div>
+          )}
+          {predicates.backgroundColor && (
+            <div>{renderAction("changeBackgroundColor")}</div>
+          )}
+          {predicates.fill && renderAction("changeFillStyle")}
+        </div>
+      )}
       {renderAction("editDataChart")}
       {renderAction("changeNoteOutlineColor")}
       {predicates.strokeWidth && renderAction("changeStrokeWidth")}
@@ -322,6 +339,16 @@ const CombinedShapeProperties = ({
               {renderAction("editLoop")}
               {renderAction("editArray")}
               {renderAction("editMatrix")}
+              {predicates.diagramFeatures && (
+                <div className="diagram-feature-colors">
+                  {predicates.strokeColor && (
+                    <div>{renderAction("changeStrokeColor")}</div>
+                  )}
+                  {predicates.backgroundColor && (
+                    <div>{renderAction("changeBackgroundColor")}</div>
+                  )}
+                </div>
+              )}
               {renderAction("editDataChart")}
               {renderAction("changeLinearAnimation")}
               {renderAction("changeNoteOutlineColor")}
@@ -660,14 +687,14 @@ export const CompactShapeActions = ({
   return (
     <div className="compact-shape-actions">
       {/* Stroke Color */}
-      {predicates.strokeColor && (
+      {!predicates.diagramFeatures && predicates.strokeColor && (
         <div className={clsx("compact-action-item")}>
           {renderAction("changeStrokeColor")}
         </div>
       )}
 
       {/* Background Color (the bucket fill variant excludes `transparent`) */}
-      {predicates.backgroundColor && (
+      {!predicates.diagramFeatures && predicates.backgroundColor && (
         <div className="compact-action-item">
           {renderAction(
             appState.activeTool.type === "bucketfill"
@@ -819,13 +846,13 @@ export const MobileShapeActions = ({
           flex: 1,
         }}
       >
-        {predicates.strokeColor && (
+        {!predicates.diagramFeatures && predicates.strokeColor && (
           <div className={clsx("compact-action-item")}>
             {renderAction("changeStrokeColor")}
           </div>
         )}
         {/* Background Color (the bucket fill variant excludes `transparent`) */}
-        {predicates.backgroundColor && (
+        {!predicates.diagramFeatures && predicates.backgroundColor && (
           <div className="compact-action-item">
             {renderAction(
               appState.activeTool.type === "bucketfill"

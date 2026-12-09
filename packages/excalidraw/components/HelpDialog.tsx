@@ -145,10 +145,7 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
             caption={t("helpDialog.tools")}
           >
             <Shortcut label={t("toolBar.hand")} shortcuts={[KEYS.H]} />
-            <Shortcut
-              label={t("toolBar.selection")}
-              shortcuts={[KEYS.V, KEYS["1"]]}
-            />
+            <Shortcut label={t("toolBar.selection")} shortcuts={[KEYS["1"]]} />
             <Shortcut
               label={t("toolBar.rectangle")}
               shortcuts={[KEYS.R, KEYS["2"]]}
@@ -173,15 +170,24 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
               label={t("toolBar.freedraw")}
               shortcuts={[KEYS.P, KEYS["7"]]}
             />
-            <Shortcut
-              label={t("toolBar.text")}
-              shortcuts={[KEYS.T, KEYS["8"]]}
-            />
+            <Shortcut label={t("toolBar.text")} shortcuts={[KEYS["8"]]} />
             <Shortcut label={t("toolBar.stickynote")} shortcuts={[KEYS.N]} />
             <Shortcut label={t("toolBar.image")} shortcuts={[KEYS["9"]]} />
             <Shortcut
               label={t("toolBar.eraser")}
               shortcuts={[KEYS.E, KEYS["0"]]}
+            />
+            <Shortcut
+              label={t("labels.insertArray")}
+              shortcuts={[getShortcutFromShortcutName("insertArray")]}
+            />
+            <Shortcut
+              label={t("labels.insertMatrix")}
+              shortcuts={[getShortcutFromShortcutName("insertMatrix")]}
+            />
+            <Shortcut
+              label={t("labels.insertLoop")}
+              shortcuts={[getShortcutFromShortcutName("insertLoop")]}
             />
             <Shortcut
               label={t("labels.insertDataTable")}
@@ -204,7 +210,7 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
             <Shortcut label={t("toolBar.bucketfill")} shortcuts={[KEYS.B]} />
             <Shortcut
               label={t("labels.eyeDropper")}
-              shortcuts={[KEYS.I, "Shift+S", "Shift+G"]}
+              shortcuts={["Shift+S", "Shift+G"]}
             />
             <Shortcut
               label={t("helpDialog.editLineArrowPoints")}
@@ -521,7 +527,7 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
             />
             <Shortcut
               label={t("labels.showBackground")}
-              shortcuts={[getShortcutKey("G")]}
+              shortcuts={[getShortcutKey("C")]}
             />
             <Shortcut
               label={t("labels.showFonts")}

@@ -16,7 +16,7 @@ export const actionInsertArray = register({
     !event.metaKey &&
     !event.altKey &&
     !event.repeat &&
-    event.key.toLowerCase() === "y",
+    event.key.toLowerCase() === "v",
   label: "labels.insertArray",
   icon: arrayIcon,
   keywords: ["array", "vector", "list", "cells"],
@@ -38,7 +38,7 @@ export const actionInsertArray = register({
       type="button"
       icon={arrayIcon}
       aria-label={t("labels.insertArray")}
-      aria-keyshortcuts="Y"
+      aria-keyshortcuts="V"
       keyBindingLabel={getShortcutFromShortcutName("insertArray")}
       title={`${t("labels.insertArray")} (${getShortcutFromShortcutName(
         "insertArray",
