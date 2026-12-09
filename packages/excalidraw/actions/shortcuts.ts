@@ -71,7 +71,7 @@ const shortcutMap: Record<ShortcutName, string[]> = {
   insertDataTable: [getShortcutKey("T")],
   insertDataChart: [getShortcutKey("G")],
   insertLatex: [getShortcutKey("J")],
-  insertMindMap: [getShortcutKey("Shift+M")],
+  insertMindMap: [getShortcutKey("D")],
   toggleTheme: [getShortcutKey("Shift+Alt+D")],
   saveScene: [getShortcutKey("CtrlOrCmd+S")],
   loadScene: [getShortcutKey("CtrlOrCmd+O")],

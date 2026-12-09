@@ -94,12 +94,12 @@ export const actionEditLatex = register({
 export const actionInsertMindMap = register({
   name: "insertMindMap",
   keyTest: (event) =>
-    event.shiftKey &&
+    !event.shiftKey &&
     !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
     !event.repeat &&
-    event.key.toLowerCase() === "m",
+    event.key.toLowerCase() === "d",
   label: "labels.insertMindMap",
   icon: mindMapIcon,
   keywords: ["mindmap", "mind map", "tree", "topic", "branch", "brainstorm"],
@@ -117,6 +117,7 @@ export const actionInsertMindMap = register({
       type="button"
       icon={mindMapIcon}
       aria-label={t("labels.insertMindMap")}
+      aria-keyshortcuts="D"
       keyBindingLabel={getShortcutFromShortcutName("insertMindMap")}
       title={`${t("labels.insertMindMap")} (${getShortcutFromShortcutName(
         "insertMindMap",

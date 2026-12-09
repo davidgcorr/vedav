@@ -110,9 +110,9 @@ describe("knowledge tool shortcuts", () => {
     },
   );
 
-  it("keeps mind maps on Shift+M and selection/text on numeric shortcuts", async () => {
+  it("inserts diagrams with D and keeps selection/text/diamond on numeric shortcuts", async () => {
     await render(<Excalidraw handleKeyboardGlobally />);
-    fireEvent.keyDown(document, { key: "M", shiftKey: true });
+    fireEvent.keyDown(document, { key: "d" });
     expect(
       window.h.elements.filter((element) => getMindMapNode(element)),
     ).toHaveLength(5);
@@ -120,6 +120,8 @@ describe("knowledge tool shortcuts", () => {
     expect(window.h.state.activeTool.type).toBe("text");
     fireEvent.keyDown(document, { key: "1" });
     expect(window.h.state.activeTool.type).toBe("selection");
+    fireEvent.keyDown(document, { key: "3" });
+    expect(window.h.state.activeTool.type).toBe("diamond");
   });
 
   it("keeps typing in the formula editor from triggering insert shortcuts", async () => {
