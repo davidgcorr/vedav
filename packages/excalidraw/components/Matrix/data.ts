@@ -34,6 +34,21 @@ export type MatrixSettings = {
   color?: string;
   backgroundColor?: string;
   strokeWidth?: number;
+  notationStyle?: "normal" | "handdrawn";
+  handFont?: "Caveat" | "Patrick Hand";
+  variation?: number;
+};
+
+const isMatrixName = (name: string) => {
+  if (
+    !/^\p{L}[\p{L}*]?(?:[_^](?:[\p{L}\p{N}*+-]{1,16}|\{[\p{L}\p{N}*+-]{1,16}\})){0,2}$/u.test(
+      name,
+    )
+  ) {
+    return false;
+  }
+  const scripts = name.match(/[_^]/g) ?? [];
+  return new Set(scripts).size === scripts.length;
 };
 
 export const validateMatrixSettings = (settings: MatrixSettings) => {
@@ -74,12 +89,24 @@ export const validateMatrixSettings = (settings: MatrixSettings) => {
   if (
     settings.matrixName !== undefined &&
     (typeof settings.matrixName !== "string" ||
-      !/^\p{L}[\p{L}*]?(?:_(?:[\p{L}\p{N}]{1,16}|\{[\p{L}\p{N}]{1,16}\}))?$/u.test(
-        settings.matrixName,
-      ))
+      !isMatrixName(settings.matrixName))
   ) {
     throw new Error(
-      "Use one or two characters for the matrix name (A, AB, T*), optionally followed by a subscript such as _q or _{12}.",
+      "Use one or two characters for the matrix name (A, AB, T*), with optional subscripts (_q) and superscripts (^2 or ^{*}).",
+    );
+  }
+  if (
+    (settings.notationStyle !== undefined &&
+      !["normal", "handdrawn"].includes(settings.notationStyle)) ||
+    (settings.handFont !== undefined &&
+      !["Caveat", "Patrick Hand"].includes(settings.handFont)) ||
+    (settings.variation !== undefined &&
+      (!Number.isFinite(settings.variation) ||
+        settings.variation < 0 ||
+        settings.variation > 2))
+  ) {
+    throw new Error(
+      "Choose a notation style, handwriting font, and variation from 0 to 2.",
     );
   }
   if (
@@ -146,6 +173,9 @@ export const getMatrixGroup = (
       cellFill,
       entrySymbol,
       matrixName,
+      notationStyle,
+      handFont,
+      variation,
       color: savedColor,
       backgroundColor: savedBackground,
       strokeWidth: savedStrokeWidth,
@@ -165,6 +195,9 @@ export const getMatrixGroup = (
         ...(cellFill !== undefined ? { cellFill } : {}),
         ...(entrySymbol !== undefined ? { entrySymbol } : {}),
         ...(matrixName !== undefined ? { matrixName } : {}),
+        ...(notationStyle !== undefined ? { notationStyle } : {}),
+        ...(handFont !== undefined ? { handFont } : {}),
+        ...(variation !== undefined ? { variation } : {}),
         ...(color !== undefined ? { color } : {}),
         ...(backgroundColor !== undefined ? { backgroundColor } : {}),
         ...(strokeWidth !== undefined ? { strokeWidth } : {}),
@@ -202,7 +235,7 @@ export const matrixLatex = ({
   matrixName = "A",
 }: MatrixSettings) => {
   if (format === "dimensions") {
-    const name = matrixName.replace(/_([\p{L}\p{N}]+)$/u, "_{$1}");
+    const name = matrixName.replace(/([_^])([\p{L}\p{N}*+-]+)/gu, "$1{$2}");
     return String.raw`${name} \in \mathbb{R}^{${rows} \times ${columns}}`;
   }
   const symbol = matrixEntrySymbol(entrySymbol);
@@ -247,7 +280,11 @@ export const saveMatrix = async (
   app: AppClassProperties,
   draft: MatrixSettings,
   groupId?: string,
-  options: { fillCells?: boolean; shouldCommit?: () => boolean } = {},
+  options: {
+    fillCells?: boolean;
+    shouldCommit?: () => boolean;
+    preserveSelection?: boolean;
+  } = {},
 ) => {
   const settings = { ...validateMatrixSettings(draft) };
   const resolvePrevious = () => {
@@ -263,6 +300,9 @@ export const saveMatrix = async (
       : null;
   };
   const initial = resolvePrevious();
+  settings.notationStyle ??= initial?.settings.notationStyle;
+  settings.handFont ??= initial?.settings.handFont;
+  settings.variation ??= initial?.settings.variation;
   if (app.state.viewModeEnabled || (groupId && !initial)) {
     throw new Error("This matrix is no longer editable.");
   }
@@ -312,6 +352,13 @@ export const saveMatrix = async (
         source: matrixLatex(settings),
         fontSize: 28,
         color,
+        ...(settings.format === "dimensions"
+          ? {
+              style: settings.notationStyle,
+              handFont: settings.handFont,
+              variation: settings.variation,
+            }
+          : {}),
       },
       app.ownerDocument,
       settings,
@@ -354,7 +401,7 @@ export const saveMatrix = async (
       }
     } catch {
       throw new Error(
-        "The matrix could not be rendered. Your previous matrix has been kept. Try applying again.",
+        "The matrix could not be rendered. Your previous matrix has been kept. Try editing the matrix again.",
       );
     }
   }
@@ -620,13 +667,25 @@ export const saveMatrix = async (
       ),
       ...next.filter((element) => !existingIds.has(element.id)),
     ],
-    appState: {
-      selectedElementIds: Object.fromEntries(
-        next.map((element) => [element.id, true]),
-      ),
-      selectedGroupIds: { [id]: true },
-      editingGroupId: null,
-    },
+    appState:
+      options.preserveSelection &&
+      previous &&
+      !previous.members.some(
+        (element) => state.selectedElementIds[element.id],
+      ) &&
+      !state.selectedGroupIds[id]
+        ? {
+            selectedElementIds: state.selectedElementIds,
+            selectedGroupIds: state.selectedGroupIds,
+            editingGroupId: state.editingGroupId,
+          }
+        : {
+            selectedElementIds: Object.fromEntries(
+              next.map((element) => [element.id, true]),
+            ),
+            selectedGroupIds: { [id]: true },
+            editingGroupId: null,
+          },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
 };

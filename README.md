@@ -20,6 +20,7 @@ VeDav is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw). The e
 | **Map ideas** | Build two-sided mind maps, add child and sibling topics, style branches, and arrange the tree. |
 | **Build loops** | Insert a cycle with editable shapes and labels. Set **2–40 elements** using plus/minus, direct entry, a slider, or count presets. Items arrange automatically with room between them; customize spacing, item size and shape, starting angle, and direction. |
 | **Write math** | Insert LaTeX or handwritten formulas with a live preview. Double-click a formula to edit its source. |
+| **Build arrays and vectors** | Choose square cells, parentheses, or custom delimiters. Edit values live, switch horizontal/vertical layout, show indices, and customize the separator between horizontal values. |
 | **Work with data** | Import charts from CSV/JSON and tables from CSV, Excel, or JSON. Edit chart settings, table headers, and cells directly in the editor. |
 | **Present** | Hide the controls and use the laser pointer. Press **Esc** or click the faint **×** in the top-right corner to exit. |
 | **Export and embed** | Download PNG, SVG, animated GIF, or standalone HTML. Copy a self-contained iframe to embed animated diagrams in another page. |

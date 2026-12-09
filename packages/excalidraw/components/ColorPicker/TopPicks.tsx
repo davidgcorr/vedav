@@ -55,7 +55,7 @@ export const TopPicks = ({
     colors = DEFAULT_ELEMENT_STROKE_PICKS;
   }
 
-  if (type === "elementBackground") {
+  if (!isStrokeColorPicker(type) && type !== "canvasBackground") {
     colors = DEFAULT_ELEMENT_BACKGROUND_PICKS;
   }
 

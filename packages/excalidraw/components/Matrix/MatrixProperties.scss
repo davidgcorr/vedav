@@ -10,9 +10,9 @@
     gap: 0.3rem;
   }
 
-  input,
-  select,
-  button {
+  label > input:not([type="radio"]),
+  label > select,
+  > fieldset > button {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -22,19 +22,6 @@
     background: var(--island-bg-color);
     color: var(--text-primary-color);
     font: inherit;
-  }
-
-  &__color-control {
-    display: flex;
-    gap: 0.4rem;
-    margin: 0.3rem 0;
-
-    input[type="color"] {
-      flex: 0 0 2.5rem;
-      height: 2rem;
-      padding: 0.15rem;
-      cursor: pointer;
-    }
   }
 
   button {
@@ -47,52 +34,23 @@
     color: var(--text-secondary-color);
   }
 
-  .matrix-properties__formats {
+  &__dimensions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-
-    label {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      width: auto;
-      height: auto;
-      min-height: 4.5rem;
-      padding: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: 0.4rem;
+    input {
       text-align: center;
-      line-height: 1.3;
-      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      min-height: 2.5rem;
     }
-
-    input[type="radio"] {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      border: 0;
+    label {
+      min-width: 0;
+      font-size: 0.75rem;
     }
-
-    svg {
-      width: 1.5rem;
-      height: 1.5rem;
-      flex-shrink: 0;
-    }
-
-    &--compact {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      label {
-        min-height: 2rem;
-        height: 2rem;
-        padding: 0.25rem;
-      }
-      svg {
-        width: 1.25rem;
-        height: 1.25rem;
-      }
-    }
+  }
+  &__times {
+    padding-bottom: 0.7rem;
+    color: var(--text-secondary-color);
   }
 }

@@ -30,6 +30,23 @@ const matrixFormatLabels = {
 } as const;
 
 const { h } = window;
+const chooseMatrixColor = async (label: string, value: string) => {
+  fireEvent.click(screen.getByRole("button", { name: label }));
+  const input = await screen.findByRole("textbox", {
+    name: label,
+  });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.click(screen.getByRole("button", { name: label }));
+};
+
+const waitForMatrixUpdate = () =>
+  waitFor(() =>
+    expect(screen.getByTestId("matrix-properties")).toHaveAttribute(
+      "aria-busy",
+      "false",
+    ),
+  );
+
 const selectedMatrix = () =>
   getMatrixGroup(
     h.elements,
@@ -50,6 +67,14 @@ const selectedMatrixSvg = () => {
 describe("matrices", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
     mockMultipleHTMLImageElements(
       Array.from({ length: 30 }, () => [100, 100] as const),
     );
@@ -59,10 +84,149 @@ describe("matrices", () => {
     vi.unstubAllGlobals();
   });
 
+  it("commits a superscript name on blur even when the panel closes, without stealing selection", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 3, columns: 4, format: "dimensions" });
+    });
+    const group = selectedMatrix()!;
+    const name = screen.getByLabelText("Matrix name");
+    fireEvent.change(name, { target: { value: "T_q^{*}" } });
+    fireEvent.blur(name);
+    API.clearSelection();
+    await waitFor(() =>
+      expect(
+        getMatrixGroup(
+          h.elements,
+          h.elements.filter(
+            (element) =>
+              !element.isDeleted && element.groupIds.includes(group.groupId),
+          ),
+        )?.settings.matrixName,
+      ).toBe("T_q^{*}"),
+    );
+    expect(Object.keys(h.state.selectedElementIds)).toHaveLength(0);
+    expect(screen.queryByTestId("matrix-properties")).toBeNull();
+    expect(matrixLatex({ ...group.settings, matrixName: "T_q^2" })).toContain(
+      "T_{q}^{2}",
+    );
+    for (const matrixName of ["T^^2", "T_q_q", "T^", "T^{", "T^\\alpha"]) {
+      expect(() =>
+        validateMatrixSettings({ ...group.settings, matrixName }),
+      ).toThrow();
+    }
+  });
+
+  it("presents row and column fields in one size control", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dimensions = screen.getByRole("group", { name: "Matrix size" });
+    expect(within(dimensions).getByLabelText("Rows")).toHaveValue(3);
+    expect(within(dimensions).getByLabelText("Columns")).toHaveValue(3);
+    expect(dimensions).toHaveClass("matrix-properties__dimensions");
+  });
+
+  it("renders dimensional notation in handwriting and retains style through editing, formats, and reload", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, {
+        rows: 12,
+        columns: 64,
+        format: "dimensions",
+        matrixName: "T_q",
+      });
+    });
+    fireEvent.change(screen.getByLabelText("Notation style"), {
+      target: { value: "handdrawn" },
+    });
+    await waitForMatrixUpdate();
+    expect(selectedMatrixSvg().getAttribute("data-latex-style")).toBe(
+      "handdrawn",
+    );
+    expect(
+      selectedMatrixSvg().querySelectorAll("[data-handwriting-glyph]").length,
+    ).toBeGreaterThan(3);
+    expect(selectedMatrixSvg().getAttribute("aria-label")).toContain("T_{q}");
+    for (const handFont of ["Caveat", "Patrick Hand"]) {
+      fireEvent.change(screen.getByLabelText("Handwriting font"), {
+        target: { value: handFont },
+      });
+      fireEvent.change(screen.getByLabelText("Handwritten variation"), {
+        target: { value: "1.5" },
+      });
+      fireEvent.change(screen.getByLabelText("Columns"), {
+        target: { value: "128" },
+      });
+      await waitForMatrixUpdate();
+      expect(selectedMatrix()!.settings).toMatchObject({
+        notationStyle: "handdrawn",
+        handFont,
+        variation: 1.5,
+        columns: 128,
+      });
+    }
+    const restored = restoreElements(h.elements, null);
+    expect(getMatrixGroup(restored, restored)!.settings).toMatchObject({
+      notationStyle: "handdrawn",
+      handFont: "Patrick Hand",
+      variation: 1.5,
+    });
+    for (const format of ["summarized", "dimensions"] as const) {
+      fireEvent.click(
+        screen.getByRole("radio", { name: matrixFormatLabels[format] }),
+      );
+      await waitForMatrixUpdate();
+      expect(selectedMatrix()!.settings.notationStyle).toBe("handdrawn");
+    }
+    expect(selectedMatrixSvg().getAttribute("data-latex-style")).toBe(
+      "handdrawn",
+    );
+    fireEvent.change(screen.getByLabelText("Notation style"), {
+      target: { value: "normal" },
+    });
+    await waitForMatrixUpdate();
+    expect(
+      selectedMatrixSvg().querySelector("[data-handwriting-glyph]"),
+    ).toBeNull();
+    API.executeAction(createUndoAction(h.history));
+    expect(selectedMatrix()!.settings.notationStyle).toBe("handdrawn");
+  });
+
+  it("keeps inputs editable and discards an older matrix render after a newer edit", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await saveMatrix(h.app, { rows: 2, columns: 2, format: "brackets" });
+    });
+    expect(screen.queryByRole("button", { name: "Apply matrix" })).toBeNull();
+    let delayed: HTMLImageElement | undefined;
+    vi.spyOn(h.app.renderEnvironment, "createImage").mockImplementationOnce(
+      () => {
+        delayed = h.app.ownerDocument.createElement("img");
+        Object.defineProperty(delayed, "naturalWidth", { value: 100 });
+        Object.defineProperty(delayed, "naturalHeight", { value: 100 });
+        return delayed;
+      },
+    );
+    const input = screen.getByLabelText("Entry character");
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "b" } });
+    await waitFor(() => expect(delayed).toBeDefined());
+    expect(input).toBeEnabled();
+    fireEvent.change(input, { target: { value: "c" } });
+    await waitForMatrixUpdate();
+    expect(selectedMatrix()!.settings.entrySymbol).toBe("c");
+    await act(async () => {
+      delayed!.onload?.(new h.app.ownerWindow.Event("load"));
+    });
+    expect(selectedMatrix()!.settings.entrySymbol).toBe("c");
+    expect(screen.getByLabelText("Entry character")).toBe(input);
+    expect(input.ownerDocument.activeElement).toBe(input);
+  });
+
   it("shows labeled format icons in the matrix dialog and compact icons in the left panel", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(screen.getByTestId("matrix-properties"));
     const picker = dialog.getByRole("group", { name: "Matrix format" });
     for (const name of Object.values(matrixFormatLabels)) {
       const option = within(picker).getByRole("radio", { name });
@@ -80,16 +244,16 @@ describe("matrices", () => {
       within(sidebar).getByRole("radio", { name: "Bracketed entries" }),
     ).toBeChecked();
     expect(
-      sidebar.querySelector(".matrix-properties__formats--compact"),
+      sidebar.querySelector(".diagram-options__choices--compact"),
     ).toBeTruthy();
     expect(sidebar.querySelectorAll("svg")).toHaveLength(4);
-    expect(within(sidebar).queryByText("Bracketed entries")).toBeNull();
+    expect(within(sidebar).getByText("Bracketed entries")).toBeTruthy();
   });
 
   it("customizes stroke width for cells and every mathematical format, preserving it on edits and reload", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.change(dialog.getByLabelText("Matrix stroke width"), {
       target: { value: "4" },
     });
@@ -104,7 +268,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Matrix stroke width"), {
       target: { value: "6" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(6));
     expect(cells()[0].id).toBe(firstId);
     expect(cells().every((cell) => cell.strokeWidth === 6)).toBe(true);
@@ -112,7 +276,7 @@ describe("matrices", () => {
       fireEvent.click(
         screen.getByRole("radio", { name: matrixFormatLabels[format] }),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitForMatrixUpdate();
       await waitFor(() =>
         expect(selectedMatrix()!.settings.format).toBe(format),
       );
@@ -132,7 +296,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Matrix stroke width"), {
       target: { value: "1" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() => expect(selectedMatrix()!.settings.strokeWidth).toBe(1));
     expect(
       selectedMatrixSvg().querySelector("path")!.getAttribute("stroke-width"),
@@ -190,10 +354,8 @@ describe("matrices", () => {
       expect(resized.height).toBeCloseTo(originalHeight - heightReduction);
       const width = resized.width;
       const height = resized.height;
-      fireEvent.change(screen.getByLabelText("Matrix color"), {
-        target: { value: "#1971c2" },
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await chooseMatrixColor("Matrix color", "#1971c2");
+      await waitForMatrixUpdate();
       await waitFor(() =>
         expect(selectedMatrix()!.settings.color).toBe("#1971c2"),
       );
@@ -236,12 +398,8 @@ describe("matrices", () => {
     [nx1, ny1, nx2, ny2] = bounds();
     expect(nx2 - nx1).toBeCloseTo(x2 - x1 - 24);
     expect(ny2 - ny1).toBeCloseTo(y2 - y1 - 16);
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Apply matrix" }),
-      ).toBeEnabled(),
-    );
+    await waitForMatrixUpdate();
+    await waitFor(() => expect(screen.getByLabelText("Rows")).toBeEnabled());
     const [ax1, ay1, ax2, ay2] = bounds();
     expect(ax2 - ax1).toBeCloseTo(nx2 - nx1);
     expect(ay2 - ay1).toBeCloseTo(ny2 - ny1);
@@ -315,7 +473,7 @@ describe("matrices", () => {
   it("inserts large summarized brackets with diagonal dots and dimensions below, then edits the entry and color", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.click(
       dialog.getByRole("radio", { name: matrixFormatLabels.summarized }),
     );
@@ -349,10 +507,8 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Entry character"), {
       target: { value: "d" },
     });
-    fireEvent.change(screen.getByLabelText("Matrix color"), {
-      target: { value: "#1971c2" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await chooseMatrixColor("Matrix color", "#1971c2");
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(selectedMatrix()!.settings.entrySymbol).toBe("d"),
     );
@@ -400,12 +556,15 @@ describe("matrices", () => {
     ["T_q", "T_{q}"],
     ["T_{12}", "T_{12}"],
     ["AB_q", "AB_{q}"],
+    ["T^*", "T^{*}"],
+    ["T_q^2", "T_{q}^{2}"],
+    ["AB^{12}_q", "AB^{12}_{q}"],
   ])(
     "renders the dimensional name %s and keeps it editable after reload",
     async (matrixName, latexName) => {
       await render(<Excalidraw />);
       fireEvent.click(screen.getByTestId("toolbar-matrix"));
-      const dialog = within(screen.getByRole("dialog"));
+      const dialog = within(screen.getByTestId("matrix-properties"));
       fireEvent.click(
         dialog.getByRole("radio", { name: matrixFormatLabels.dimensions }),
       );
@@ -428,7 +587,7 @@ describe("matrices", () => {
       fireEvent.change(screen.getByLabelText("Columns"), {
         target: { value: "4" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitForMatrixUpdate();
       await waitFor(() => expect(selectedMatrix()!.settings.columns).toBe(4));
       expect(selectedMatrixSvg().getAttribute("aria-label")).toBe(
         String.raw`${latexName} \in \mathbb{R}^{3 \times 4}`,
@@ -439,7 +598,7 @@ describe("matrices", () => {
   it("renames dimensional notation and retains the letter through resizing, format changes, and reload", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.click(
       dialog.getByRole("radio", { name: matrixFormatLabels.dimensions }),
     );
@@ -455,13 +614,13 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Columns"), {
       target: { value: "4" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() => expect(selectedMatrix()!.settings.columns).toBe(4));
     for (const format of ["cells", "brackets", "dimensions"] as const) {
       fireEvent.click(
         screen.getByRole("radio", { name: matrixFormatLabels[format] }),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitForMatrixUpdate();
       await waitFor(() =>
         expect(selectedMatrix()!.settings.format).toBe(format),
       );
@@ -488,7 +647,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Matrix name"), {
       target: { value: "θ" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(selectedMatrix()!.settings.matrixName).toBe("θ"),
     );
@@ -520,13 +679,9 @@ describe("matrices", () => {
   it("customizes native matrix colors and preserves them through value edits and format changes", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
-    const dialog = within(screen.getByRole("dialog"));
-    fireEvent.change(dialog.getByLabelText("Matrix color"), {
-      target: { value: "#1971c2" },
-    });
-    fireEvent.change(dialog.getByLabelText("Cell background color"), {
-      target: { value: "#a5d8ff" },
-    });
+    const dialog = within(screen.getByTestId("matrix-properties"));
+    await chooseMatrixColor("Matrix color", "#1971c2");
+    await chooseMatrixColor("Cell background color", "#a5d8ff");
     fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
     await waitFor(() => expect(h.state.openDialog).toBeNull());
     const assertCells = (color: string, backgroundColor: string) => {
@@ -543,16 +698,12 @@ describe("matrices", () => {
     };
     assertCells("#1971c2", "#a5d8ff");
     const cellId = selectedMatrix()!.members[0].id;
-    fireEvent.change(screen.getByLabelText("Matrix color"), {
-      target: { value: "#e03131" },
-    });
-    fireEvent.change(screen.getByLabelText("Cell background color"), {
-      target: { value: "#ffc9c9" },
-    });
+    await chooseMatrixColor("Matrix color", "#e03131");
+    await chooseMatrixColor("Cell background color", "#ffc9c9");
     fireEvent.change(screen.getByLabelText("Fill cells with"), {
       target: { value: "x" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(selectedMatrix()!.settings.color).toBe("#e03131"),
     );
@@ -567,7 +718,7 @@ describe("matrices", () => {
       fireEvent.click(
         screen.getByRole("radio", { name: matrixFormatLabels[format] }),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitForMatrixUpdate();
       await waitFor(() =>
         expect(selectedMatrix()!.settings.format).toBe(format),
       );
@@ -584,7 +735,7 @@ describe("matrices", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Transparent background" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(selectedMatrix()!.settings.backgroundColor).toBe("transparent"),
     );
@@ -598,10 +749,8 @@ describe("matrices", () => {
     await act(async () => {
       await saveMatrix(h.app, { rows: 2, columns: 2, format: "brackets" });
     });
-    fireEvent.change(screen.getByLabelText("Matrix color picker"), {
-      target: { value: "#2f9e44" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await chooseMatrixColor("Matrix color", "#2f9e44");
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(selectedMatrix()!.settings.color).toBe("#2f9e44"),
     );
@@ -638,7 +787,7 @@ describe("matrices", () => {
       fireEvent.change(screen.getByLabelText("Entry character"), {
         target: { value: entrySymbol },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitForMatrixUpdate();
       await waitFor(() =>
         expect(selectedMatrix()!.settings.entrySymbol).toBe(entrySymbol),
       );
@@ -705,7 +854,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Entry character"), {
       target: { value: "b" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
         "previous matrix has been kept",
@@ -714,7 +863,7 @@ describe("matrices", () => {
     expect(selectedMatrix()!.members).toEqual(original.members);
     expect(selectedMatrix()!.settings.entrySymbol).toBe("a");
     expect(Object.keys(h.app.api.getFiles())).toHaveLength(originalFileCount);
-    expect(screen.getByRole("button", { name: "Apply matrix" })).toBeEnabled();
+    expect(screen.getByLabelText("Rows")).toBeEnabled();
   });
 
   it("keeps an immediately drawable image through repeated value changes and undo", async () => {
@@ -787,7 +936,7 @@ describe("matrices", () => {
   it("fills all square cells, preserves individual edits on resize, and can refill with the same value", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.change(dialog.getByLabelText("Fill cells with"), {
       target: { value: "x" },
     });
@@ -803,7 +952,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Columns"), {
       target: { value: "4" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() => expect(labels()).toHaveLength(12));
     expect(labels()[0].originalText).toBe("edited");
     expect(labels()[3].originalText).toBe("x");
@@ -816,7 +965,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Fill cells with"), {
       target: { value: "hello" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(labels().every((label) => label.originalText === "hello")).toBe(
         true,
@@ -834,7 +983,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Entry character"), {
       target: { value: "W" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() =>
       expect(selectedMatrix()?.settings.entrySymbol).toBe("W"),
     );
@@ -879,7 +1028,7 @@ describe("matrices", () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     expect(h.elements).toHaveLength(0);
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.change(dialog.getByLabelText("Rows"), { target: { value: "2" } });
     fireEvent.change(dialog.getByLabelText("Columns"), {
       target: { value: "4" },
@@ -926,7 +1075,7 @@ describe("matrices", () => {
     fireEvent.change(screen.getByLabelText("Columns"), {
       target: { value: "3" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+    await waitForMatrixUpdate();
     await waitFor(() => expect(selectedMatrix()?.settings.columns).toBe(3));
     expect(selectedMatrix()!.members[0]).toMatchObject({
       id: cell.id,
@@ -957,7 +1106,7 @@ describe("matrices", () => {
       fireEvent.click(
         screen.getByRole("radio", { name: matrixFormatLabels[format] }),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitForMatrixUpdate();
       await waitFor(() =>
         expect(selectedMatrix()?.settings.format).toBe(format),
       );

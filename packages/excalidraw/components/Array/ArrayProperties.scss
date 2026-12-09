@@ -8,8 +8,9 @@
   }
 
   textarea,
+  label > input[type="text"],
   select,
-  button {
+  .array-properties__delimiter-presets > button {
     box-sizing: border-box;
     width: 100%;
     border: 1px solid var(--default-border-color);
@@ -18,6 +19,14 @@
     background: var(--island-bg-color);
     color: var(--text-primary-color);
     font: inherit;
+  }
+
+  &__delimiter-presets {
+    display: flex;
+    gap: 0.3rem;
+    button[aria-pressed="true"] {
+      background: var(--color-primary-light);
+    }
   }
 
   textarea {
@@ -31,6 +40,13 @@
 
   button {
     cursor: pointer;
+  }
+
+  &__colors {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
   }
 
   &__hint {

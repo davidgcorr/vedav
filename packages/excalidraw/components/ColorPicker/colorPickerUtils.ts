@@ -54,14 +54,7 @@ export const isCustomColor = ({
 
 export const getMostUsedCustomColors = (
   elements: readonly ExcalidrawElement[],
-  type:
-    | "elementBackground"
-    | "elementStroke"
-    | "noteOutline"
-    | "animationColor"
-    | "shapeAnimationColor"
-    | "latexColor"
-    | "mindMapColor",
+  type: Exclude<ColorPickerType, "canvasBackground">,
   palette: ColorPaletteCustom,
 ) => {
   const getColor = (element: ExcalidrawElement) =>
@@ -69,6 +62,16 @@ export const getMostUsedCustomColors = (
       ? element.type === "stickynote" && element.outlineColor
       : type === "latexColor"
       ? element.customData?.latex?.color
+      : type === "matrixColor"
+      ? element.customData?.matrix?.color
+      : type === "arrayColor"
+      ? (element.customData?.arrayCell || element.type === "text") &&
+        element.strokeColor
+      : type === "matrixBackground"
+      ? element.customData?.matrix?.backgroundColor
+      : type === "arrayBackground"
+      ? element.customData?.arrayCell?.cellStyle?.backgroundColor ??
+        element.backgroundColor
       : type === "mindMapColor"
       ? element.customData?.mindMap?.color
       : type === "shapeAnimationColor"
@@ -127,7 +130,16 @@ export type ColorPickerType =
   | "animationColor"
   | "shapeAnimationColor"
   | "latexColor"
-  | "mindMapColor";
+  | "mindMapColor"
+  | "matrixColor"
+  | "matrixBackground"
+  | "arrayColor"
+  | "arrayBackground";
 
 export const isStrokeColorPicker = (type: ColorPickerType) =>
-  type !== "canvasBackground" && type !== "elementBackground";
+  ![
+    "canvasBackground",
+    "elementBackground",
+    "matrixBackground",
+    "arrayBackground",
+  ].includes(type);

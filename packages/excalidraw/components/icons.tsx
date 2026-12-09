@@ -2772,7 +2772,7 @@ export const tableImportIcon = createIcon(
 );
 
 export const matrixIcon = createIcon(
-  <g strokeWidth="1.5">
+  <g strokeWidth="1.6">
     <path d="M4 3H2v18h2M20 3h2v18h-2" />
     <rect x="6" y="5" width="12" height="14" />
     <path d="M12 5v14M6 12h12" />
@@ -2781,7 +2781,7 @@ export const matrixIcon = createIcon(
 );
 
 export const matrixCellsIcon = createIcon(
-  <g strokeWidth="1.5">
+  <g strokeWidth="1.6">
     <rect x="3" y="3" width="18" height="18" rx="1" />
     <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
   </g>,
@@ -2789,14 +2789,14 @@ export const matrixCellsIcon = createIcon(
 );
 
 export const matrixBracketsIcon = createIcon(
-  <g strokeWidth="1.5">
+  <g strokeWidth="1.6">
     <path d="M5 3H2v18h3M19 3h3v18h-3M8 7h2M14 7h2M8 12h2M14 12h2M8 17h2M14 17h2" />
   </g>,
   tablerIconProps,
 );
 
 export const matrixSummarizedIcon = createIcon(
-  <g strokeWidth="1.5">
+  <g strokeWidth="1.6">
     <path d="M5 3H2v18h3M19 3h3v18h-3M7 6h2M15 6h2M7 18h2M15 18h2" />
     <g fill="currentColor" stroke="none">
       <circle cx="10" cy="10" r="0.8" />
@@ -2809,7 +2809,7 @@ export const matrixSummarizedIcon = createIcon(
 
 export const matrixDimensionsIcon = createIcon(
   <g>
-    <path d="M3 19V8h4a3 3 0 0 1 0 6H3m4 0 4 5" strokeWidth="1.5" />
+    <path d="M3 19V8h4a3 3 0 0 1 0 6H3m4 0 4 5" strokeWidth="1.6" />
     <text
       x="12"
       y="9"
@@ -2825,10 +2825,39 @@ export const matrixDimensionsIcon = createIcon(
 );
 
 export const arrayIcon = createIcon(
-  <g strokeWidth="1.5">
+  <g strokeWidth="1.6">
     <path d="M3 5H1v14h2M21 5h2v14h-2" />
     <rect x="5" y="7" width="14" height="10" rx="1" />
     <path d="M12 7v10" />
+  </g>,
+  tablerIconProps,
+);
+
+export const arrayCellsIcon = createIcon(
+  <g strokeWidth="1.6">
+    <rect x="3" y="7" width="18" height="10" rx="1.5" />
+    <path d="M9 7v10M15 7v10" />
+  </g>,
+  tablerIconProps,
+);
+export const arrayParenthesesIcon = createIcon(
+  <g strokeWidth="1.6">
+    <path d="M6 4c-4 3-4 13 0 16M18 4c4 3 4 13 0 16" />
+    <path d="M8 12h.01M12 12h.01M16 12h.01" strokeWidth="2.5" />
+  </g>,
+  tablerIconProps,
+);
+export const arrayCustomIcon = createIcon(
+  <g strokeWidth="1.6">
+    <path d="M7 4H5v5c0 2-2 2-2 3s2 1 2 3v5h2M17 4h2v5c0 2 2 2 2 3s-2 1-2 3v5h-2" />
+    <path d="M9 12h.01M12 12h.01M15 12h.01" strokeWidth="2.5" />
+  </g>,
+  tablerIconProps,
+);
+export const arrayVerticalIcon = createIcon(
+  <g strokeWidth="1.6">
+    <rect x="7" y="3" width="10" height="18" rx="1.5" />
+    <path d="M7 9h10M7 15h10" />
   </g>,
   tablerIconProps,
 );

@@ -25,6 +25,7 @@ import {
   getColorNameAndShadeFromColor,
   getMostUsedCustomColors,
   isCustomColor,
+  isStrokeColorPicker,
 } from "./colorPickerUtils";
 import { colorPickerKeyNavHandler } from "./keyboardNavHandlers";
 import { useColorPickerDnD } from "./colorTopPicksDnD";
@@ -70,7 +71,15 @@ export const Picker = React.forwardRef(
     ref,
   ) => {
     const title = showTitle
-      ? type === "latexColor"
+      ? type === "matrixColor"
+        ? t("labels.matrixColor")
+        : type === "matrixBackground"
+        ? t("labels.matrixBackground")
+        : type === "arrayColor"
+        ? t("labels.arrayColor")
+        : type === "arrayBackground"
+        ? t("labels.matrixBackground")
+        : type === "latexColor"
         ? t("labels.latexColor")
         : type === "mindMapColor"
         ? t("labels.mindMapBranchColor")
@@ -126,7 +135,7 @@ export const Picker = React.forwardRef(
 
     const [activeShade, setActiveShade] = useState(
       colorObj?.shade ??
-        (type === "elementBackground"
+        (!isStrokeColorPicker(type)
           ? DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX
           : DEFAULT_ELEMENT_STROKE_COLOR_INDEX),
     );

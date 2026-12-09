@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Debounced edits that keep focus, follow undo, and discard stale renders. */
-export const useLiveEditor = <T,>({
-  value, keyOf, save, ownerWindow, enabled = true,
+export const useLiveEditor = <T>({
+  value,
+  keyOf,
+  save,
+  ownerWindow,
+  enabled = true,
 }: {
   value: T;
   keyOf: (value: T) => string;
@@ -16,6 +20,9 @@ export const useLiveEditor = <T,>({
   const revision = useRef(0);
   const mounted = useRef(true);
   const expected = useRef<string | null>(null);
+  const task = useRef<(() => Promise<void>) | null>(null);
+  const timer = useRef<number | null>(null);
+  const flushedRevision = useRef<number | null>(null);
   const sourceKey = keyOf(value);
   const lastSource = useRef(sourceKey);
   const callbacks = useRef({ keyOf, save });
@@ -23,7 +30,9 @@ export const useLiveEditor = <T,>({
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; revision.current++; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -40,30 +49,72 @@ export const useLiveEditor = <T,>({
   }, [sourceKey, value]);
 
   useEffect(() => {
-    if (!enabled) { return; }
+    if (!enabled) {
+      return;
+    }
     let key: string;
-    try { key = callbacks.current.keyOf(draft); }
-    catch { key = "invalid"; }
-    if (key === sourceKey) { setPending(false); setError(""); return; }
+    try {
+      key = callbacks.current.keyOf(draft);
+    } catch {
+      key = "invalid";
+    }
+    if (key === sourceKey) {
+      setPending(false);
+      setError("");
+      return;
+    }
     const currentRevision = revision.current;
-    const isCurrent = () => mounted.current && revision.current === currentRevision;
+    const isCurrent = () =>
+      (mounted.current || flushedRevision.current === currentRevision) &&
+      revision.current === currentRevision;
     setPending(true);
-    const timer = ownerWindow.setTimeout(async () => {
+    const execute = async () => {
+      task.current = null;
       try {
         expected.current = key;
         await callbacks.current.save(draft, isCurrent);
-        if (isCurrent()) { setError(""); }
+        if (mounted.current && isCurrent()) {
+          setError("");
+        }
       } catch (error) {
-        if (isCurrent()) { setError((error as Error).message); }
+        if (mounted.current && isCurrent()) {
+          setError((error as Error).message);
+        }
       } finally {
-        if (isCurrent()) { setPending(false); }
+        if (mounted.current && isCurrent()) {
+          setPending(false);
+        }
+        if (flushedRevision.current === currentRevision) {
+          flushedRevision.current = null;
+        }
       }
-    }, 250);
-    return () => ownerWindow.clearTimeout(timer);
+    };
+    task.current = execute;
+    timer.current = ownerWindow.setTimeout(execute, 250);
+    return () => {
+      if (timer.current !== null) {
+        ownerWindow.clearTimeout(timer.current);
+      }
+      if (task.current === execute) {
+        task.current = null;
+      }
+    };
   }, [draft, enabled, ownerWindow, sourceKey]);
 
   return {
-    draft, error, pending,
-    setDraft: (next: T) => { revision.current++; setDraft(next); },
+    draft,
+    error,
+    pending,
+    flush: () => {
+      flushedRevision.current = revision.current;
+      if (timer.current !== null) {
+        ownerWindow.clearTimeout(timer.current);
+      }
+      return task.current?.() ?? Promise.resolve();
+    },
+    setDraft: (next: T) => {
+      revision.current++;
+      setDraft(next);
+    },
   };
 };

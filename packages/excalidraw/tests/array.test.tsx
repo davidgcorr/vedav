@@ -1,13 +1,20 @@
 import React from "react";
+import { within } from "@testing-library/react";
 
 import { Excalidraw } from "../index";
-import { getArrayGroup, parseArrayValues } from "../components/Array/data";
+import {
+  getArrayGroup,
+  parseArrayValues,
+  saveArray,
+} from "../components/Array/data";
+import { restoreElements } from "../data/restore";
 import { createUndoAction, createRedoAction } from "../actions/actionHistory";
 import { actionDuplicateSelection } from "../actions/actionDuplicateSelection";
 
 import { API } from "./helpers/api";
 import { Keyboard, Pointer, UI } from "./helpers/ui";
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -16,6 +23,14 @@ import {
 } from "./test-utils";
 
 const { h } = window;
+const waitForArrayUpdate = () =>
+  waitFor(() =>
+    expect(screen.getByTestId("array-properties")).toHaveAttribute(
+      "aria-busy",
+      "false",
+    ),
+  );
+
 const selectedArray = () =>
   getArrayGroup(
     h.elements,
@@ -23,6 +38,160 @@ const selectedArray = () =>
   );
 
 describe("rough arrays", () => {
+  it("uses the native color palette without revealing square cells in a bracketed vector", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-array"));
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Parentheses (values)" }),
+    );
+    await waitForArrayUpdate();
+    const palette = screen
+      .getByRole("button", { name: "Vector color" })
+      .closest(".color-picker-container")!;
+    fireEvent.click(
+      within(palette as HTMLElement).getByRole("button", { name: "#e03131" }),
+    );
+    await waitForArrayUpdate();
+    const group = selectedArray()!;
+    expect(
+      group.cells.every((cell) => cell.strokeColor === "transparent"),
+    ).toBe(true);
+    expect(
+      group.members
+        .filter((element) => element.type === "text" || element.type === "line")
+        .every((element) => element.strokeColor === "#e03131"),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Square cells" }));
+    await waitForArrayUpdate();
+    expect(
+      selectedArray()!.cells.every((cell) => cell.strokeColor === "#e03131"),
+    ).toBe(true);
+  });
+  it("switches between editable cells, parentheses, and arbitrary custom delimiters without losing values or cell styling", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-array"));
+    const original = selectedArray()!;
+    const cell = original.cells[0];
+    API.updateElement(cell, {
+      strokeColor: "#e03131",
+      backgroundColor: "#ffc9c9",
+    });
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Parentheses (values)" }),
+    );
+    await waitForArrayUpdate();
+    expect(selectedArray()!.settings.style).toBe("brackets");
+    expect(selectedArray()!.cells[0]).toMatchObject({
+      id: cell.id,
+      strokeColor: "transparent",
+      backgroundColor: "transparent",
+    });
+    const decorations = () =>
+      selectedArray()!.members.filter(
+        (element) => element.customData?.arrayDecoration !== undefined,
+      );
+    expect(
+      decorations().filter((element) => element.type === "line"),
+    ).toHaveLength(2);
+    expect(
+      decorations().filter((element) => element.type === "text"),
+    ).toHaveLength(4);
+    fireEvent.click(screen.getByRole("radio", { name: "Custom delimiters" }));
+    fireEvent.change(screen.getByLabelText("Opening delimiter"), {
+      target: { value: "BEGIN" },
+    });
+    fireEvent.change(screen.getByLabelText("Closing delimiter"), {
+      target: { value: "END" },
+    });
+    fireEvent.change(screen.getByLabelText("Value separator (horizontal)"), {
+      target: { value: ";" },
+    });
+    await waitForArrayUpdate();
+    expect(
+      decorations()
+        .filter((element) => element.type === "text")
+        .map((element) => element.type === "text" && element.originalText),
+    ).toEqual([";", ";", ";", ";", "BEGIN", "END"]);
+    fireEvent.change(screen.getByLabelText("Values"), {
+      target: { value: '["-0.340", "0.125"]' },
+    });
+    await waitForArrayUpdate();
+    expect(selectedArray()!.settings.values).toEqual(["-0.340", "0.125"]);
+    const restored = restoreElements(h.elements, null);
+    expect(getArrayGroup(restored, restored)!.settings).toMatchObject({
+      style: "custom",
+      openingDelimiter: "BEGIN",
+      closingDelimiter: "END",
+      separator: ";",
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Square cells" }));
+    await waitForArrayUpdate();
+    expect(selectedArray()!.cells[0]).toMatchObject({
+      id: cell.id,
+      strokeColor: "#e03131",
+      backgroundColor: "#ffc9c9",
+    });
+    expect(decorations()).toHaveLength(0);
+    expect(selectedArray()!.settings.values).toEqual(["-0.340", "0.125"]);
+  });
+
+  it("stretches parentheses around vertical values and supports undo of custom delimiter changes", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-array"));
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Parentheses (values)" }),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Vertical vector" }));
+    await waitForArrayUpdate();
+    const group = selectedArray()!;
+    const opening = group.members.find(
+      (element) => element.customData?.arrayDecoration === "opening",
+    )!;
+    expect(opening.height).toBe(group.cells.length * group.cells[0].height);
+    expect(
+      group.members.some((element) =>
+        String(element.customData?.arrayDecoration).startsWith("separator:"),
+      ),
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("radio", { name: "Custom delimiters" }));
+    await waitForArrayUpdate();
+    API.executeAction(createUndoAction(h.history));
+    await waitForArrayUpdate();
+    expect(selectedArray()!.settings.style).toBe("brackets");
+    expect(
+      screen.getByRole("radio", { name: "Parentheses (values)" }),
+    ).toBeChecked();
+    expect(() =>
+      saveArray(
+        h.app,
+        {
+          ...group.settings,
+          style: "custom",
+          openingDelimiter: "x".repeat(17),
+        },
+        group.groupId,
+      ),
+    ).toThrow("16 characters");
+  });
+  it("keeps typing focus and source formatting, and follows undo without reapplying the edit", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-array"));
+    expect(screen.queryByRole("button", { name: "Apply array" })).toBeNull();
+    const editor = screen.getByLabelText("Values");
+    act(() => editor.focus());
+    const source = '["0.340", "-1.0"]';
+    fireEvent.change(editor, { target: { value: source } });
+    await waitForArrayUpdate();
+    expect(screen.getByLabelText("Values")).toBe(editor);
+    expect(editor.ownerDocument.activeElement).toBe(editor);
+    expect(editor).toHaveValue(source);
+    API.executeAction(createUndoAction(h.history));
+    await waitForArrayUpdate();
+    expect(selectedArray()!.settings.values).toEqual(["1", "2", "3", "4", "5"]);
+    expect(screen.getByLabelText("Values")).toHaveValue(
+      '["1","2","3","4","5"]',
+    );
+  });
   it("keeps signed decimals and scientific notation in plain and quoted input", () => {
     expect(
       parseArrayValues(
@@ -63,7 +232,7 @@ describe("rough arrays", () => {
       fireEvent.change(screen.getByLabelText("Values"), {
         target: { value: source },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+      await waitForArrayUpdate();
       expect(selectedArray()!.cells).toHaveLength(10);
       expect(selectedArray()!.settings.values.map(Number)).toEqual([
         0.151, -0.369, 0.102, 0.398, -0.125, 0.261, -0.048, 0.34, -0.195, 0.179,
@@ -137,13 +306,13 @@ describe("rough arrays", () => {
     ).toThrow();
   });
 
-  it("turns a phrase into individual cells when Apply is clicked", async () => {
+  it("updates phrase cells automatically while typing", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-array"));
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "The cat is red" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     expect(selectedArray()!.settings.values).toEqual([
       "The",
       "cat",
@@ -154,7 +323,7 @@ describe("rough arrays", () => {
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "The, cat. is; red!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     expect(selectedArray()!.settings.values).toEqual([
       "The",
       "cat",
@@ -164,7 +333,7 @@ describe("rough arrays", () => {
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: " ... " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     expect(screen.getByRole("alert")).toHaveTextContent("1–100 values");
     expect(selectedArray()!.settings.values).toEqual([
       "The",
@@ -189,13 +358,11 @@ describe("rough arrays", () => {
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "[10, 20, 30]" },
     });
-    fireEvent.change(screen.getByLabelText("Layout"), {
-      target: { value: "vertical" },
-    });
+    fireEvent.click(screen.getByRole("radio", { name: "Vertical vector" }));
     fireEvent.click(screen.getByLabelText("Show indices (from 0)"));
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     const vector = selectedArray()!;
-    expect(vector.settings).toEqual({
+    expect(vector.settings).toMatchObject({
       values: ["10", "20", "30"],
       vertical: true,
       indices: false,
@@ -213,7 +380,7 @@ describe("rough arrays", () => {
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "a, b" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     expect(selectedArray()!.settings.values).toEqual(["a", "b"]);
     API.executeAction(createUndoAction(h.history));
     expect(
@@ -252,7 +419,7 @@ describe("rough arrays", () => {
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "x, y" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     const saved = selectedArray()!;
     expect(saved.cells[0].id).toBe(cell.id);
     expect(saved.cells[0].strokeColor).toBe("#e03131");
@@ -278,13 +445,13 @@ describe("rough arrays", () => {
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "[]" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     expect(screen.getByRole("alert")).toHaveTextContent("1–100 values");
     expect(selectedArray()!.settings.values).toHaveLength(5);
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "x, y" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply array" }));
+    await waitForArrayUpdate();
     expect(selectedArray()!.settings.values).toEqual(["x", "y"]);
     expect(getArrayGroup(h.elements, original.cells)?.settings.values).toEqual([
       "1",

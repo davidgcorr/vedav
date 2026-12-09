@@ -1,7 +1,17 @@
-import { randomId, viewportCoordsToSceneCoords } from "@excalidraw/common";
+import {
+  randomId,
+  viewportCoordsToSceneCoords,
+  normalizeInputColor,
+  isTransparent,
+} from "@excalidraw/common";
 import { CaptureUpdateAction, newElementWith } from "@excalidraw/element";
-import { newElement, newTextElement } from "@excalidraw/element/newElement";
+import {
+  newElement,
+  newLinearElement,
+  newTextElement,
+} from "@excalidraw/element/newElement";
 import { getCommonBounds } from "@excalidraw/element/bounds";
+import { pointFrom } from "@excalidraw/math";
 
 import type {
   ExcalidrawElement,
@@ -16,6 +26,12 @@ export type ArraySettings = {
   values: string[];
   vertical: boolean;
   indices: boolean;
+  style?: "cells" | "brackets" | "custom";
+  openingDelimiter?: string;
+  closingDelimiter?: string;
+  separator?: string;
+  color?: string;
+  backgroundColor?: string;
 };
 
 export const parseArrayValues = (source: string): string[] => {
@@ -102,15 +118,32 @@ export const getArrayGroup = (
       ),
     )
     .map((text) => (text?.type === "text" ? text.originalText : ""));
+  const settings: ArraySettings = {
+    values,
+    vertical: !!cells[0].customData!.arrayCell.vertical,
+    indices: !!cells[0].customData!.arrayCell.indices,
+    color:
+      members.find(
+        (element) =>
+          element.type === "text" && element.containerId === cells[0].id,
+      )?.strokeColor ?? "#1e1e1e",
+    backgroundColor:
+      cells[0].customData?.arrayCell?.cellStyle?.backgroundColor ??
+      cells[0].backgroundColor,
+    ...Object.fromEntries(
+      ["style", "openingDelimiter", "closingDelimiter", "separator"].flatMap(
+        (key) => {
+          const value = cells[0].customData!.arrayCell[key];
+          return value !== undefined ? [[key, value]] : [];
+        },
+      ),
+    ),
+  };
   return {
     groupId,
     members,
     cells,
-    settings: {
-      values,
-      vertical: !!cells[0].customData!.arrayCell.vertical,
-      indices: !!cells[0].customData!.arrayCell.indices,
-    },
+    settings,
   };
 };
 
@@ -123,6 +156,7 @@ export const createArrayElements = (
 ): ExcalidrawElement[] => {
   const groupId = previous?.groupId ?? randomId();
   const template = previous?.cells[0];
+  const style = settings.style ?? "cells";
   const previousLabel = (index: number) =>
     previous?.members.find(
       (element): element is ExcalidrawTextElement =>
@@ -140,7 +174,11 @@ export const createArrayElements = (
       lineHeight: old?.lineHeight,
       textAlign: "center",
       verticalAlign: "middle",
-      strokeColor: old?.strokeColor ?? template?.strokeColor ?? "#1e1e1e",
+      strokeColor:
+        settings.color ??
+        old?.strokeColor ??
+        template?.strokeColor ??
+        "#1e1e1e",
       groupIds: [groupId],
       renderEnvironment: app.renderEnvironment,
     });
@@ -154,16 +192,44 @@ export const createArrayElements = (
     ...labels.map((label) => label.height + 24),
   );
   const result: ExcalidrawElement[] = [];
+  const separator = settings.separator ?? ",";
+  const separatorWidth =
+    style !== "cells" && !settings.vertical && separator
+      ? newTextElement({
+          text: separator,
+          x: 0,
+          y: 0,
+          fontSize: labels[0].fontSize,
+          fontFamily: labels[0].fontFamily,
+          renderEnvironment: app.renderEnvironment,
+        }).width + 8
+      : 0;
   labels.forEach((label, index) => {
     const template = previous?.cells[index] ?? previous?.cells[0];
+    const savedCellStyle =
+      (previous?.settings.style ?? "cells") === "cells"
+        ? {
+            strokeColor: template?.strokeColor ?? "#1e1e1e",
+            backgroundColor: template?.backgroundColor ?? "transparent",
+          }
+        : template?.customData?.arrayCell?.cellStyle ?? {
+            strokeColor: label.strokeColor,
+            backgroundColor: "transparent",
+          };
+    const cellStyle = {
+      strokeColor: settings.color ?? savedCellStyle.strokeColor,
+      backgroundColor:
+        settings.backgroundColor ?? savedCellStyle.backgroundColor,
+    };
     const cell = newElement({
       type: "rectangle",
-      x: x + (settings.vertical ? 0 : width * index),
+      x: x + (settings.vertical ? 0 : (width + separatorWidth) * index),
       y: y + (settings.vertical ? height * index : 0),
       width,
       height,
-      strokeColor: template?.strokeColor ?? "#1e1e1e",
-      backgroundColor: template?.backgroundColor ?? "transparent",
+      strokeColor: style === "cells" ? cellStyle.strokeColor : "transparent",
+      backgroundColor:
+        style === "cells" ? cellStyle.backgroundColor : "transparent",
       fillStyle: template?.fillStyle ?? "hachure",
       roughness: template?.roughness ?? 1,
       strokeWidth: template?.strokeWidth ?? 2,
@@ -178,6 +244,17 @@ export const createArrayElements = (
           index,
           vertical: settings.vertical,
           indices: settings.indices,
+          ...(settings.style !== undefined ? { style: settings.style } : {}),
+          ...(settings.openingDelimiter !== undefined
+            ? { openingDelimiter: settings.openingDelimiter }
+            : {}),
+          ...(settings.closingDelimiter !== undefined
+            ? { closingDelimiter: settings.closingDelimiter }
+            : {}),
+          ...(settings.separator !== undefined
+            ? { separator: settings.separator }
+            : {}),
+          ...(style !== "cells" ? { cellStyle } : {}),
         },
       },
     });
@@ -196,7 +273,7 @@ export const createArrayElements = (
         y: 0,
         text: String(index),
         fontSize: 14,
-        strokeColor: cell.strokeColor,
+        strokeColor: label.strokeColor,
         opacity: cell.opacity,
         groupIds: [groupId],
         customData: { arrayIndex: index },
@@ -205,7 +282,7 @@ export const createArrayElements = (
       result.push(
         newElementWith(marker, {
           x: settings.vertical
-            ? cell.x - marker.width - 12
+            ? cell.x - marker.width - 12 - (style === "cells" ? 0 : 32)
             : cell.x + (width - marker.width) / 2,
           y: settings.vertical
             ? cell.y + (height - marker.height) / 2
@@ -213,8 +290,142 @@ export const createArrayElements = (
         }),
       );
     }
+    if (separatorWidth && index < labels.length - 1) {
+      const marker = newTextElement({
+        text: separator,
+        x: cell.x + width + 4,
+        y: cell.y + (height - label.height) / 2,
+        fontSize: label.fontSize,
+        fontFamily: label.fontFamily,
+        strokeColor: label.strokeColor,
+        groupIds: [groupId],
+        customData: { arrayDecoration: `separator:${index}` },
+        renderEnvironment: app.renderEnvironment,
+      });
+      result.push(marker);
+    }
   });
+  if (style !== "cells") {
+    const bodyWidth = settings.vertical
+      ? width
+      : width * labels.length + separatorWidth * (labels.length - 1);
+    const bodyHeight = settings.vertical ? height * labels.length : height;
+    const left = style === "brackets" ? "(" : settings.openingDelimiter ?? "|";
+    const right = style === "brackets" ? ")" : settings.closingDelimiter ?? "|";
+    [left, right].forEach((text, index) => {
+      if (!text) {
+        return;
+      }
+      const role = index ? "closing" : "opening";
+      const common = {
+        strokeColor: labels[0].strokeColor,
+        strokeWidth: template?.strokeWidth ?? 2,
+        roughness: template?.roughness ?? 1,
+        opacity: template?.opacity ?? 100,
+        groupIds: [groupId],
+        customData: { arrayDecoration: role },
+      };
+      const shape = delimiterPoints(text, bodyHeight);
+      if (shape) {
+        const [originX, originY] = shape[0];
+        result.push(
+          newLinearElement({
+            ...common,
+            type: "line",
+            x: (index ? x + bodyWidth + 8 : x - 24) + originX,
+            y: y + originY,
+            width:
+              Math.max(...shape.map(([px]) => px)) -
+              Math.min(...shape.map(([px]) => px)),
+            height: bodyHeight,
+            points: shape.map(([px, py]) =>
+              pointFrom(px - originX, py - originY),
+            ),
+          }),
+        );
+      } else {
+        const delimiter = newTextElement({
+          text,
+          x: 0,
+          y: 0,
+          fontSize: labels[0].fontSize * 1.25,
+          fontFamily: labels[0].fontFamily,
+          ...common,
+          renderEnvironment: app.renderEnvironment,
+        });
+        result.push(
+          newElementWith(delimiter, {
+            x: index ? x + bodyWidth + 8 : x - delimiter.width - 8,
+            y: y + (bodyHeight - delimiter.height) / 2,
+          }),
+        );
+      }
+    });
+  }
   return result;
+};
+
+const delimiterPoints = (
+  delimiter: string,
+  height: number,
+): [number, number][] | null => {
+  if (delimiter === "(" || delimiter === ")") {
+    return Array.from({ length: 25 }, (_, index) => {
+      const angle = -Math.PI / 2 + (Math.PI * index) / 24;
+      const x = 16 * (1 - Math.cos(angle));
+      return [
+        delimiter === "(" ? x : 16 - x,
+        (height * (1 + Math.sin(angle))) / 2,
+      ];
+    });
+  }
+  const paths: Record<string, [number, number][]> = {
+    "[": [
+      [16, 0],
+      [0, 0],
+      [0, height],
+      [16, height],
+    ],
+    "]": [
+      [0, 0],
+      [16, 0],
+      [16, height],
+      [0, height],
+    ],
+    "|": [
+      [8, 0],
+      [8, height],
+    ],
+    "<": [
+      [16, 0],
+      [0, height / 2],
+      [16, height],
+    ],
+    ">": [
+      [0, 0],
+      [16, height / 2],
+      [0, height],
+    ],
+    "{": [
+      [16, 0],
+      [8, 0],
+      [8, height * 0.4],
+      [0, height * 0.5],
+      [8, height * 0.6],
+      [8, height],
+      [16, height],
+    ],
+    "}": [
+      [0, 0],
+      [8, 0],
+      [8, height * 0.4],
+      [16, height * 0.5],
+      [8, height * 0.6],
+      [8, height],
+      [0, height],
+    ],
+  };
+  return paths[delimiter] ?? null;
 };
 
 export const saveArray = (
@@ -226,7 +437,43 @@ export const saveArray = (
   if (state.viewModeEnabled) {
     return;
   }
+  if (
+    !Array.isArray(settings.values) ||
+    !settings.values.length ||
+    settings.values.length > 100 ||
+    settings.values.some(
+      (value) =>
+        typeof value !== "string" || value.length > 100 || /[\r\n]/.test(value),
+    ) ||
+    !["cells", "brackets", "custom"].includes(settings.style ?? "cells") ||
+    [
+      settings.openingDelimiter,
+      settings.closingDelimiter,
+      settings.separator,
+    ].some(
+      (value) =>
+        value !== undefined &&
+        (typeof value !== "string" ||
+          Array.from(value).length > 16 ||
+          /[\r\n]/.test(value)),
+    )
+  ) {
+    throw new Error(
+      "Use 1–100 single-line values and delimiters of up to 16 characters.",
+    );
+  }
   const elements = app.api.getSceneElementsIncludingDeleted();
+  if (
+    (settings.color !== undefined &&
+      (!normalizeInputColor(settings.color) ||
+        isTransparent(settings.color))) ||
+    (settings.backgroundColor !== undefined &&
+      !normalizeInputColor(settings.backgroundColor))
+  ) {
+    throw new Error(
+      "Choose a visible vector color and a valid cell background color.",
+    );
+  }
   const previous = groupId
     ? getArrayGroup(
         elements,
@@ -255,7 +502,14 @@ export const saveArray = (
   if (previous) {
     created.forEach((element) => {
       let old: ExcalidrawElement | undefined;
-      if (element.type === "rectangle") {
+      if (element.customData?.arrayDecoration !== undefined) {
+        old = previous.members.find(
+          (candidate) =>
+            candidate.type === element.type &&
+            candidate.customData?.arrayDecoration ===
+              element.customData?.arrayDecoration,
+        );
+      } else if (element.type === "rectangle") {
         old = previous.cells[element.customData!.arrayCell.index];
       } else if (element.type === "text" && element.containerId) {
         const cell = created.find(
@@ -278,8 +532,11 @@ export const saveArray = (
     });
   }
   const next = created.map((element) => {
-    const dx = element.x + element.width / 2 - (x1 + x2) / 2;
-    const dy = element.y + element.height / 2 - (y1 + y2) / 2;
+    const [ex1, ey1, ex2, ey2] = getCommonBounds([element]);
+    const centerX = (ex1 + ex2) / 2;
+    const centerY = (ey1 + ey2) / 2;
+    const dx = centerX - (x1 + x2) / 2;
+    const dy = centerY - (y1 + y2) / 2;
     const old = identities.get(element.id);
     const positioned = newElementWith(element, {
       boundElements:
@@ -293,8 +550,16 @@ export const saveArray = (
               identities.get(element.containerId)?.id ?? element.containerId,
           }
         : {}),
-      x: cx + dx * Math.cos(angle) - dy * Math.sin(angle) - element.width / 2,
-      y: cy + dx * Math.sin(angle) + dy * Math.cos(angle) - element.height / 2,
+      x:
+        cx +
+        dx * Math.cos(angle) -
+        dy * Math.sin(angle) -
+        (centerX - element.x),
+      y:
+        cy +
+        dx * Math.sin(angle) +
+        dy * Math.cos(angle) -
+        (centerY - element.y),
       angle,
       frameId: previous?.cells[0].frameId ?? null,
       groupIds: previous
@@ -312,6 +577,19 @@ export const saveArray = (
       angle: positioned.angle,
       groupIds: positioned.groupIds,
       customData: { ...old.customData, ...positioned.customData },
+      ...(positioned.type === "rectangle" &&
+      ((previous?.settings.style ?? "cells") !== (settings.style ?? "cells") ||
+        settings.color !== undefined ||
+        settings.backgroundColor !== undefined)
+        ? {
+            strokeColor: positioned.strokeColor,
+            backgroundColor: positioned.backgroundColor,
+          }
+        : {}),
+      ...(positioned.type !== "rectangle" && settings.color !== undefined
+        ? { strokeColor: positioned.strokeColor }
+        : {}),
+      ...(positioned.type === "line" ? { points: positioned.points } : {}),
       boundElements: [
         ...(positioned.boundElements ?? []),
         ...(old.boundElements ?? []).filter(

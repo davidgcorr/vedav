@@ -62,7 +62,7 @@ export const actionEditArray = register({
     );
     return !appState.viewModeEnabled && group ? (
       <ArrayProperties
-        key={`${group.groupId}:${JSON.stringify(group.settings)}`}
+        key={group.groupId}
         groupId={group.groupId}
         settings={group.settings}
       />
