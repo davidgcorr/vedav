@@ -22,6 +22,13 @@ import { mockMultipleHTMLImageElements } from "./helpers/mocks";
 import { Keyboard, Pointer, UI } from "./helpers/ui";
 import { act, fireEvent, render, screen, waitFor } from "./test-utils";
 
+const matrixFormatLabels = {
+  cells: "Square cells",
+  brackets: "Bracketed entries",
+  summarized: "Summarized brackets",
+  dimensions: "Dimensional notation",
+} as const;
+
 const { h } = window;
 const selectedMatrix = () =>
   getMatrixGroup(
@@ -52,6 +59,33 @@ describe("matrices", () => {
     vi.unstubAllGlobals();
   });
 
+  it("shows labeled format icons in the matrix dialog and compact icons in the left panel", async () => {
+    await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-matrix"));
+    const dialog = within(screen.getByRole("dialog"));
+    const picker = dialog.getByRole("group", { name: "Matrix format" });
+    for (const name of Object.values(matrixFormatLabels)) {
+      const option = within(picker).getByRole("radio", { name });
+      expect(option.closest("label")!.querySelector("svg")).toHaveAttribute(
+        "viewBox",
+        "0 0 24 24",
+      );
+      expect(within(picker).getByText(name)).toBeTruthy();
+    }
+    fireEvent.click(dialog.getByRole("radio", { name: "Bracketed entries" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+    await waitFor(() => expect(h.state.openDialog).toBeNull());
+    const sidebar = screen.getByRole("group", { name: "Matrix format" });
+    expect(
+      within(sidebar).getByRole("radio", { name: "Bracketed entries" }),
+    ).toBeChecked();
+    expect(
+      sidebar.querySelector(".matrix-properties__formats--compact"),
+    ).toBeTruthy();
+    expect(sidebar.querySelectorAll("svg")).toHaveLength(4);
+    expect(within(sidebar).queryByText("Bracketed entries")).toBeNull();
+  });
+
   it("customizes stroke width for cells and every mathematical format, preserving it on edits and reload", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
@@ -75,9 +109,9 @@ describe("matrices", () => {
     expect(cells()[0].id).toBe(firstId);
     expect(cells().every((cell) => cell.strokeWidth === 6)).toBe(true);
     for (const format of ["brackets", "summarized", "dimensions"] as const) {
-      fireEvent.change(screen.getByLabelText("Matrix format"), {
-        target: { value: format },
-      });
+      fireEvent.click(
+        screen.getByRole("radio", { name: matrixFormatLabels[format] }),
+      );
       fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
       await waitFor(() =>
         expect(selectedMatrix()!.settings.format).toBe(format),
@@ -282,9 +316,9 @@ describe("matrices", () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByRole("dialog"));
-    fireEvent.change(dialog.getByLabelText("Matrix format"), {
-      target: { value: "summarized" },
-    });
+    fireEvent.click(
+      dialog.getByRole("radio", { name: matrixFormatLabels.summarized }),
+    );
     fireEvent.change(dialog.getByLabelText("Rows"), {
       target: { value: "1000" },
     });
@@ -372,9 +406,9 @@ describe("matrices", () => {
       await render(<Excalidraw />);
       fireEvent.click(screen.getByTestId("toolbar-matrix"));
       const dialog = within(screen.getByRole("dialog"));
-      fireEvent.change(dialog.getByLabelText("Matrix format"), {
-        target: { value: "dimensions" },
-      });
+      fireEvent.click(
+        dialog.getByRole("radio", { name: matrixFormatLabels.dimensions }),
+      );
       fireEvent.change(dialog.getByLabelText("Matrix name"), {
         target: { value: matrixName },
       });
@@ -406,9 +440,9 @@ describe("matrices", () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByRole("dialog"));
-    fireEvent.change(dialog.getByLabelText("Matrix format"), {
-      target: { value: "dimensions" },
-    });
+    fireEvent.click(
+      dialog.getByRole("radio", { name: matrixFormatLabels.dimensions }),
+    );
     expect(dialog.getByLabelText("Matrix name")).toHaveValue("A");
     fireEvent.change(dialog.getByLabelText("Matrix name"), {
       target: { value: "W" },
@@ -424,9 +458,9 @@ describe("matrices", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
     await waitFor(() => expect(selectedMatrix()!.settings.columns).toBe(4));
     for (const format of ["cells", "brackets", "dimensions"] as const) {
-      fireEvent.change(screen.getByLabelText("Matrix format"), {
-        target: { value: format },
-      });
+      fireEvent.click(
+        screen.getByRole("radio", { name: matrixFormatLabels[format] }),
+      );
       fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
       await waitFor(() =>
         expect(selectedMatrix()!.settings.format).toBe(format),
@@ -530,9 +564,9 @@ describe("matrices", () => {
       "dimensions",
       "cells",
     ] as const) {
-      fireEvent.change(screen.getByLabelText("Matrix format"), {
-        target: { value: format },
-      });
+      fireEvent.click(
+        screen.getByRole("radio", { name: matrixFormatLabels[format] }),
+      );
       fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
       await waitFor(() =>
         expect(selectedMatrix()!.settings.format).toBe(format),
@@ -920,9 +954,9 @@ describe("matrices", () => {
     });
     const groupId = selectedMatrix()!.groupId;
     for (const format of ["brackets", "dimensions", "cells"] as const) {
-      fireEvent.change(screen.getByLabelText("Matrix format"), {
-        target: { value: format },
-      });
+      fireEvent.click(
+        screen.getByRole("radio", { name: matrixFormatLabels[format] }),
+      );
       fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
       await waitFor(() =>
         expect(selectedMatrix()?.settings.format).toBe(format),

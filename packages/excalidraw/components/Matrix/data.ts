@@ -247,7 +247,7 @@ export const saveMatrix = async (
   app: AppClassProperties,
   draft: MatrixSettings,
   groupId?: string,
-  options: { fillCells?: boolean } = {},
+  options: { fillCells?: boolean; shouldCommit?: () => boolean } = {},
 ) => {
   const settings = { ...validateMatrixSettings(draft) };
   const resolvePrevious = () => {
@@ -361,6 +361,7 @@ export const saveMatrix = async (
   // Rendering is asynchronous: resolve the group again before committing.
   const previous = resolvePrevious();
   if (
+    options.shouldCommit?.() === false ||
     app.api.isDestroyed ||
     app.state.viewModeEnabled ||
     (groupId && !previous)

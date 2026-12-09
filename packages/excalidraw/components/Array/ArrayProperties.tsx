@@ -1,5 +1,4 @@
-import { useState } from "react";
-
+import { useLiveEditor } from "../../hooks/useLiveEditor";
 import { t } from "../../i18n";
 import { useApp } from "../App";
 
@@ -17,19 +16,22 @@ export const ArrayProperties = ({
   settings: ArraySettings;
 }) => {
   const app = useApp();
-  const [source, setSource] = useState(JSON.stringify(settings.values));
-  const [vertical, setVertical] = useState(settings.vertical);
-  const [indices, setIndices] = useState(settings.indices);
-  const [error, setError] = useState("");
+  const { draft, setDraft, error, pending } = useLiveEditor({
+    value: { source: JSON.stringify(settings.values), vertical: settings.vertical, indices: settings.indices },
+    keyOf: ({ source, vertical, indices }) => JSON.stringify({ values: parseArrayValues(source), vertical, indices }),
+    save: ({ source, vertical, indices }) => { saveArray(app, { values: parseArrayValues(source), vertical, indices }, groupId); },
+    ownerWindow: app.ownerWindow,
+  });
+  const { source, vertical, indices } = draft;
   return (
-    <fieldset className="array-properties" data-testid="array-properties">
+    <fieldset className="array-properties" data-testid="array-properties" aria-busy={pending}>
       <legend>{t("labels.arrayProperties")}</legend>
       <label>
         {t("labels.arrayValues")}
         <textarea
           rows={3}
           value={source}
-          onChange={(event) => setSource(event.currentTarget.value)}
+          onChange={(event) => setDraft({ ...draft, source: event.currentTarget.value })}
         />
       </label>
       <span className="array-properties__hint">{t("labels.arrayHint")}</span>
@@ -38,7 +40,7 @@ export const ArrayProperties = ({
         <select
           value={vertical ? "vertical" : "horizontal"}
           onChange={(event) =>
-            setVertical(event.currentTarget.value === "vertical")
+            setDraft({ ...draft, vertical: event.currentTarget.value === "vertical" })
           }
         >
           <option value="horizontal">{t("labels.arrayHorizontal")}</option>
@@ -49,28 +51,11 @@ export const ArrayProperties = ({
         <input
           type="checkbox"
           checked={indices}
-          onChange={(event) => setIndices(event.currentTarget.checked)}
+          onChange={(event) => setDraft({ ...draft, indices: event.currentTarget.checked })}
         />
         {t("labels.arrayIndices")}
       </label>
       {error && <span role="alert">{error}</span>}
-      <button
-        type="button"
-        onClick={() => {
-          try {
-            saveArray(
-              app,
-              { values: parseArrayValues(source), vertical, indices },
-              groupId,
-            );
-            setError("");
-          } catch (error) {
-            setError((error as Error).message);
-          }
-        }}
-      >
-        {t("labels.arrayApply")}
-      </button>
     </fieldset>
   );
 };

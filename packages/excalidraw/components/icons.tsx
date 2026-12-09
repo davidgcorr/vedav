@@ -2780,6 +2780,50 @@ export const matrixIcon = createIcon(
   tablerIconProps,
 );
 
+export const matrixCellsIcon = createIcon(
+  <g strokeWidth="1.5">
+    <rect x="3" y="3" width="18" height="18" rx="1" />
+    <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+  </g>,
+  tablerIconProps,
+);
+
+export const matrixBracketsIcon = createIcon(
+  <g strokeWidth="1.5">
+    <path d="M5 3H2v18h3M19 3h3v18h-3M8 7h2M14 7h2M8 12h2M14 12h2M8 17h2M14 17h2" />
+  </g>,
+  tablerIconProps,
+);
+
+export const matrixSummarizedIcon = createIcon(
+  <g strokeWidth="1.5">
+    <path d="M5 3H2v18h3M19 3h3v18h-3M7 6h2M15 6h2M7 18h2M15 18h2" />
+    <g fill="currentColor" stroke="none">
+      <circle cx="10" cy="10" r="0.8" />
+      <circle cx="12" cy="12" r="0.8" />
+      <circle cx="14" cy="14" r="0.8" />
+    </g>
+  </g>,
+  tablerIconProps,
+);
+
+export const matrixDimensionsIcon = createIcon(
+  <g>
+    <path d="M3 19V8h4a3 3 0 0 1 0 6H3m4 0 4 5" strokeWidth="1.5" />
+    <text
+      x="12"
+      y="9"
+      fill="currentColor"
+      stroke="none"
+      fontSize="7"
+      fontFamily="serif"
+    >
+      m×n
+    </text>
+  </g>,
+  tablerIconProps,
+);
+
 export const arrayIcon = createIcon(
   <g strokeWidth="1.5">
     <path d="M3 5H1v14h2M21 5h2v14h-2" />

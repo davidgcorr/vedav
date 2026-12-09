@@ -4,6 +4,12 @@ import tinycolor from "tinycolor2";
 import { t } from "../../i18n";
 import { useApp, useExcalidrawSetAppState } from "../App";
 import { Dialog } from "../Dialog";
+import {
+  matrixCellsIcon,
+  matrixBracketsIcon,
+  matrixSummarizedIcon,
+  matrixDimensionsIcon,
+} from "../icons";
 
 import { saveMatrix } from "./data";
 
@@ -140,20 +146,55 @@ export const MatrixProperties = ({
             onChange={(event) => setColumns(event.currentTarget.value)}
           />
         </label>
-        <label>
-          {t("labels.matrixFormat")}
-          <select
-            value={format}
-            onChange={(event) =>
-              setFormat(event.currentTarget.value as MatrixSettings["format"])
-            }
+        <fieldset className="matrix-properties__format-picker">
+          <legend>{t("labels.matrixFormat")}</legend>
+          <div
+            className={`buttonList matrix-properties__formats${
+              groupId ? " matrix-properties__formats--compact" : ""
+            }`}
           >
-            <option value="cells">{t("labels.matrixCells")}</option>
-            <option value="brackets">{t("labels.matrixBrackets")}</option>
-            <option value="summarized">{t("labels.matrixSummarized")}</option>
-            <option value="dimensions">{t("labels.matrixDimensions")}</option>
-          </select>
-        </label>
+            {(
+              [
+                {
+                  value: "cells",
+                  label: t("labels.matrixCells"),
+                  icon: matrixCellsIcon,
+                },
+                {
+                  value: "brackets",
+                  label: t("labels.matrixBrackets"),
+                  icon: matrixBracketsIcon,
+                },
+                {
+                  value: "summarized",
+                  label: t("labels.matrixSummarized"),
+                  icon: matrixSummarizedIcon,
+                },
+                {
+                  value: "dimensions",
+                  label: t("labels.matrixDimensions"),
+                  icon: matrixDimensionsIcon,
+                },
+              ] as const
+            ).map((option) => (
+              <label
+                key={option.value}
+                title={option.label}
+                className={format === option.value ? "active" : undefined}
+              >
+                <input
+                  type="radio"
+                  name="matrix-format"
+                  aria-label={option.label}
+                  checked={format === option.value}
+                  onChange={() => setFormat(option.value)}
+                />
+                {option.icon}
+                {!groupId && <span>{option.label}</span>}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         {format === "cells" && (
           <>
             <label>
