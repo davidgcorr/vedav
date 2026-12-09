@@ -4,7 +4,7 @@
 
 ![VeDav main screen demo](public/readme/MainScreenDemo.gif)
 
-[Open VeDav](https://vedav.davidgc.com/) · [Download desktop apps](https://github.com/davidgcorr/vedav/releases) · [GitHub Pages mirror](https://davidgcorr.github.io/vedav/) · [Report an issue](https://github.com/davidgcorr/vedav/issues)
+[Open VeDav](https://vedav.davidgc.com/) · [GitHub repository](https://github.com/davidgcorr/vedav) · [GitHub Pages](https://davidgcorr.github.io/vedav/) · [Download desktop apps](https://github.com/davidgcorr/vedav/releases) · [Report an issue](https://github.com/davidgcorr/vedav/issues)
 
 VeDav brings freehand diagrams, animations, notes, math, charts, and editable tables into one sketch-style whiteboard. Use it in your browser or install the desktop app for macOS, Windows, or Linux.
 
