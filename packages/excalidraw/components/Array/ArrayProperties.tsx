@@ -216,26 +216,47 @@ export const ArrayProperties = ({
           </div>
         </>
       )}
-      <DiagramOptionPicker
-        label={t("labels.arrayLayout")}
-        name="array-layout"
-        value={vertical ? "vertical" : "horizontal"}
-        options={[
-          {
-            value: "horizontal",
-            label: t("labels.arrayHorizontal"),
-            icon: arrayCellsIcon,
-          },
-          {
-            value: "vertical",
-            label: t("labels.arrayVertical"),
-            icon: arrayVerticalIcon,
-          },
-        ]}
-        onChange={(layout) =>
-          setDraft({ ...draft, vertical: layout === "vertical" })
-        }
-      />
+      <div className="array-properties__layout-row">
+        <DiagramOptionPicker
+          label={t("labels.arrayLayout")}
+          name="array-layout"
+          value={vertical ? "vertical" : "horizontal"}
+          options={[
+            {
+              value: "horizontal",
+              label: t("labels.arrayHorizontal"),
+              icon: arrayCellsIcon,
+            },
+            {
+              value: "vertical",
+              label: t("labels.arrayVertical"),
+              icon: arrayVerticalIcon,
+            },
+          ]}
+          onChange={(layout) =>
+            setDraft({ ...draft, vertical: layout === "vertical" })
+          }
+        />
+        <span
+          className="array-properties__layout-separator"
+          aria-hidden="true"
+        />
+        <fieldset className="array-properties__indices">
+          <legend>{t("labels.arrayIndex")}</legend>
+          <div className="buttonList">
+            <button
+              type="button"
+              title={t("labels.arrayIndices")}
+              aria-label={t("labels.arrayIndices")}
+              aria-pressed={indices}
+              className={indices ? "active" : undefined}
+              onClick={() => setDraft({ ...draft, indices: !indices })}
+            >
+              {arrayIndicesIcon}
+            </button>
+          </div>
+        </fieldset>
+      </div>
       {draft.style === "brackets" && (
         <label>
           {t("labels.arraySeparator")}
@@ -249,21 +270,6 @@ export const ArrayProperties = ({
           />
         </label>
       )}
-      <fieldset className="array-properties__indices">
-        <legend>{t("labels.arrayIndex")}</legend>
-        <div className="buttonList">
-          <button
-            type="button"
-            title={t("labels.arrayIndices")}
-            aria-label={t("labels.arrayIndices")}
-            aria-pressed={indices}
-            className={indices ? "active" : undefined}
-            onClick={() => setDraft({ ...draft, indices: !indices })}
-          >
-            {arrayIndicesIcon}
-          </button>
-        </div>
-      </fieldset>
       {error && <span role="alert">{error}</span>}
     </fieldset>
   );
