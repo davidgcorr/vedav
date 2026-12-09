@@ -184,16 +184,23 @@ export const MatrixProperties = ({
           </label>
         )}
         {format === "dimensions" && (
-          <label>
-            {t("labels.matrixName")}
-            <input
-              type="text"
-              required
-              value={matrixName}
-              onChange={(event) => setMatrixName(event.currentTarget.value)}
-              spellCheck={false}
-            />
-          </label>
+          <>
+            <label>
+              {t("labels.matrixName")}
+              <input
+                type="text"
+                required
+                value={matrixName}
+                placeholder="AB, T*, T_q"
+                aria-describedby="matrix-name-hint"
+                onChange={(event) => setMatrixName(event.currentTarget.value)}
+                spellCheck={false}
+              />
+            </label>
+            <span id="matrix-name-hint" className="matrix-properties__hint">
+              {t("labels.matrixNameHint")}
+            </span>
+          </>
         )}
         <label>
           {t("labels.matrixStrokeWidth")}

@@ -74,9 +74,13 @@ export const validateMatrixSettings = (settings: MatrixSettings) => {
   if (
     settings.matrixName !== undefined &&
     (typeof settings.matrixName !== "string" ||
-      !/^\p{L}$/u.test(settings.matrixName))
+      !/^\p{L}[\p{L}*]?(?:_(?:[\p{L}\p{N}]{1,16}|\{[\p{L}\p{N}]{1,16}\}))?$/u.test(
+        settings.matrixName,
+      ))
   ) {
-    throw new Error("Use a single letter for the matrix name.");
+    throw new Error(
+      "Use one or two characters for the matrix name (A, AB, T*), optionally followed by a subscript such as _q or _{12}.",
+    );
   }
   if (
     settings.strokeWidth !== undefined &&
@@ -198,7 +202,8 @@ export const matrixLatex = ({
   matrixName = "A",
 }: MatrixSettings) => {
   if (format === "dimensions") {
-    return String.raw`${matrixName} \in \mathbb{R}^{${rows} \times ${columns}}`;
+    const name = matrixName.replace(/_([\p{L}\p{N}]+)$/u, "_{$1}");
+    return String.raw`${name} \in \mathbb{R}^{${rows} \times ${columns}}`;
   }
   const symbol = matrixEntrySymbol(entrySymbol);
   if (format === "summarized") {

@@ -360,6 +360,48 @@ describe("matrices", () => {
     );
   });
 
+  it.each([
+    ["AB", "AB"],
+    ["T*", "T*"],
+    ["T_q", "T_{q}"],
+    ["T_{12}", "T_{12}"],
+    ["AB_q", "AB_{q}"],
+  ])(
+    "renders the dimensional name %s and keeps it editable after reload",
+    async (matrixName, latexName) => {
+      await render(<Excalidraw />);
+      fireEvent.click(screen.getByTestId("toolbar-matrix"));
+      const dialog = within(screen.getByRole("dialog"));
+      fireEvent.change(dialog.getByLabelText("Matrix format"), {
+        target: { value: "dimensions" },
+      });
+      fireEvent.change(dialog.getByLabelText("Matrix name"), {
+        target: { value: matrixName },
+      });
+      fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
+      await waitFor(() => expect(h.state.openDialog).toBeNull());
+      expect(selectedMatrixSvg().getAttribute("aria-label")).toBe(
+        String.raw`${latexName} \in \mathbb{R}^{3 \times 3}`,
+      );
+      expect(
+        selectedMatrixSvg().querySelectorAll("path").length,
+      ).toBeGreaterThan(0);
+      expect(screen.getByLabelText("Matrix name")).toHaveValue(matrixName);
+      const restored = restoreElements(h.elements, null);
+      expect(getMatrixGroup(restored, restored)!.settings.matrixName).toBe(
+        matrixName,
+      );
+      fireEvent.change(screen.getByLabelText("Columns"), {
+        target: { value: "4" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Apply matrix" }));
+      await waitFor(() => expect(selectedMatrix()!.settings.columns).toBe(4));
+      expect(selectedMatrixSvg().getAttribute("aria-label")).toBe(
+        String.raw`${latexName} \in \mathbb{R}^{3 \times 4}`,
+      );
+    },
+  );
+
   it("renames dimensional notation and retains the letter through resizing, format changes, and reload", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
@@ -420,14 +462,23 @@ describe("matrices", () => {
     API.executeAction(createUndoAction(h.history));
     expect(selectedMatrix()!.settings.matrixName).toBe("W");
     const original = selectedMatrix()!;
-    for (const matrixName of ["", "AB", "1", "\\alpha", "&"]) {
+    for (const matrixName of [
+      "",
+      "ABC",
+      "1",
+      "\\alpha",
+      "&",
+      "T_",
+      "T_{q",
+      "T__q",
+    ]) {
       await expect(
         saveMatrix(
           h.app,
           { ...original.settings, matrixName },
           original.groupId,
         ),
-      ).rejects.toThrow("single letter");
+      ).rejects.toThrow("one or two characters");
       expect(selectedMatrix()!.members).toEqual(original.members);
     }
   });

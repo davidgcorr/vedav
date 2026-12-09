@@ -44,6 +44,7 @@
     "matrixFormat": "Matrix format",
     "matrixStrokeWidth": "Matrix stroke width",
     "matrixName": "Matrix name",
+    "matrixNameHint": "Use one or two characters, such as AB or T*. Add _q for a subscript, or _{12} for a longer subscript.",
     "matrixColor": "Matrix color",
     "matrixBackground": "Cell background color",
     "matrixTransparentBackground": "Transparent background",
