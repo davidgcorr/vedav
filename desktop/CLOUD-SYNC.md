@@ -74,3 +74,22 @@ Reference: [Dropbox OAuth](https://docs.dropboxapi.com/dropbox-api/docs/oauth).
 For a manual check, connect a test account, sync a nested folder with images, edit a cloud drawing in a second browser, and sync again. Then make different edits offline on both sides and confirm both conflict copies survive. Also check cancellation, expired authorization, disconnect, renames, and offline reconnection.
 
 The packaged Electron app currently blocks embedded OAuth popups and uses a custom origin that Google's web OAuth clients do not accept. Use the website for these cloud connections; desktop cloud authentication needs a separate native OAuth integration. Local desktop storage and exports remain available.
+
+## Google OAuth homepage and domain verification
+
+Use these URLs in **Google Auth Platform → Branding** after publishing the pages:
+
+- Application home page: `https://vedav.davidgc.com/about.html`
+- Application privacy policy: `https://vedav.davidgc.com/privacy.html`
+- Application terms of service: `https://vedav.davidgc.com/terms.html`
+- Authorized domain: `davidgc.com` (no scheme, path, or subdomain).
+
+The information page is plain HTML, accessible without login or JavaScript. It explains the editor, optional Drive access, data use, responsible-use restrictions, and how to contact the maintainer. The editor remains at `/`. The page is also available on GitHub Pages at `/vedav/about.html`; submit the custom-domain version for Google review.
+
+Domain registration or a Cloudflare custom-domain connection does not by itself prove ownership to Google. In [Google Search Console](https://search.google.com/search-console), use the same Google account that owns/manages the OAuth project and add a **Domain** property for `davidgc.com`. Copy the generated TXT record into **Cloudflare → davidgc.com → DNS → Records**, with type TXT and name `@`. Use exactly the value Search Console gives you (`google-site-verification=…`), then click Verify in Search Console. Keep the TXT record after verification. Verifying the root domain also covers `vedav.davidgc.com`.
+
+If Google requested a 24-hour wait, wait at least 24 hours after successful ownership verification before resubmitting. Ensure all three URLs load without authentication or a Cloudflare Access/bot challenge in a fresh browser session. Updating the home-page field does not change Authorized JavaScript origins: they remain origin-only URLs, such as `https://vedav.davidgc.com`.
+
+In your reply to the verification reviewer, describe the actual behavior: VeDav is a diagram editor; Drive access is limited to synchronization of drawing files using `drive.file`. The integration is not an AI image-generation service. The public home page explains this and links to the privacy policy and terms, which prohibit non-consensual intimate imagery, including AI-generated non-consensual intimate imagery. Do not claim ownership has been verified or pages published until those steps have actually completed.
+
+References: [Google app homepage requirements](https://support.google.com/cloud/answer/13807376), [Search Console ownership verification](https://support.google.com/webmasters/answer/9008080).

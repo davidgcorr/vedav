@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Create diagrams, technical notes, and animated presentations with VeDav. Draw without an account, and optionally sync folders to your own Google Drive or Dropbox."
+    />
+    <title>VeDav — Drawing, diagrams, and cloud sync</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="canonical" href="https://vedav.davidgc.com/about.html" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        color: #242424;
+        background: #fafafa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 760px;
+        margin: auto;
+        padding: 40px 24px 64px;
+        line-height: 1.7;
+      }
+      header {
+        margin-bottom: 36px;
+      }
+      .brand {
+        display: inline-flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 22px;
+        font-weight: 650;
+        color: inherit;
+        text-decoration: none;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+      }
+      h1 {
+        font-size: clamp(30px, 6vw, 42px);
+        line-height: 1.2;
+        margin: 28px 0 12px;
+      }
+      h2 {
+        font-size: 21px;
+        line-height: 1.4;
+        margin: 30px 0 10px;
+      }
+      p,
+      ul {
+        margin: 10px 0;
+      }
+      li {
+        margin: 7px 0;
+      }
+      a {
+        color: #4741b8;
+        text-underline-offset: 3px;
+        overflow-wrap: anywhere;
+      }
+      .date,
+      footer {
+        color: #626262;
+      }
+      footer {
+        border-top: 1px solid #d8d8d8;
+        margin-top: 36px;
+        padding-top: 20px;
+      }
+      code {
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color: #eee;
+          background: #171717;
+        }
+        a {
+          color: #b7b2ff;
+        }
+        .date,
+        footer {
+          color: #aaa;
+        }
+        footer {
+          border-color: #444;
+        }
+      }
+
+      .button {
+        display: inline-block;
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: #4741b8;
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .button:hover {
+        background: #373196;
+      }
+      .secondary {
+        display: inline-block;
+        padding: 10px 16px;
+      }
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      article {
+        border: 1px solid #d8d8d8;
+        border-radius: 16px;
+        padding: 18px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      article p {
+        margin-bottom: 0;
+      }
+      section {
+        margin-top: 36px;
+      }
+      @media (max-width: 520px) {
+        .features {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        article {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="./about.html"
+          ><img src="./favicon.svg" alt="" />VeDav</a
+        >
+        <h1>Draw ideas. Explain them clearly.</h1>
+        <p>
+          VeDav is a free, open-source drawing application for diagrams,
+          flowcharts, technical notes, and visual presentations. Create editable
+          shapes, arrows, tables, graphs, vectors, matrices, and mathematical
+          formulas on a canvas, then animate or export your work.
+        </p>
+        <p>
+          <a class="button" href="./">Open VeDav</a>
+          <a class="secondary" href="https://github.com/davidgcorr/vedav"
+            >View source code</a
+          >
+        </p>
+        <p class="date">
+          Start drawing without signing in. Google Drive and Dropbox are
+          optional.
+        </p>
+      </header>
+
+      <section aria-labelledby="features">
+        <h2 id="features">A workspace for visual thinking</h2>
+        <div class="features">
+          <article>
+            <h3>Sketch and explain</h3>
+            <p>
+              Connect shapes and arrows, add text and formulas, and organize an
+              idea into a diagram.
+            </p>
+          </article>
+          <article>
+            <h3>Work with data</h3>
+            <p>
+              Build editable tables, charts, vectors, and matrices alongside
+              your drawings.
+            </p>
+          </article>
+          <article>
+            <h3>Present and share</h3>
+            <p>
+              Animate diagrams, export images or drawing files, and use optional
+              collaboration features.
+            </p>
+          </article>
+          <article>
+            <h3>Keep work organized</h3>
+            <p>
+              Save drawings in local folders, download files and folders, and
+              optionally synchronize cloud copies.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="local">
+        <h2 id="local">Local drawing without an account</h2>
+        <p>
+          The editor opens without a VeDav, Google, or Dropbox login. Drawings
+          and preferences are saved in your browser or desktop app storage. You
+          can import and export drawings without connecting a provider. Keep
+          downloaded backups of important work; clearing browser data can remove
+          local drawings.
+        </p>
+      </section>
+
+      <section aria-labelledby="drive">
+        <h2 id="drive">Why VeDav connects to Google Drive</h2>
+        <p>
+          The optional Google Drive button lets you synchronize your drawing
+          folders between the local workspace and a VeDav folder in your own
+          Drive account. It is for saving and restoring your diagrams across
+          devices.
+        </p>
+        <p>
+          With your consent, VeDav uses the <code>drive.file</code> permission
+          to create, read, update, and trash relevant drawing files, and to
+          organize their folders. This scope covers files created by or
+          explicitly made available to VeDav; it does not grant unrestricted
+          access to your entire Drive.
+        </p>
+        <p>
+          Data used for sync includes your drawing contents, embedded images,
+          file and folder names, revisions, and an account identifier to
+          separate sync histories. Transfers go directly between your browser
+          and Google Drive. Access tokens stay in browser memory. VeDav does not
+          operate a cloud-sync storage server.
+        </p>
+        <p>
+          Google Drive data is used to provide the drawing and synchronization
+          features you choose. VeDav does not sell it, use it for advertising,
+          or use it to train generalized AI models. You can disconnect in the
+          app and revoke authorization in your
+          <a href="https://myaccount.google.com/connections"
+            >Google Account connections</a
+          >. See the <a href="./privacy.html">Privacy Policy</a> for retention,
+          deletion, and data controls.
+        </p>
+      </section>
+
+      <section aria-labelledby="dropbox">
+        <h2 id="dropbox">Optional Dropbox synchronization</h2>
+        <p>
+          Dropbox provides the same optional folder synchronization using an app
+          folder in your own Dropbox account. Connecting either provider is your
+          choice. If both are connected, drawings in the local Storage workspace
+          can be copied to both. Sync can propagate edits and deletions; it is
+          not a replacement for independent backups.
+        </p>
+      </section>
+
+      <section aria-labelledby="ai">
+        <h2 id="ai">Diagram tools and responsible use</h2>
+        <p>
+          VeDav's purpose is drawing, technical visualization, and presentation.
+          Optional AI tools assist with diagrams or content you choose to submit
+          to their configured service. The Google Drive integration synchronizes
+          drawing files; it is not an AI image-generation API.
+        </p>
+        <p>
+          VeDav prohibits creating, editing, storing, or sharing non-consensual
+          intimate imagery, including AI-generated non-consensual intimate
+          imagery, through its hosted service and connected integrations.
+          Illegal content, privacy violations, and abuse of third-party services
+          are also prohibited. See the
+          <a href="./terms.html">Terms of Service</a>.
+        </p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">About the project</h2>
+        <p>
+          VeDav is maintained by David Corr and built on the open-source
+          Excalidraw project. Source code and desktop downloads are available on
+          <a href="https://github.com/davidgcorr/vedav">GitHub</a>. VeDav is not
+          affiliated with or endorsed by Google or Dropbox.
+        </p>
+        <p>
+          Questions, support, or privacy requests:
+          <a href="mailto:davidgarciacorrochano@gmail.com"
+            >davidgarciacorrochano@gmail.com</a
+          >. Do not send passwords or access tokens.
+        </p>
+      </section>
+
+      <footer>
+        <a href="./">Open VeDav</a> ·
+        <a href="./privacy.html">Privacy policy</a> ·
+        <a href="./terms.html">Terms of service</a> ·
+        <a href="https://github.com/davidgcorr/vedav">Source code</a>
+      </footer>
+    </main>
+  </body>
+</html>

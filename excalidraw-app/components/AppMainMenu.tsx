@@ -71,6 +71,9 @@ export const AppMainMenu: React.FC<{
           {t("storage.title")}
         </MainMenu.Item>
         <MainMenu.DefaultItems.Socials />
+        <MainMenu.ItemLink href={`${import.meta.env.BASE_URL}about.html`}>
+          {t("labels.aboutVeDav")}
+        </MainMenu.ItemLink>
         <MainMenu.ItemLink
           icon={shield}
           href={`${import.meta.env.BASE_URL}privacy.html`}

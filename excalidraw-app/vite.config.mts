@@ -320,6 +320,8 @@ export default defineConfig(({ mode }) => {
                 ? "privacy.html"
                 : pathname === `${appBase}terms.html`
                 ? "terms.html"
+                : pathname === `${appBase}about.html`
+                ? "about.html"
                 : null;
             if (!filename) {
               next();
