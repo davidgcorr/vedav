@@ -1,9 +1,12 @@
 name: Publish Docker
 
 on:
-  push:
-    branches:
-      - release
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Docker Hub image and tag (your-user/vedav:version)
+        required: true
+        type: string
 
 jobs:
   publish-docker:
@@ -26,5 +29,5 @@ jobs:
         with:
           context: .
           push: true
-          tags: excalidraw/excalidraw:latest
+          tags: ${{ inputs.image }}
           platforms: linux/amd64, linux/arm64, linux/arm/v7

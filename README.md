@@ -106,9 +106,9 @@ Installers are written to `desktop/dist`. See the [desktop build guide](desktop/
 
 ## Deploy
 
-The main site is hosted at [vedav.davidgc.com](https://vedav.davidgc.com/), with a [GitHub Pages mirror](https://davidgcorr.github.io/vedav/). Pushes to `master` run type checks and editor tests, build the app, and publish both sites through the [deployment workflow](.github/workflows/cloudflare-deploy.yml).
+The main site is hosted at [vedav.davidgc.com](https://vedav.davidgc.com/), with a [GitHub Pages mirror](https://davidgcorr.github.io/vedav/). Pushes to `main` or `master` publish only these two sites through the [deployment workflow](.github/workflows/cloudflare-deploy.yml). Both builds share one dependency install; the different URL base paths require separate bundles. New pushes cancel outdated deployments. Tests run separately on pull requests.
 
-For credentials, first-time setup, custom domains, and manual publishing, follow the [Cloudflare deployment guide](desktop/CLOUDFLARE.md).
+For credentials, first-time setup, custom domains, and manual publishing, follow the [Cloudflare deployment guide](desktop/CLOUDFLARE.md). Standalone app releases and optional deployments use [manual release scripts](desktop/DEPLOYMENTS.md).
 
 ## Contribute and credits
 

@@ -1,8 +1,8 @@
 name: Tests
 
 on:
-  push:
-    branches: master
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -15,5 +15,6 @@ jobs:
           node-version: 20.x
       - name: Install and test
         run: |
-          yarn install
-          yarn test:app
+          corepack yarn install --frozen-lockfile
+          corepack yarn test:typecheck
+          corepack yarn test:app --run --minWorkers=1 --maxWorkers=2

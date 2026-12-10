@@ -1,0 +1,45 @@
+name: Publish an optional Cloudflare site
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Existing Cloudflare Pages project to update
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-site-${{ inputs.project }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: yarn
+      - run: corepack yarn install --frozen-lockfile
+      - name: Build website
+        env:
+          VITE_APP_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_APP_GOOGLE_DRIVE_CLIENT_ID }}
+          VITE_APP_DROPBOX_APP_KEY: ${{ vars.VITE_APP_DROPBOX_APP_KEY }}
+        run: corepack yarn cloudflare:build
+      - name: Deploy selected project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ab006639687bbee95168d5daa00dde67
+          PAGES_PROJECT: ${{ inputs.project }}
+          CI: "true"
+        run: |
+          npx --yes wrangler@4.157.0 pages deploy excalidraw-app/build \
+            --project-name="$PAGES_PROJECT" --branch=master --commit-hash="$GITHUB_SHA"

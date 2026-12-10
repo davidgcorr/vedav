@@ -68,17 +68,19 @@ Releases and update checks use <https://github.com/davidgcorr/vedav>. Push this 
    npm --prefix desktop version 0.1.12 --no-git-tag-version
    ```
 
-2. Commit your changes, then tag that commit and push to your repository:
+2. Commit and push the version change, then run:
 
    ```sh
-   git tag desktop-v0.1.12
-   git push https://github.com/davidgcorr/vedav.git HEAD
-   git push https://github.com/davidgcorr/vedav.git desktop-v0.1.12
+   corepack yarn desktop:release
    ```
+
+   The script checks the working tree, remote and pushed commit, creates/pushes `desktop-v<version>`, and explicitly starts the desktop workflow. `corepack yarn desktop:release --dry-run` previews the commands without changing anything.
 
 3. GitHub Actions builds a universal macOS DMG/ZIP, Windows x64 NSIS installer, and Linux x64 AppImage/Debian package, then creates a **draft** release. Test the installer and publish the draft in GitHub Releases when ready. Drafts are invisible to the updater. Keep the ZIP, blockmaps, and `latest-mac.yml` attached to the release.
 
-You can also run **Desktop release (macOS, Windows, Linux)** manually in Actions to download build artifacts without creating a release. Version tags must match the package version exactly. Use increasing stable versions (`0.1.0`, `0.1.1`, `0.2.0`).
+Branch and tag pushes no longer start desktop builds automatically. You can run **Desktop release (macOS, Windows, Linux)** manually in Actions with `create_release` unchecked to download artifacts without creating a release. To create a draft, run it against a `desktop-v<version>` tag with `create_release` checked; the tag must match the package version. Use increasing stable versions (`0.1.0`, `0.1.1`, `0.2.0`).
+
+See [manual deployment commands](DEPLOYMENTS.md) for website, Docker and other optional publishing workflows.
 
 See [feature milestone tags](MILESTONES.md) for the annotated history.
 
