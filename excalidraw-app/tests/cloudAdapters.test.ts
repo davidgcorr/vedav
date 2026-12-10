@@ -13,6 +13,33 @@ const response = (
   });
 
 describe("Dropbox cloud adapter", () => {
+  it.each([
+    "Error in call to API function \"files/create_folder_v2\": Your app is not permitted to access this endpoint because it does not have the required scope 'files.content.write'. private-provider-data",
+    {
+      error: { ".tag": "missing_scope", required_scope: "files.content.write" },
+      message: "private-provider-data",
+    },
+  ])(
+    "explains missing folder permissions without exposing the response",
+    async (body) => {
+      const fetcher = vi.fn(
+        async (url: RequestInfo | URL, init?: RequestInit) => {
+          if (String(url).endsWith("get_current_account")) {
+            return response({ account_id: "account" });
+          }
+          expect(JSON.parse(init!.body as string)).toEqual({
+            path: "/VeDav",
+            autorename: false,
+          });
+          return response(body, 400);
+        },
+      );
+      const connect = () => createDropboxAdapter("private-test-token", fetcher);
+      await expect(connect()).rejects.toThrow("files.content.write");
+      await expect(connect()).rejects.not.toThrow("private-provider-data");
+    },
+  );
+
   it("paginates folders and uses revision-checked uploads and deletions", async () => {
     const fetcher = vi.fn(
       async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {

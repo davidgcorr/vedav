@@ -142,6 +142,8 @@ export const authorizeDropbox = async (
       code_challenge_method: "S256",
       state,
       token_access_type: "online",
+      scope:
+        "account_info.read files.metadata.read files.content.read files.content.write",
     }).toString();
     const code = await new Promise<string>((resolve, reject) => {
       let complete = false;

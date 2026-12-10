@@ -19,12 +19,36 @@ const apiArg = (value: unknown) =>
     /[\u007f-\uffff]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+const dropboxResponse = async (response: Response) => {
+  if ([400, 401, 403].includes(response.status)) {
+    // Dropbox reports missing scopes in both JSON and plain-text responses.
+    // Only show scopes from this fixed list, never the provider's raw payload.
+    const body = await response.clone().text();
+    const missingScope =
+      body.includes("missing_scope") ||
+      body.includes("does not have the required scope");
+    if (missingScope) {
+      const scope = [
+        "account_info.read",
+        "files.metadata.read",
+        "files.content.read",
+        "files.content.write",
+      ].find((scope) => body.includes(scope));
+      throw new Error(
+        `Dropbox permission is missing${
+          scope ? ` (${scope})` : ""
+        }. Enable it in the Dropbox App Console Permissions tab and click Submit, then disconnect and reconnect Dropbox. Your local drawings are safe.`,
+      );
+    }
+  }
+  return cloudResponse(response);
+};
 export const createDropboxAdapter = async (
   token: string,
   fetcher: typeof fetch,
 ): Promise<CloudAdapter> => {
   const rpc = async (route: string, body?: unknown) => {
-    const response = await cloudResponse(
+    const response = await dropboxResponse(
       await fetcher(`https://api.dropboxapi.com/2/${route}`, {
         method: "POST",
         headers: {
@@ -114,7 +138,7 @@ export const createDropboxAdapter = async (
       }
     },
     async read(entry) {
-      const response = await cloudResponse(
+      const response = await dropboxResponse(
         await fetcher("https://content.dropboxapi.com/2/files/download", {
           method: "POST",
           headers: {
@@ -134,7 +158,7 @@ export const createDropboxAdapter = async (
     mkdir,
     async write(path, content, previous) {
       await mkdir(parentPath(path));
-      const response = await cloudResponse(
+      const response = await dropboxResponse(
         await fetcher("https://content.dropboxapi.com/2/files/upload", {
           method: "POST",
           headers: {

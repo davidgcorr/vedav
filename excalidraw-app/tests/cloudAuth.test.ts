@@ -27,6 +27,12 @@ describe("browser cloud authorization", () => {
     );
     const url = new owner.URL(popup.location.href);
     expect(url.searchParams.get("token_access_type")).toBe("online");
+    expect(url.searchParams.get("scope")?.split(" ")).toEqual([
+      "account_info.read",
+      "files.metadata.read",
+      "files.content.read",
+      "files.content.write",
+    ]);
     expect(url.searchParams.get("redirect_uri")).toContain("cloud-auth.html");
     owner.dispatchEvent(
       new owner.MessageEvent("message", {
