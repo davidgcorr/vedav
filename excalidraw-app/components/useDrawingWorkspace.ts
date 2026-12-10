@@ -460,6 +460,86 @@ export const useDrawingWorkspace = () => {
     }
   };
 
+  const reconcileCloud = async () => {
+    const workspace = await readDrawingWorkspace();
+    const previous = active.current;
+    const updated = workspace.items.find((item) => item.id === previous?.id);
+    if (!previous) {
+      await refresh();
+      return;
+    }
+    if (!updated || serialize() !== previous.scene) {
+      // A user can keep editing while network requests are in flight. Preserve
+      // that live canvas before adopting any incoming cloud revision/deletion.
+      if (!updated || updated.scene !== previous.scene) {
+        await changeDrawingWorkspace((workspace) =>
+          ensureDefaultDrawingFolder(workspace, t("storage.defaultFolder")),
+        );
+        await saveCopy(
+          previous.parentId &&
+            workspace.items.some((item) => item.id === previous.parentId)
+            ? previous.parentId
+            : DEFAULT_DRAWING_FOLDER_ID,
+          `${titleOf(previous)} (local conflict)`,
+        );
+      }
+      await refresh();
+      return;
+    }
+    if (updated.scene === previous.scene) {
+      active.current = {
+        ...previous,
+        name: updated.name,
+        parentId: updated.parentId,
+        revision: updated.revision,
+      };
+      app.setAppState({ name: titleOf(updated) });
+      remember(active.current);
+      await refresh();
+      return;
+    }
+    const data = await loadFromBlob(new Blob([updated.scene!]), null, null);
+    // Check once more after async parsing before replacing the visible canvas.
+    if (active.current?.id !== previous.id) {
+      await refresh();
+      return;
+    }
+    if (serialize() !== previous.scene) {
+      await changeDrawingWorkspace((workspace) =>
+        ensureDefaultDrawingFolder(workspace, t("storage.defaultFolder")),
+      );
+      await saveCopy(
+        DEFAULT_DRAWING_FOLDER_ID,
+        `${titleOf(previous)} (local conflict)`,
+      );
+      await refresh();
+      return;
+    }
+    loadingScene.current = true;
+    try {
+      active.current = updated;
+      remember(updated);
+      app.api.addFiles(Object.values(data.files ?? {}));
+      app.api.updateScene({
+        elements: data.elements ?? [],
+        appState: {
+          name: titleOf(updated),
+          fileHandle: null,
+          viewBackgroundColor: data.appState?.viewBackgroundColor,
+          gridSize: data.appState?.gridSize,
+          gridStep: data.appState?.gridStep,
+          selectedElementIds: {},
+          selectedGroupIds: {},
+        },
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+      app.api.history.clear();
+      await refresh();
+    } finally {
+      loadingScene.current = false;
+    }
+  };
+
   const renameCurrent = async (name: string) => {
     await initializeCurrent();
     await flush();
@@ -513,6 +593,7 @@ export const useDrawingWorkspace = () => {
     saveCopy,
     openDrawing,
     renameCurrent,
+    reconcileCloud,
     detach: () => {
       active.current = null;
       recovery.current = false;

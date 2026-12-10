@@ -58,6 +58,9 @@ jobs:
       - name: Test editor
         run: corepack yarn test:app --run --minWorkers=1 --maxWorkers=2
       - name: Build production website
+        env:
+          VITE_APP_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_APP_GOOGLE_DRIVE_CLIENT_ID }}
+          VITE_APP_DROPBOX_APP_KEY: ${{ vars.VITE_APP_DROPBOX_APP_KEY }}
         run: corepack yarn cloudflare:build
       - name: Deploy to Cloudflare Pages
         env:

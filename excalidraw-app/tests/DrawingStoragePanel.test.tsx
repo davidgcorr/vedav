@@ -152,6 +152,7 @@ describe("Storage sidebar", () => {
       expect(
         within(screen.getByRole("region", { name: "Storage" })).getByRole(
           "status",
+          { name: "Saved" },
         ),
       ).toHaveAccessibleName("Saved"),
     );

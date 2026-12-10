@@ -1,4 +1,20 @@
 {
+  "cloud": {
+    "title": "Sincronización en la nube",
+    "connectProvider": "Conectar {{provider}}",
+    "syncProvider": "Sincronizar {{provider}}",
+    "disconnectProvider": "Desconectar {{provider}}",
+    "disconnected": "Sin conectar",
+    "connecting": "Conectando…",
+    "syncing": "Sincronizando…",
+    "synced": "Sincronizado",
+    "pending": "Pendiente · esperando conexión",
+    "reconnect": "Vuelve a conectar para continuar sincronizando",
+    "error": "La sincronización necesita atención",
+    "notConfigured": "La sincronización con {{provider}} no está configurada en esta instalación.",
+    "browserOnly": "Conecta desde la web de VeDav. El inicio de sesión en la nube aún no es compatible con la aplicación de escritorio.",
+    "conflicts": "Se han conservado {{count}} cambios en conflicto como dibujos independientes."
+  },
   "storage": {
     "projectName": "Nombre del proyecto",
     "chooseFiles": "Elegir archivos",

@@ -26,6 +26,9 @@ import {
 
 import "./DrawingStoragePanel.scss";
 
+import { CloudSyncButtons } from "./CloudSyncButtons";
+
+import type { CloudSyncController } from "./useCloudSync";
 import type { DrawingWorkspaceController } from "./useDrawingWorkspace";
 
 const importFilesIcon = (
@@ -70,8 +73,10 @@ const importFolderIcon = (
 
 export const DrawingStoragePanel = ({
   storage,
+  cloud,
 }: {
   storage: DrawingWorkspaceController;
+  cloud: CloudSyncController;
 }) => {
   const app = useApp();
   const { workspace } = storage;
@@ -324,6 +329,7 @@ export const DrawingStoragePanel = ({
           </Button>
         </fieldset>
       </header>
+      <CloudSyncButtons cloud={cloud} disabled={busy || !storage.ready} />
       <fieldset
         disabled={busy || !storage.ready}
         className="drawing-storage__controls"

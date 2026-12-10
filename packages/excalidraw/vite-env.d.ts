@@ -3,6 +3,8 @@
 /// <reference types="vite-plugin-pwa/info" />
 /// <reference types="vite-plugin-svgr/client" />
 interface ImportMetaEnv {
+  readonly VITE_APP_GOOGLE_DRIVE_CLIENT_ID?: string;
+  readonly VITE_APP_DROPBOX_APP_KEY?: string;
   // The port to run the dev server
   VITE_APP_PORT: string;
 

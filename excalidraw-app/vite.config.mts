@@ -1,4 +1,5 @@
 import path from "path";
+import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
@@ -303,6 +304,43 @@ export default defineConfig(({ mode }) => {
       assetsInlineLimit: 0,
     },
     plugins: [
+      {
+        name: "vedav-cloud-auth-callback",
+        enforce: "pre",
+        configureServer(server) {
+          // vite-plugin-html otherwise rewrites this OAuth popup into the main
+          // SPA. Serve only these two exact public assets before its fallback.
+          server.middlewares.use((request, response, next) => {
+            const pathname = request.url?.split("?")[0];
+            const filename =
+              pathname === `${appBase}cloud-auth.html`
+                ? "cloud-auth.html"
+                : pathname === `${appBase}cloud-auth.js`
+                ? "cloud-auth.js"
+                : null;
+            if (!filename) {
+              next();
+              return;
+            }
+            void readFile(path.resolve(__dirname, "../public", filename))
+              .then((contents) => {
+                response.setHeader(
+                  "Content-Type",
+                  filename.endsWith(".html")
+                    ? "text/html; charset=utf-8"
+                    : "text/javascript; charset=utf-8",
+                );
+                response.setHeader("Cache-Control", "no-store");
+                response.setHeader("Referrer-Policy", "no-referrer");
+                response.end(contents);
+              })
+              .catch(() => {
+                response.statusCode = 500;
+                response.end("Could not load cloud sign-in callback.");
+              });
+          });
+        },
+      },
       appBase === "/" &&
         Sitemap({
           hostname: "https://vedav.davidgc.com",

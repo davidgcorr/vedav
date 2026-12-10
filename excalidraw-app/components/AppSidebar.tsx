@@ -5,6 +5,7 @@ import { LoadIcon } from "@excalidraw/excalidraw/components/icons";
 import { t } from "@excalidraw/excalidraw/i18n";
 
 import { DrawingStoragePanel } from "./DrawingStoragePanel";
+import { useCloudSync } from "./useCloudSync";
 import { useDrawingWorkspace } from "./useDrawingWorkspace";
 
 import type { Ref } from "react";
@@ -16,6 +17,7 @@ export const AppSidebar = ({
   storageRef?: Ref<DrawingWorkspaceController>;
 }) => {
   const storage = useDrawingWorkspace();
+  const cloud = useCloudSync(storage);
   useImperativeHandle(storageRef, () => storage);
   return (
     <>
@@ -35,7 +37,7 @@ export const AppSidebar = ({
           </Sidebar.TabTrigger>
         </DefaultSidebar.TabTriggers>
         <Sidebar.Tab tab="storage">
-          <DrawingStoragePanel storage={storage} />
+          <DrawingStoragePanel storage={storage} cloud={cloud} />
         </Sidebar.Tab>
       </DefaultSidebar>
     </>

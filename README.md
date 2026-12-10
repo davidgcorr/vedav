@@ -74,6 +74,7 @@ See the [desktop guide](desktop/README.md) for platform-specific instructions, t
 - [LaTeX and mind maps](desktop/KNOWLEDGE-TOOLS.md)
 - [Animated HTML and iframe exports](desktop/HTML-EXPORT.md)
 - [Desktop installation and builds](desktop/README.md)
+- [Google Drive and Dropbox sync setup](desktop/CLOUD-SYNC.md)
 - [Cloudflare deployment](desktop/CLOUDFLARE.md)
 - [Reusable editor package](packages/excalidraw/README.md)
 

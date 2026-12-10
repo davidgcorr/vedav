@@ -30,3 +30,6 @@ meta*.json
 .claude
 
 .wrangler/
+keys/*
+keys/client_secret_230675692857-hmv6ier57t0196qrpf4nt8bj3ouvuqgq.apps.googleusercontent.com.json
+keys/dropbox
