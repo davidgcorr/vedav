@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="How VeDav handles drawings, browser storage, Google Drive, Dropbox, and optional online features."
+    />
+    <title>Privacy Policy — VeDav</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="canonical" href="https://vedav.davidgc.com/privacy.html" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        color: #242424;
+        background: #fafafa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 760px;
+        margin: auto;
+        padding: 40px 24px 64px;
+        line-height: 1.7;
+      }
+      header {
+        margin-bottom: 36px;
+      }
+      .brand {
+        display: inline-flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 22px;
+        font-weight: 650;
+        color: inherit;
+        text-decoration: none;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+      }
+      h1 {
+        font-size: clamp(30px, 6vw, 42px);
+        line-height: 1.2;
+        margin: 28px 0 12px;
+      }
+      h2 {
+        font-size: 21px;
+        line-height: 1.4;
+        margin: 30px 0 10px;
+      }
+      p,
+      ul {
+        margin: 10px 0;
+      }
+      li {
+        margin: 7px 0;
+      }
+      a {
+        color: #4741b8;
+        text-underline-offset: 3px;
+        overflow-wrap: anywhere;
+      }
+      .date,
+      footer {
+        color: #626262;
+      }
+      footer {
+        border-top: 1px solid #d8d8d8;
+        margin-top: 36px;
+        padding-top: 20px;
+      }
+      code {
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color: #eee;
+          background: #171717;
+        }
+        a {
+          color: #b7b2ff;
+        }
+        .date,
+        footer {
+          color: #aaa;
+        }
+        footer {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="./"><img src="./favicon.svg" alt="" />VeDav</a>
+        <h1>Privacy Policy</h1>
+        <p class="date">Effective date: December 10, 2026</p>
+        <p>
+          VeDav is an open-source drawing application maintained by David Corr.
+          This policy covers the VeDav website at vedav.davidgc.com, its GitHub
+          Pages mirror, and the VeDav desktop application.
+        </p>
+      </header>
+
+      <h2>Drawings and local storage</h2>
+      <p>
+        You can draw without creating a VeDav account or connecting a cloud
+        service. The app stores drawings, embedded images, file and folder
+        names, preferences, and the current project in your browser or desktop
+        app storage. Local storage also keeps sync metadata such as account
+        identifiers, file paths, content hashes, and provider revisions so the
+        app can detect changes and conflicts.
+      </p>
+      <p>
+        This data remains on your device unless you choose an online feature,
+        cloud sync, export, or sharing action. Browser storage is not a
+        guaranteed backup: clearing site data or uninstalling the app may remove
+        local work. Download files you want to keep.
+      </p>
+
+      <h2>Optional Google Drive sync</h2>
+      <p>
+        Connecting Google Drive lets VeDav create a VeDav folder and synchronize
+        your Storage drawings and folders. The app accesses drawing contents,
+        embedded images, file and folder metadata, and a Google Drive account
+        identifier used to keep accounts' sync histories separate. It creates,
+        reads, updates, and moves relevant drawings to trash to synchronize
+        changes you make.
+      </p>
+      <p>
+        VeDav requests the
+        <code>https://www.googleapis.com/auth/drive.file</code> permission. This
+        permits access to files created by or explicitly made available to the
+        app; it does not grant unrestricted access to all of your Drive files.
+        Sync operates within the VeDav folder.
+      </p>
+      <p>
+        VeDav uses Google user data only to provide the drawing and
+        synchronization features you choose. It does not sell that data, use it
+        for advertising, or use it to train generalized AI models. VeDav's use
+        and transfer of information received from Google APIs adheres to the
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Google API Services User Data Policy</a
+        >, including its Limited Use requirements.
+      </p>
+
+      <h2>Optional Dropbox sync</h2>
+      <p>
+        Connecting Dropbox lets VeDav read, create, update, and delete drawings
+        and folders within the configured Dropbox app folder. It accesses an
+        account identifier, file and folder metadata, drawing contents, and
+        embedded images to provide sync. The supported setup uses App folder
+        access rather than Full Dropbox access.
+      </p>
+      <p>
+        Dropbox permissions requested by the app are
+        <code>account_info.read</code>, <code>files.metadata.read</code>,
+        <code>files.content.read</code>, and <code>files.content.write</code>.
+      </p>
+
+      <h2>How cloud data is transferred</h2>
+      <p>
+        Cloud synchronization sends data directly between your browser and
+        Google Drive or Dropbox over HTTPS. VeDav does not operate a server to
+        store your cloud-sync drawings. Cloud copies are stored under your
+        account and are subject to the provider's privacy policy and retention
+        practices. Cloud sync is not end-to-end encrypted by VeDav.
+      </p>
+      <p>
+        If you connect both providers, drawings in the same local Storage
+        workspace can be synchronized to both. Sync includes nested folders and
+        images. Deleting a synchronized drawing may also delete or trash its
+        cloud copy. Conflicting edits may create additional copies to preserve
+        your work.
+      </p>
+      <p>
+        Access tokens are held in memory during the browser session. They are
+        not saved to localStorage, IndexedDB, drawing files, or a VeDav backend.
+        VeDav does not ask for your Google or Dropbox password. Reloading,
+        expiration, or disconnection requires you to reconnect.
+      </p>
+
+      <h2>Other online features and service providers</h2>
+      <p>
+        If you choose collaboration, shareable links, online libraries, or an AI
+        feature, the data needed for that action is sent to its configured
+        service. The current web build includes Excalidraw collaboration,
+        sharing, library, and AI services. For example, collaboration transmits
+        drawing updates to the room service; AI features send the prompts or
+        content you submit. These features are separate from Google Drive and
+        Dropbox sync. Only share content with people and services you intend to
+        use.
+      </p>
+      <p>
+        Cloudflare hosts the main website and GitHub Pages hosts the mirror.
+        Hosting and connected service providers receive normal connection
+        information, such as IP addresses, request times, and browser
+        information, and may keep operational or security logs under their own
+        policies. VeDav's production website build disables the bundled
+        analytics tracking and Sentry error reporting. Essential browser storage
+        and cached app assets support saving, preferences, and offline use.
+      </p>
+      <p>
+        Provider policies:
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>,
+        <a
+          href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+          >GitHub</a
+        >, <a href="https://policies.google.com/privacy">Google</a>,
+        <a href="https://www.dropbox.com/privacy">Dropbox</a>, and
+        <a href="https://plus.excalidraw.com/privacy-policy">Excalidraw</a>.
+      </p>
+
+      <h2>Your controls and deletion</h2>
+      <ul>
+        <li>
+          Export drawings or folders from Storage to keep your own copies.
+        </li>
+        <li>
+          Use the × beside a connected cloud provider to end that VeDav
+          connection. This stops further sync but does not erase existing local
+          or cloud copies or revoke the provider authorization.
+        </li>
+        <li>
+          Revoke Google access in
+          <a href="https://myaccount.google.com/connections"
+            >Google Account connections</a
+          >, or Dropbox access in
+          <a href="https://www.dropbox.com/account/connected_apps"
+            >Dropbox connected apps</a
+          >.
+        </li>
+        <li>
+          Clear VeDav site data in your browser to remove local drawings,
+          preferences, and sync records. Desktop data is kept separately in the
+          app's local user data directory.
+        </li>
+        <li>
+          Delete cloud copies, conflict copies, and provider trash separately if
+          you want to remove them. Disconnect first if you want to delete cloud
+          copies without synchronizing that deletion to another device. Provider
+          backups and retention rules may still apply.
+        </li>
+      </ul>
+      <p>
+        Local data remains until you delete it or the browser or operating
+        system removes it. Cloud data remains until removed under your account's
+        settings and provider policies. VeDav cannot erase files held only on
+        your device or in an account it cannot access.
+      </p>
+
+      <h2>Privacy questions and requests</h2>
+      <p>
+        For privacy questions or requests concerning VeDav, contact the
+        maintainer at
+        <a href="mailto:davidgarciacorrochano@gmail.com"
+          >davidgarciacorrochano@gmail.com</a
+        >. Do not include passwords or access tokens in your message. Depending
+        on where you live, you may have rights to access, correct, delete,
+        export, or restrict use of personal data and to contact your local data
+        protection authority. For data held by a connected provider, you can
+        also use that provider's account controls.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        Updates will appear on this page with a revised effective date. If an
+        update changes how Google user data is used, VeDav will obtain any
+        additional consent required before using that data in the new way.
+      </p>
+      <footer>
+        <a href="./">Return to VeDav</a> ·
+        <a href="./terms.html">Terms of service</a> ·
+        <a href="https://github.com/davidgcorr/vedav">Source code</a>
+      </footer>
+    </main>
+  </body>
+</html>

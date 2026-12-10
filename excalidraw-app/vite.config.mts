@@ -305,11 +305,10 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       {
-        name: "vedav-cloud-auth-callback",
+        name: "vedav-public-pages",
         enforce: "pre",
         configureServer(server) {
-          // vite-plugin-html otherwise rewrites this OAuth popup into the main
-          // SPA. Serve only these two exact public assets before its fallback.
+          // Serve standalone public pages before vite-plugin-html's SPA fallback.
           server.middlewares.use((request, response, next) => {
             const pathname = request.url?.split("?")[0];
             const filename =
@@ -317,6 +316,10 @@ export default defineConfig(({ mode }) => {
                 ? "cloud-auth.html"
                 : pathname === `${appBase}cloud-auth.js`
                 ? "cloud-auth.js"
+                : pathname === `${appBase}privacy.html`
+                ? "privacy.html"
+                : pathname === `${appBase}terms.html`
+                ? "terms.html"
                 : null;
             if (!filename) {
               next();
@@ -336,7 +339,7 @@ export default defineConfig(({ mode }) => {
               })
               .catch(() => {
                 response.statusCode = 500;
-                response.end("Could not load cloud sign-in callback.");
+                response.end("Could not load public page.");
               });
           });
         },

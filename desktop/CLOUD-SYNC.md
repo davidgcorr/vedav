@@ -23,7 +23,7 @@ For GitHub deployments, add repository **Actions variables** with these exact na
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and create/select a project.
 2. Enable **Google Drive API**.
-3. Configure the OAuth consent screen / Google Auth Platform branding, audience and contact details. During testing, add the Google accounts that will test the integration. Publish the app for external customers when ready and complete any checks Google requests.
+3. Configure the OAuth consent screen / Google Auth Platform branding, audience and contact details. Set the application privacy policy URL to `https://vedav.davidgc.com/privacy.html` after deploying the page. Set the application terms of service URL to `https://vedav.davidgc.com/terms.html`. During testing, add the Google accounts that will test the integration. Publish the app for external customers when ready and complete any checks Google requests.
 4. Create an OAuth client with application type **Web application**.
 5. Add the exact **Authorized JavaScript origins** you serve VeDav from. Origins include the scheme and port, but no path:
    - `https://vedav.davidgc.com`

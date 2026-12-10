@@ -1,4 +1,8 @@
-import { eyeIcon, LoadIcon } from "@excalidraw/excalidraw/components/icons";
+import {
+  eyeIcon,
+  LoadIcon,
+  shield,
+} from "@excalidraw/excalidraw/components/icons";
 import { useI18n } from "@excalidraw/excalidraw/i18n";
 import { MainMenu } from "@excalidraw/excalidraw/index";
 import React, { lazy, Suspense } from "react";
@@ -67,6 +71,15 @@ export const AppMainMenu: React.FC<{
           {t("storage.title")}
         </MainMenu.Item>
         <MainMenu.DefaultItems.Socials />
+        <MainMenu.ItemLink
+          icon={shield}
+          href={`${import.meta.env.BASE_URL}privacy.html`}
+        >
+          {t("labels.privacyPolicy")}
+        </MainMenu.ItemLink>
+        <MainMenu.ItemLink href={`${import.meta.env.BASE_URL}terms.html`}>
+          {t("labels.termsOfService")}
+        </MainMenu.ItemLink>
         {isDevEnv() && (
           <MainMenu.Item
             icon={eyeIcon}

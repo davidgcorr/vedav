@@ -160,6 +160,8 @@
     "insertDataChart": "Insertar gráfico de datos",
     "editDataChart": "Editar datos y parámetros del gráfico",
     "roughVizChart": "Gráfico de datos (roughViz)…",
+    "termsOfService": "Términos del servicio",
+    "privacyPolicy": "Política de privacidad",
     "appVersion": "Versión {{version}}",
     "appBuild": "Compilación {{revision}}",
     "signUp": "",
