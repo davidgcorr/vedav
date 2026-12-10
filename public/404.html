@@ -2,12 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Page not found | Excalidraw</title>
+    <title>Page not found | VeDav</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="https://vedav.davidgc.com/favicon.svg"
+    />
     <style>
       :root {
         --background: #ffffff;
@@ -93,6 +96,22 @@
       svg {
         display: block;
         overflow: visible;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 1.5rem;
+        color: var(--text);
+        font-size: 1.25rem;
+        font-weight: 650;
+        text-decoration: none;
+      }
+
+      .brand svg {
+        width: 2rem;
+        height: 2rem;
       }
 
       .art {
@@ -267,6 +286,29 @@
   </head>
   <body>
     <main>
+      <a
+        class="brand"
+        href="https://vedav.davidgc.com/"
+        aria-label="VeDav home"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 64 64"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="#171717" />
+          <path
+            d="M15 19C19 28 23 37 29 47C35 36 42 25 49 17"
+            stroke="#fff"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle cx="48" cy="44" r="5" fill="#a3a3a3" />
+        </svg>
+        VeDav
+      </a>
       <!-- "404" as a selected element on the canvas (Excalifont outlines) -->
       <svg class="art" viewBox="-10 8 520 262" aria-hidden="true">
         <g transform="rotate(-3 240 139.9)">
@@ -317,35 +359,16 @@
         </svg>
       </h1>
       <p>There is nothing at this address.</p>
-      <a class="button" href="/">Open Excalidraw</a>
-      <nav aria-label="More from Excalidraw">
-        <a
-          href="https://plus.excalidraw.com?utm_source=excalidraw&amp;utm_medium=app&amp;utm_content=404"
-          >Excalidraw+</a
-        >
+      <a class="button" href="https://vedav.davidgc.com/">Open VeDav</a>
+      <nav aria-label="More from VeDav">
+        <a href="https://vedav.davidgc.com/about.html">About VeDav</a>
         <span aria-hidden="true">•</span>
-        <a
-          href="https://plus.excalidraw.com/docs?utm_source=excalidraw&amp;utm_medium=app&amp;utm_content=404"
-          >Documentation</a
-        >
+        <a href="https://github.com/davidgcorr/vedav">GitHub</a>
         <span aria-hidden="true">•</span>
-        <a
-          href="https://plus.excalidraw.com/docs/mcp?utm_source=excalidraw&amp;utm_medium=app&amp;utm_content=404"
-          >MCP</a
-        >
+        <a href="https://vedav.davidgc.com/privacy.html">Privacy</a>
         <span aria-hidden="true">•</span>
-        <a href="https://github.com/excalidraw/cli">CLI</a>
+        <a href="https://vedav.davidgc.com/terms.html">Terms</a>
       </nav>
     </main>
-    <!-- 100% privacy friendly analytics (same as the editor) -->
-    <script>
-      // only on excalidraw.com, not on previews or self-hosted builds
-      if (window.location.hostname === "excalidraw.com") {
-        var scriptEle = document.createElement("script");
-        scriptEle.src = "https://scripts.simpleanalyticscdn.com/latest.js";
-        scriptEle.async = true;
-        document.body.appendChild(scriptEle);
-      }
-    </script>
   </body>
 </html>
