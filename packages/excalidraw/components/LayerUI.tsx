@@ -27,7 +27,7 @@ import {
 import { trackEvent } from "../analytics";
 import { TunnelsContext, useInitializeTunnels } from "../context/tunnels";
 import { UIAppStateContext } from "../context/ui-appState";
-import { useAtom, useAtomValue } from "../editor-jotai";
+import { useAtom } from "../editor-jotai";
 
 import { t } from "../i18n";
 import { getScrollToContentState, getSelectedElements } from "../scene";
@@ -51,7 +51,6 @@ import { UserList } from "./UserList";
 import { PenModeButton } from "./PenModeButton";
 import Footer from "./footer/Footer";
 import { MINIMAP_RESERVED_HEIGHT } from "./Minimap/Minimap";
-import { isSidebarDockedAtom } from "./Sidebar/Sidebar";
 import MainMenu from "./main-menu/MainMenu";
 import { ActiveConfirmDialog } from "./ActiveConfirmDialog";
 import { useAppProps, useEditorInterface, useStylesPanelMode } from "./App";
@@ -502,8 +501,8 @@ const LayerUI = ({
             )}
             {!appState.viewModeEnabled &&
               appState.openDialog?.name !== "elementLinkSelector" &&
-              // hide button when sidebar docked
-              (!isSidebarDocked ||
+              // The visible sidebar already has its own close button.
+              (!isSidebarOpenAndFits ||
                 appState.openSidebar?.name !== DEFAULT_SIDEBAR.name) && (
                 <tunnels.DefaultSidebarTriggerTunnel.Out />
               )}
@@ -543,11 +542,8 @@ const LayerUI = ({
     );
   };
 
-  const isSidebarDocked = useAtomValue(isSidebarDockedAtom);
-  const isSidebarDockedAndFits = !!(
-    appState.openSidebar &&
-    isSidebarDocked &&
-    editorInterface.canFitSidebar
+  const isSidebarOpenAndFits = !!(
+    appState.openSidebar && editorInterface.canFitSidebar
   );
 
   const layerUIJSX = (
@@ -729,7 +725,7 @@ const LayerUI = ({
             <ViewportStatusBorder
               border={appProps.viewportStatusFrame.border}
               style={
-                isSidebarDockedAndFits
+                isSidebarOpenAndFits
                   ? {
                       // flush against the sidebar's own visible edge, not
                       // just the --right-sidebar-width column it reserves
@@ -743,7 +739,7 @@ const LayerUI = ({
           <div
             className="layer-ui__wrapper"
             style={
-              isSidebarDockedAndFits
+              isSidebarOpenAndFits
                 ? { width: `calc(100% - var(--right-sidebar-width))` }
                 : {}
             }

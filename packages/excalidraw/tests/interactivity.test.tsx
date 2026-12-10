@@ -580,7 +580,7 @@ describe("toggling `interaction` at runtime", () => {
     await render(<Excalidraw autoFocus={true} handleKeyboardGlobally={true} />);
     await waitFor(() => expect(h.state.width).toBe(200));
 
-    Keyboard.keyPress("i");
+    Keyboard.withModifierKeys({ shift: true }, () => Keyboard.keyPress("G"));
     await waitFor(() => {
       expect(queryContainer(".excalidraw-eye-dropper-preview")).not.toBe(null);
     });

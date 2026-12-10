@@ -32,7 +32,7 @@
     }
   }
   .layer-ui__wrapper {
-    // when the rightside sidebar is docked, we need to resize the UI by its
+    // when the rightside sidebar is open and fits, resize the UI by its
     // width, making the nested UI content shift to the left. To do this,
     // we need the UI container to actually have dimensions set, but
     // then we also need to disable pointer events else the canvas below

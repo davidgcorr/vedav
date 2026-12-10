@@ -61,12 +61,14 @@ export const DefaultSidebar = Object.assign(
       className,
       onDock,
       docked,
+      customTabsFirst = false,
       ...rest
     }: Merge<
       MarkOptional<Omit<SidebarProps, "name">, "children">,
       {
         /** pass `false` to disable docking */
         onDock?: SidebarProps["onDock"] | false;
+        customTabsFirst?: boolean;
       }
     >) => {
       const appState = useUIAppState();
@@ -99,13 +101,14 @@ export const DefaultSidebar = Object.assign(
           <Sidebar.Tabs>
             <Sidebar.Header>
               <Sidebar.TabTriggers>
+                {customTabsFirst && <DefaultSidebarTabTriggersTunnel.Out />}
                 <Sidebar.TabTrigger tab={CANVAS_SEARCH_TAB}>
                   {searchIcon}
                 </Sidebar.TabTrigger>
                 <Sidebar.TabTrigger tab={LIBRARY_SIDEBAR_TAB}>
                   {LibraryIcon}
                 </Sidebar.TabTrigger>
-                <DefaultSidebarTabTriggersTunnel.Out />
+                {!customTabsFirst && <DefaultSidebarTabTriggersTunnel.Out />}
               </Sidebar.TabTriggers>
             </Sidebar.Header>
             <Sidebar.Tab tab={LIBRARY_SIDEBAR_TAB}>

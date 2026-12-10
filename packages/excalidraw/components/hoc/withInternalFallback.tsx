@@ -8,6 +8,7 @@ export const withInternalFallback = <P,>(
   Component: React.FC<P>,
 ) => {
   const renderAtom = atom(0);
+  const hostRenderAtom = atom(0);
 
   const WrapperComponent: React.FC<
     P & {
@@ -19,6 +20,14 @@ export const withInternalFallback = <P,>(
     } = useTunnels();
     // for rerenders
     const [, setCounter] = useAtom(renderAtom);
+    const [hostCount, setHostCount] = useAtom(hostRenderAtom);
+    useLayoutEffect(() => {
+      if (props.__fallback) {
+        return;
+      }
+      setHostCount((count) => count + 1);
+      return () => setHostCount((count) => count - 1);
+    }, [props.__fallback, setHostCount]);
     // for initial & subsequent renders. Tracked as component state
     // due to excalidraw multi-instance scanerios.
     const metaRef = useRef({
@@ -56,6 +65,9 @@ export const withInternalFallback = <P,>(
 
     // ensure we don't render fallback and host components at the same time
     if (
+      // Layout changes can remount a fallback while the host stays mounted.
+      // Its local mount counter alone cannot identify that existing host.
+      (props.__fallback && hostCount > 0) ||
       // either before the counters are initialized
       (!metaRef.current.counter &&
         props.__fallback &&

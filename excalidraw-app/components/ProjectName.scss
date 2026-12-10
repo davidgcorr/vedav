@@ -1,0 +1,43 @@
+.excalidraw .project-name {
+  position: relative;
+  order: 1;
+
+  input {
+    box-sizing: border-box;
+    width: 10rem;
+    max-width: 32vw;
+    height: var(--lg-button-size);
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--default-border-color);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-surface-low);
+    color: var(--text-primary-color);
+    font: inherit;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+
+    &:hover {
+      border-color: var(--default-border-color);
+    }
+    &:focus {
+      border-color: var(--color-brand-active);
+      outline: 1px solid var(--color-brand-active);
+    }
+    &[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
+  }
+
+  [role="alert"] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 15rem;
+    margin-top: 0.25rem;
+    padding: 0.5rem;
+    border-radius: var(--border-radius-lg);
+    background: var(--island-bg-color);
+    color: var(--color-danger);
+    font-size: 0.75rem;
+  }
+}

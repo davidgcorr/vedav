@@ -23,6 +23,7 @@ VeDav is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw). The e
 | **Build arrays and vectors** | Choose square cells, parentheses, or custom delimiters. Edit values live, switch horizontal/vertical layout, show indices, and customize the separator between horizontal values. |
 | **Work with data** | Import charts from CSV/JSON and tables from CSV, Excel, or JSON. Edit chart settings, table headers, and cells directly in the editor. |
 | **Present** | Hide the controls and use the laser pointer. Press **Esc** or click the faint **×** in the top-right corner to exit. |
+| **Organize drawings** | Use Storage in the right sidebar to keep multiple drawings in nested folders, import whole folders, and download files or ZIP folders. Opened drawings autosave in this browser, including their images. |
 | **Export and embed** | Download PNG, SVG, animated GIF, or standalone HTML. Copy a self-contained iframe to embed animated diagrams in another page. |
 
 Charts and tables share the editor's color palettes, fill patterns, stroke controls, and roughness presets. Caveat and Patrick Hand are also available in the text font selector.
@@ -35,7 +36,7 @@ Choose **Ungroup loop** in the Loop properties to release the diagram into ordin
 
 1. **Create:** choose a tool from the toolbar. Drag the note tool onto the canvas, or use the chart, table, formula, and mind-map tools to add richer content.
 2. **Customize:** select an element to open its properties. Use **Animate** to configure motion; double-click formulas, charts, or table elements to reopen their editors.
-3. **Save your drawing:** use **Save to disk** in the top-right corner, then reopen the `.excalidraw` file to continue editing its shapes, data, notes, and animations.
+3. **Save your drawing:** open **Storage** from the main menu or the folder tab in the right sidebar. The current canvas is saved automatically in **Drawings**, and edits autosave even with the sidebar closed. Use the icon toolbar to create drawings or folders, save a copy, and import `.excalidraw` files or folders. Use **Download** or **Download folder** for a portable backup; browser storage is local to this browser and site.
 4. **Share:** use the adjacent **Export** button to choose an image, animation, or embeddable page. Use **Present** for a clean canvas with the laser pointer selected.
 
 ### Choose an export format
