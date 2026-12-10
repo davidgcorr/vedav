@@ -20,13 +20,61 @@ export const createGoogleDriveAdapter = async (
   ownerWindow: Window & typeof globalThis,
   fetcher: typeof fetch = ownerWindow.fetch.bind(ownerWindow),
 ): Promise<CloudAdapter> => {
-  const request = async (url: string, init?: RequestInit) =>
-    cloudResponse(
-      await fetcher(url, {
-        ...init,
-        headers: { Authorization: `Bearer ${token}`, ...init?.headers },
-      }),
-    );
+  const request = async (url: string, init?: RequestInit) => {
+    const response = await fetcher(url, {
+      ...init,
+      headers: { Authorization: `Bearer ${token}`, ...init?.headers },
+    });
+    if (response.status === 403) {
+      // Only inspect known reason codes; never display Google's raw payload.
+      const payload = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      const reasons = new Set([
+        ...(Array.isArray(payload?.error?.errors)
+          ? payload.error.errors.map(
+              (error: { reason?: unknown }) => error?.reason,
+            )
+          : []),
+        ...(Array.isArray(payload?.error?.details)
+          ? payload.error.details.map(
+              (detail: { reason?: unknown }) => detail?.reason,
+            )
+          : []),
+      ]);
+      if (
+        reasons.has("accessNotConfigured") ||
+        reasons.has("SERVICE_DISABLED")
+      ) {
+        throw new Error(
+          "Google Drive API is disabled for this installation. Enable Google Drive API in the Google Cloud project containing the OAuth client, wait a few minutes, then reconnect. Your local drawings are safe.",
+        );
+      }
+      if (
+        reasons.has("insufficientPermissions") ||
+        reasons.has("ACCESS_TOKEN_SCOPE_INSUFFICIENT")
+      ) {
+        throw new Error(
+          "Google Drive permission was not granted. Disconnect and reconnect Google Drive, and allow access to the files used by VeDav. Your local drawings are safe.",
+        );
+      }
+      if (reasons.has("domainPolicy")) {
+        throw new Error(
+          "Your Google Workspace administrator has blocked Drive access for this app. Contact your administrator. Your local drawings are safe.",
+        );
+      }
+      if (
+        reasons.has("rateLimitExceeded") ||
+        reasons.has("userRateLimitExceeded")
+      ) {
+        throw new Error(
+          "Google Drive sync is rate limited. Try again shortly. Your local drawings are safe.",
+        );
+      }
+    }
+    return cloudResponse(response);
+  };
   const metadata = async (id: string) => {
     const response = await request(
       `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(

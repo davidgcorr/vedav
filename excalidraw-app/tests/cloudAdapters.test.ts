@@ -108,6 +108,40 @@ describe("Dropbox cloud adapter", () => {
 });
 
 describe("Google Drive cloud adapter", () => {
+  it.each([
+    ["accessNotConfigured", "Google Drive API is disabled"],
+    ["SERVICE_DISABLED", "Google Drive API is disabled"],
+    ["ACCESS_TOKEN_SCOPE_INSUFFICIENT", "permission was not granted"],
+    ["domainPolicy", "administrator has blocked"],
+    ["userRateLimitExceeded", "rate limited"],
+    ["unknown", "Cloud request failed (403)"],
+  ])(
+    "explains %s without exposing provider messages",
+    async (reason, expected) => {
+      const fetcher = vi.fn(async () =>
+        response(
+          {
+            error: {
+              message: "private-provider-data",
+              errors: [{ reason }],
+              details: [{ reason }],
+            },
+          },
+          403,
+        ),
+      );
+      const connect = () =>
+        createGoogleDriveAdapter(
+          "private-test-token",
+          document.defaultView! as Window & typeof globalThis,
+          fetcher,
+        );
+      await expect(connect()).rejects.toThrow(expected);
+      await expect(connect()).rejects.not.toThrow("private-provider-data");
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    },
+  );
+
   const setup = async (etag: string | null) => {
     const fetcher = vi.fn(
       async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
