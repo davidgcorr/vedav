@@ -2902,3 +2902,11 @@ export const loopIcon = createIcon(
   </g>,
   tablerIconProps,
 );
+
+export const measurementIcon = createIcon(
+  <>
+    <path d="m3 16 13-13 5 5L8 21z" />
+    <path d="m7 12 3 3m0-6 2 2m1-5 3 3" />
+  </>,
+  { ...tablerIconProps, strokeWidth: 1.5 },
+);

@@ -389,6 +389,8 @@ import {
   resolveColorTarget,
 } from "../actions/colorTargets";
 
+import { addMeasurement } from "./Measurement/actions";
+
 import { getLatexData } from "./Latex/data";
 import { getArrayGroup } from "./Array/data";
 
@@ -8027,6 +8029,16 @@ class App extends React.Component<AppProps, AppState> {
       );
     } else if (this.state.activeTool.type === "custom") {
       this.cursor.applyForTool();
+      if (this.state.activeTool.customType === "measurement") {
+        const measured = this.getElementAtPosition(
+          scenePointer.x,
+          scenePointer.y,
+          { includeBoundTextElement: false },
+        );
+        if (measured) {
+          addMeasurement(this, measured, scenePointer.x, scenePointer.y);
+        }
+      }
     } else if (
       this.state.activeTool.type === TOOL_TYPE.frame ||
       this.state.activeTool.type === TOOL_TYPE.magicframe
@@ -10447,6 +10459,10 @@ class App extends React.Component<AppProps, AppState> {
         // bucket fill stays active for back-to-back fills regardless of the
         // tool lock (paint-bucket UX)
         activeTool.type !== TOOL_TYPE.bucketfill &&
+        !(
+          activeTool.type === "custom" &&
+          activeTool.customType === "measurement"
+        ) &&
         (activeTool.type !== "lasso" ||
           // if lasso is turned on but from selection => reset to selection
           (activeTool.type === "lasso" && activeTool.fromSelection))

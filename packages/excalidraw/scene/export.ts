@@ -1,3 +1,4 @@
+import { getMeasurementBounds } from "@excalidraw/element";
 import rough from "roughjs/bin/rough";
 
 import {
@@ -1329,6 +1330,13 @@ const getCanvasSize = (
   let [minX, minY, maxX, maxY] = getCommonBounds(elements);
   // Soft paper shadows extend beyond the element's selection bounds.
   for (const element of elements) {
+    const measured = getMeasurementBounds(element);
+    if (measured) {
+      minX = Math.min(minX, measured[0]);
+      minY = Math.min(minY, measured[1]);
+      maxX = Math.max(maxX, measured[2]);
+      maxY = Math.max(maxY, measured[3]);
+    }
     if (isStickyNoteElement(element)) {
       const shadow = getStickyNoteShadow(element);
       if (shadow.opacity > 0 && shadow.blur > 0) {

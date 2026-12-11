@@ -1483,6 +1483,12 @@ export const restoreAppState = (
     currentItemStickynoteBackgroundColor: normalizeStickyNoteBackgroundColor(
       nextAppState.currentItemStickynoteBackgroundColor,
     ),
+    measurementScale:
+      typeof nextAppState.measurementScale === "number" &&
+      Number.isFinite(nextAppState.measurementScale) &&
+      nextAppState.measurementScale > 0
+        ? nextAppState.measurementScale
+        : 1,
     editingFrame: null,
   };
 };

@@ -28,6 +28,7 @@ import {
   MagicIcon,
   mermaidLogoIcon,
   DotsIcon,
+  measurementIcon,
 } from "./icons";
 import {
   TriangleToolButton,
@@ -71,6 +72,8 @@ const ExtraToolsDropdown = ({
   const isFullStylesPanel = useStylesPanelMode() === "full";
   const { TTDDialogTriggerTunnel } = useTunnels();
 
+  const measurementSelected =
+    activeTool.type === "custom" && activeTool.customType === "measurement";
   const imageToolSelected = activeTool.type === "image";
   const frameToolSelected = activeTool.type === "frame";
   const drawShapeToolSelected = activeTool.type === "autoshape";
@@ -87,6 +90,7 @@ const ExtraToolsDropdown = ({
       <DropdownMenu.Trigger
         className={clsx("App-toolbar__extra-tools-trigger", {
           "App-toolbar__extra-tools-trigger--selected":
+            measurementSelected ||
             imageToolSelected ||
             frameToolSelected ||
             embeddableToolSelected ||
@@ -104,7 +108,9 @@ const ExtraToolsDropdown = ({
         }}
         title={t("toolBar.extraTools")}
       >
-        {imageToolSelected
+        {measurementSelected
+          ? measurementIcon
+          : imageToolSelected
           ? ImageIcon
           : frameToolSelected
           ? frameToolIcon
@@ -125,6 +131,17 @@ const ExtraToolsDropdown = ({
         onSelect={() => setIsExtraToolsMenuOpen(false)}
         className="App-toolbar__extra-tools-dropdown"
       >
+        <DropdownMenu.Item
+          onSelect={() =>
+            app.setActiveTool({ type: "custom", customType: "measurement" })
+          }
+          icon={measurementIcon}
+          data-testid="toolbar-measurement"
+          selected={measurementSelected}
+          disabled={isToolButtonDisabled(app, "custom")}
+        >
+          {t("measurement.tool")}
+        </DropdownMenu.Item>
         {UIOptions.tools?.image !== false && (
           <DropdownMenu.Item
             onSelect={() => app.setActiveTool({ type: "image" })}

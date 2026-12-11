@@ -110,3 +110,4 @@ export * from "./arrowheads";
 export * from "./convertToShape";
 
 export { createStickyNoteShadow } from "./stickyNoteShadow";
+export * from "./measurements";

@@ -511,6 +511,11 @@ export interface AppState {
     | { name: "latex"; elementId?: string }
     | { name: "matrix" }
     | { name: "noteFooter"; elementId: string }
+    | {
+        name: "measurement";
+        elementId: string;
+        side: import("@excalidraw/element").MeasurementSide;
+      }
     | { name: "elementLinkSelector"; sourceElementId: ExcalidrawElement["id"] }
     | { name: "charts"; data: Spreadsheet; rawText: string };
   /**
@@ -544,6 +549,8 @@ export interface AppState {
   /** grid cell px size */
   gridSize: number;
   gridStep: number;
+  /** Millimetres represented by one scene coordinate unit. */
+  measurementScale: number;
   gridModeEnabled: boolean;
   viewModeEnabled: boolean;
 

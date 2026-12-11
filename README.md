@@ -32,6 +32,12 @@ Choose **Insert loop** in the toolbar or command palette, then use the **Loop** 
 
 Choose **Ungroup loop** in the Loop properties to release the diagram into ordinary shapes, labels, and arrows without automatic layout or count settings. Their appearance and text bindings stay intact. Undo restores the editable loop.
 
+## Measurements
+
+Choose **Measurement** (the ruler) from **More tools**, then click a shape's side to add a dimension. Click its value, enter a length in millimetres, and press Enter or leave the field to resize that axis. Escape cancels the edit; the × removes only that dimension. Select a measured shape with the normal selection tool to edit its dimensions again.
+
+The **Drawing scale** field sets how many millimetres one canvas unit represents. Changing scale updates the dimensions without resizing geometry. Measurements stay attached when you move, rotate, or resize a shape, are saved in `.excalidraw` files, and appear in PNG and SVG exports. Straight two-point lines and arrows support length measurements; freehand strokes, standalone text, frames, elbow arrows, and multi-point paths are not measured by this tool.
+
 ## Get started
 
 1. **Create:** choose a tool from the toolbar. Drag the note tool onto the canvas, or use the chart, table, formula, and mind-map tools to add richer content.

@@ -42,6 +42,7 @@ const sameDrawingContent = (left: string | undefined, right: string) => {
       ),
       background: data.appState?.viewBackgroundColor,
       gridSize: data.appState?.gridSize,
+      measurementScale: data.appState?.measurementScale ?? 1,
       files: Object.entries(data.files ?? {})
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([id, file]) => [id, (file as { dataURL: string }).dataURL]),
@@ -438,6 +439,7 @@ export const useDrawingWorkspace = () => {
           viewBackgroundColor: data.appState?.viewBackgroundColor,
           gridSize: data.appState?.gridSize,
           gridStep: data.appState?.gridStep,
+          measurementScale: data.appState?.measurementScale ?? 1,
           selectedElementIds: {},
           selectedGroupIds: {},
         },
@@ -528,6 +530,7 @@ export const useDrawingWorkspace = () => {
           viewBackgroundColor: data.appState?.viewBackgroundColor,
           gridSize: data.appState?.gridSize,
           gridStep: data.appState?.gridStep,
+          measurementScale: data.appState?.measurementScale ?? 1,
           selectedElementIds: {},
           selectedGroupIds: {},
         },

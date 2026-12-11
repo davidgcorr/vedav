@@ -1,4 +1,16 @@
 {
+  "measurement": {
+    "tool": "Measurement",
+    "help": "Measurement help",
+    "instructions": "Select this tool, then click the side of a shape or a straight line. Click a dimension to resize it. Enter or leaving the field saves; Escape cancels. Scale sets the millimetres represented by one canvas unit and updates all dimensions without resizing shapes.",
+    "scale": "Drawing scale",
+    "oneUnit": "1 canvas unit =",
+    "value": "Dimension in millimetres",
+    "edit": "Edit dimension: {{value}}",
+    "remove": "Remove dimension",
+    "invalid": "Enter a positive number.",
+    "unsupported": "Measure a shape, image, or straight two-point line or arrow. Unlock the element first."
+  },
   "cloud": {
     "privacyHelp": "About cloud sync privacy",
     "privacyExplanation": "Cloud sync is optional. Drawings and images travel directly between your browser and your Google Drive or Dropbox account, without passing through a VeDav server. Access tokens stay in browser memory. Google or Dropbox stores your synced files and processes connection data under its own privacy policy. You can disconnect at any time.",

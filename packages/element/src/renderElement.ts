@@ -45,6 +45,8 @@ import type {
   InteractiveCanvasRenderConfig,
 } from "@excalidraw/excalidraw/scene/types";
 
+import { drawMeasurements } from "./measurements";
+
 import { createStickyNoteShadow } from "./stickyNoteShadow";
 
 import { getCreatePath, getRenderEnvironment } from "./renderEnvironment";
@@ -1096,6 +1098,18 @@ export const renderElement = (
       renderState,
     );
   } finally {
+    context.restore();
+  }
+  if (element.customData?.vedavMeasurements) {
+    context.save();
+    context.globalAlpha = renderState.opacity;
+    drawMeasurements(
+      context,
+      element,
+      appState.scrollX + renderState.offset.x,
+      appState.scrollY + renderState.offset.y,
+      appState.theme === THEME.DARK,
+    );
     context.restore();
   }
 };

@@ -131,6 +131,7 @@ describe("Storage sidebar", () => {
       const item = workspace.items.find((item) => item.id === saved.id)!;
       const normalized = JSON.parse(item.scene!);
       normalized.appState.exportScale = 2;
+      delete normalized.appState.measurementScale;
       item.scene = JSON.stringify(normalized);
       item.revision++;
     });
@@ -169,6 +170,37 @@ describe("Storage sidebar", () => {
         (item) => item.kind === "drawing",
       ),
     ).toHaveLength(1);
+  });
+
+  it("autosaves the measurement scale and restores it when reopening a drawing", async () => {
+    await render(
+      <Excalidraw initialData={{ appState: { name: "Measured" } }}>
+        <AppSidebar />
+      </Excalidraw>,
+    );
+    await showStorage();
+    act(() => h.app.api.updateScene({ appState: { measurementScale: 2.5 } }));
+    await waitFor(async () =>
+      expect(
+        JSON.parse((await drawing("Measured")).scene!).appState
+          .measurementScale,
+      ).toBe(2.5),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "New drawing" }));
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Other" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Other.excalidraw" }),
+      ).toHaveAttribute("aria-current", "page"),
+    );
+    act(() => h.app.api.updateScene({ appState: { measurementScale: 7 } }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Measured.excalidraw" }),
+    );
+    await waitFor(() => expect(h.state.measurementScale).toBe(2.5));
   });
 
   it("creates a blank drawing while preserving the previous one and automatically stores unrelated disk loads", async () => {

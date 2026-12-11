@@ -37,6 +37,8 @@ import {
   type ColorDefaultKey,
 } from "../actions/colorTargets";
 
+import { MeasurementLayer } from "./Measurement/MeasurementLayer";
+
 import { NoteFooterEditor } from "./NoteFooterEditor";
 import { MatrixDialog } from "./Matrix/MatrixProperties";
 import { LatexDialog } from "./Latex/LatexDialog";
@@ -673,6 +675,7 @@ const LayerUI = ({
           elementId={appState.openDialog.elementId}
         />
       )}
+      <MeasurementLayer />
       <ActiveConfirmDialog />
       {defaultUIEnabled && appState.openDialog?.name === "elementLinkSelector" && (
         <ElementLinkDialog

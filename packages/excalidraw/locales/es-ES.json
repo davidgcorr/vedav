@@ -1,4 +1,16 @@
 {
+  "measurement": {
+    "tool": "Medición",
+    "help": "Ayuda de medición",
+    "instructions": "Selecciona esta herramienta y pulsa el lado de una figura o una línea recta. Pulsa una cota para cambiar el tamaño. Intro o salir del campo guarda; Escape cancela. La escala indica los milímetros de cada unidad del lienzo y actualiza todas las cotas sin cambiar las figuras.",
+    "scale": "Escala del dibujo",
+    "oneUnit": "1 unidad del lienzo =",
+    "value": "Cota en milímetros",
+    "edit": "Editar cota: {{value}}",
+    "remove": "Eliminar cota",
+    "invalid": "Introduce un número positivo.",
+    "unsupported": "Mide una figura, imagen, línea o flecha recta de dos puntos. Desbloquea primero el elemento."
+  },
   "cloud": {
     "privacyHelp": "Privacidad de la sincronización en la nube",
     "privacyExplanation": "La sincronización es opcional. Los dibujos e imágenes viajan directamente entre tu navegador y tu cuenta de Google Drive o Dropbox, sin pasar por un servidor de VeDav. Los tokens de acceso permanecen en la memoria del navegador. Google o Dropbox almacena los archivos sincronizados y procesa los datos de conexión según su propia política de privacidad. Puedes desconectarte en cualquier momento.",

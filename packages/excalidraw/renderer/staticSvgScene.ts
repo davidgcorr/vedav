@@ -1,3 +1,4 @@
+import { renderMeasurementsToSvg } from "@excalidraw/element";
 import {
   BOUND_TEXT_PADDING,
   FRAME_STYLE,
@@ -1032,4 +1033,25 @@ export const renderSceneToSvg = (
         }
       }
     });
+  for (const element of elements) {
+    const measurement = renderMeasurementsToSvg(
+      svgRoot,
+      element,
+      renderConfig.offsetX,
+      renderConfig.offsetY,
+      renderConfig.exportWithDarkMode,
+    );
+    if (measurement) {
+      const clipped = maybeWrapNodesInFrameClipPath(
+        element,
+        svgRoot,
+        [measurement],
+        renderConfig.frameRendering,
+        elementsMap,
+      );
+      if (clipped) {
+        svgRoot.appendChild(clipped);
+      }
+    }
+  }
 };
