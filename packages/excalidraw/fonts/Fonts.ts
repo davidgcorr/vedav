@@ -1,4 +1,9 @@
 import {
+  getMeasurements,
+  getMeasurementStyle,
+  getMeasurementLabel,
+} from "@excalidraw/element";
+import {
   FONT_FAMILY,
   DEFAULT_FONT_FAMILY,
   FONT_FAMILY_FALLBACKS,
@@ -142,6 +147,9 @@ export class Fonts {
     const elementsMap = this.scene.getNonDeletedElementsMap();
 
     for (const element of this.scene.getNonDeletedElements()) {
+      if (getMeasurements(element)?.sides.length) {
+        didUpdate = true;
+      }
       if (isTextElement(element)) {
         didUpdate = true;
         ShapeCache.delete(element);
@@ -478,6 +486,9 @@ export class Fonts {
         if (isTextElement(element)) {
           families.add(element.fontFamily);
         }
+        for (const side of getMeasurements(element)?.sides ?? []) {
+          families.add(getMeasurementStyle(element, side).fontFamily);
+        }
         return families;
       }, new Set<number>()),
     );
@@ -492,6 +503,13 @@ export class Fonts {
     const charsPerFamily: Record<number, Set<string>> = {};
 
     for (const element of elements) {
+      for (const side of getMeasurements(element)?.sides ?? []) {
+        const family = getMeasurementStyle(element, side).fontFamily;
+        charsPerFamily[family] ??= new Set();
+        for (const char of getMeasurementLabel(element, side)) {
+          charsPerFamily[family].add(char);
+        }
+      }
       if (!isTextElement(element)) {
         continue;
       }

@@ -1489,6 +1489,12 @@ export const restoreAppState = (
       nextAppState.measurementScale > 0
         ? nextAppState.measurementScale
         : 1,
+    measurementMode: ["radius", "angle", "cornerRadius"].includes(
+      nextAppState.measurementMode,
+    )
+      ? nextAppState.measurementMode
+      : "linear",
+    selectedMeasurement: null,
     editingFrame: null,
   };
 };

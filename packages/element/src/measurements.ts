@@ -1,16 +1,139 @@
+import {
+  FONT_FAMILY,
+  getFontFamilyString,
+  applyDarkModeFilter,
+} from "@excalidraw/common";
+
+import { getCornerRadius } from "./utils";
+
 import type { ExcalidrawElement } from "./types";
 
-export type MeasurementSide = "top" | "right" | "bottom" | "left" | "length";
-export type MeasurementData = { mmPerUnit: number; sides: MeasurementSide[] };
-type Point = readonly [number, number];
-const SIDES = ["top", "right", "bottom", "left", "length"] as const;
+export type MeasurementSide =
+  | "top"
+  | "right"
+  | "bottom"
+  | "left"
+  | "length"
+  | "radius"
+  | `angle-${0 | 1 | 2 | 3}`
+  | `corner-radius-${0 | 1 | 2 | 3}`;
+export type MeasurementMode = "linear" | "radius" | "angle" | "cornerRadius";
+export type MeasurementEnd = "none" | "tick" | "arrow" | "triangle" | "dot";
+export type MeasurementStyle = {
+  offsetX: number;
+  offsetY: number;
+  start: MeasurementEnd;
+  end: MeasurementEnd;
+  fontFamily: number;
+  fontSize: number;
+  orientation: "horizontal" | "aligned" | "vertical";
+  rotation: number;
+  color: string;
+  strokeWidth: number;
+  sketch: boolean;
+  sketchValue: string;
+  radiusAngle: number;
+};
+export type MeasurementData = {
+  mmPerUnit: number;
+  sides: MeasurementSide[];
+  styles?: Partial<Record<MeasurementSide, Partial<MeasurementStyle>>>;
+};
+export type MeasurementPoint = readonly [number, number];
+type Point = MeasurementPoint;
+type Segment = readonly [Point, Point];
+const SIDES: readonly MeasurementSide[] = [
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "length",
+  "radius",
+  "angle-0",
+  "angle-1",
+  "angle-2",
+  "angle-3",
+  "corner-radius-0",
+  "corner-radius-1",
+  "corner-radius-2",
+  "corner-radius-3",
+];
+const ENDS: readonly MeasurementEnd[] = [
+  "none",
+  "tick",
+  "arrow",
+  "triangle",
+  "dot",
+];
+const finite = (value: unknown, fallback: number, min: number, max: number) =>
+  typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
+export const isTriangleMeasurementElement = (element: ExcalidrawElement) =>
+  element.type === "line" &&
+  "polygon" in element &&
+  element.polygon === true &&
+  element.points.length === 4;
+const localCenter = (element: ExcalidrawElement): Point => {
+  if (isTriangleMeasurementElement(element) && element.type === "line") {
+    return [
+      (Math.min(...element.points.map((p) => p[0])) +
+        Math.max(...element.points.map((p) => p[0]))) /
+        2,
+      (Math.min(...element.points.map((p) => p[1])) +
+        Math.max(...element.points.map((p) => p[1]))) /
+        2,
+    ];
+  }
+  return [element.width / 2, element.height / 2];
+};
 export const isMeasurableElement = (element: ExcalidrawElement) =>
   !element.isDeleted &&
   !["text", "freedraw", "frame", "magicframe"].includes(element.type) &&
   (!(element.type === "line" || element.type === "arrow") ||
+    isTriangleMeasurementElement(element) ||
     (element.points.length === 2 &&
       (!("elbowed" in element) || !element.elbowed)));
-
+export const isAngleMeasurement = (side: MeasurementSide) =>
+  side.startsWith("angle-");
+export const getMeasurementMode = (side: MeasurementSide): MeasurementMode =>
+  isAngleMeasurement(side)
+    ? "angle"
+    : side === "radius"
+    ? "radius"
+    : side.startsWith("corner-radius-")
+    ? "cornerRadius"
+    : "linear";
+export const isRadiusMeasurement = (side: MeasurementSide) =>
+  side === "radius" || side.startsWith("corner-radius-");
+const linear = (element: ExcalidrawElement) =>
+  (element.type === "line" || element.type === "arrow") &&
+  !isTriangleMeasurementElement(element);
+export const supportsMeasurement = (
+  element: ExcalidrawElement,
+  side: MeasurementSide,
+) => {
+  if (!isMeasurableElement(element)) {
+    return false;
+  }
+  if (side === "radius") {
+    return element.type === "ellipse";
+  }
+  if (side.startsWith("corner-radius-")) {
+    return element.type === "rectangle";
+  }
+  if (isAngleMeasurement(side)) {
+    return (
+      !linear(element) &&
+      element.type !== "ellipse" &&
+      !(isTriangleMeasurementElement(element) && side === "angle-3")
+    );
+  }
+  if (isTriangleMeasurementElement(element)) {
+    return false;
+  }
+  return linear(element) ? side === "length" : side !== "length";
+};
 export const getMeasurements = (
   element: ExcalidrawElement,
 ): MeasurementData | null => {
@@ -25,52 +148,339 @@ export const getMeasurements = (
   ) {
     return null;
   }
-  const linear = element.type === "line" || element.type === "arrow";
   const sides = SIDES.filter(
-    (side) =>
-      data.sides.includes(side) &&
-      (linear ? side === "length" : side !== "length"),
+    (side) => data.sides.includes(side) && supportsMeasurement(element, side),
   );
-  return { mmPerUnit: data.mmPerUnit, sides };
+  return {
+    mmPerUnit: data.mmPerUnit,
+    sides,
+    styles:
+      data.styles &&
+      typeof data.styles === "object" &&
+      !Array.isArray(data.styles)
+        ? data.styles
+        : undefined,
+  };
 };
+export const getMeasurementStyle = (
+  element: ExcalidrawElement,
+  side: MeasurementSide,
+): MeasurementStyle => {
+  const raw = getMeasurements(element)?.styles?.[side];
+  const value = raw && typeof raw === "object" ? raw : {};
+  return {
+    offsetX: finite(value.offsetX, 0, -1e6, 1e6),
+    offsetY: finite(value.offsetY, 0, -1e6, 1e6),
+    start: ENDS.includes(value.start as MeasurementEnd)
+      ? value.start!
+      : isAngleMeasurement(side) || isRadiusMeasurement(side)
+      ? "arrow"
+      : "tick",
+    end: ENDS.includes(value.end as MeasurementEnd)
+      ? value.end!
+      : isAngleMeasurement(side) || isRadiusMeasurement(side)
+      ? "arrow"
+      : "tick",
+    fontFamily: [
+      FONT_FAMILY.Helvetica,
+      FONT_FAMILY.Excalifont,
+      FONT_FAMILY.Cascadia,
+    ].includes(value.fontFamily!)
+      ? value.fontFamily!
+      : FONT_FAMILY.Helvetica,
+    fontSize: finite(value.fontSize, 12, 8, 96),
+    orientation:
+      value.orientation === "aligned" || value.orientation === "vertical"
+        ? value.orientation
+        : "horizontal",
+    rotation: finite(value.rotation, 0, -360, 360),
+    color:
+      typeof value.color === "string" &&
+      value.color.length <= 64 &&
+      /^(?:#[\da-f]{3,8}|[a-z]{1,24}|(?:rgba?|hsla?)\([\d.,%+\s-]+\))$/i.test(
+        value.color,
+      )
+        ? value.color
+        : "#6965db",
+    strokeWidth: finite(value.strokeWidth, 1, 0.5, 8),
+    sketch: value.sketch === true,
+    sketchValue:
+      typeof value.sketchValue === "string"
+        ? value.sketchValue.replace(/[\r\n]/g, " ").slice(0, 120)
+        : "",
+    radiusAngle: finite(value.radiusAngle, -Math.PI / 4, -Math.PI, Math.PI),
+  };
+};
+export const getMeasurementVertices = (element: ExcalidrawElement): Point[] => {
+  const w = element.width;
+  const h = element.height;
+  if (isTriangleMeasurementElement(element) && element.type === "line") {
+    return element.points.slice(0, 3);
+  }
+  return element.type === "diamond"
+    ? [
+        [w / 2, 0],
+        [w, h / 2],
+        [w / 2, h],
+        [0, h / 2],
+      ]
+    : [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ];
+};
+export const measurementLocalPoint = (
+  element: ExcalidrawElement,
+  x: number,
+  y: number,
+): Point => {
+  const local = localCenter(element);
+  const cx = element.x + local[0];
+  const cy = element.y + local[1];
+  return [
+    (x - cx) * Math.cos(element.angle) +
+      (y - cy) * Math.sin(element.angle) +
+      local[0],
+    -(x - cx) * Math.sin(element.angle) +
+      (y - cy) * Math.cos(element.angle) +
+      local[1],
+  ];
+};
+export const getNearestMeasurementSide = (
+  element: ExcalidrawElement,
+  x: number,
+  y: number,
+  mode: MeasurementMode = "linear",
+): MeasurementSide => {
+  const [lx, ly] = measurementLocalPoint(element, x, y);
+  if (mode === "radius") {
+    return "radius";
+  }
+  if (mode === "angle" || mode === "cornerRadius") {
+    const vertices =
+      mode === "cornerRadius"
+        ? [
+            [0, 0],
+            [element.width, 0],
+            [element.width, element.height],
+            [0, element.height],
+          ]
+        : getMeasurementVertices(element);
+    let index = 0;
+    vertices.forEach((v, i) => {
+      if (
+        Math.hypot(lx - v[0], ly - v[1]) <
+        Math.hypot(lx - vertices[index][0], ly - vertices[index][1])
+      ) {
+        index = i;
+      }
+    });
+    return `${
+      mode === "angle" ? "angle" : "corner-radius"
+    }-${index}` as MeasurementSide;
+  }
+  if (linear(element)) {
+    return "length";
+  }
+  return (
+    [
+      ["top", Math.abs(ly)],
+      ["right", Math.abs(lx - element.width)],
+      ["bottom", Math.abs(ly - element.height)],
+      ["left", Math.abs(lx)],
+    ] as [MeasurementSide, number][]
+  ).sort((a, b) => a[1] - b[1])[0][0];
+};
+const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1]];
+const mul = (a: Point, n: number): Point => [a[0] * n, a[1] * n];
+const unit = (a: Point): Point => mul(a, 1 / (Math.hypot(...a) || 1));
+const direction = (a: Point, b: Point): Point =>
+  unit([b[0] - a[0], b[1] - a[1]]);
 
 export const getMeasurementGeometry = (
   element: ExcalidrawElement,
   side: MeasurementSide,
 ) => {
+  const style = getMeasurementStyle(element, side);
   const w = element.width;
   const h = element.height;
-  let start: Point;
-  let end: Point;
-  let normal: Point;
-  let center: Point = [element.x + w / 2, element.y + h / 2];
-  if (
-    side === "length" &&
-    (element.type === "line" || element.type === "arrow")
-  ) {
-    start = element.points[0];
-    end = element.points[1];
-    center = [
-      element.x + (start[0] + end[0]) / 2,
-      element.y + (start[1] + end[1]) / 2,
-    ];
-    const length = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
-    normal = [(end[1] - start[1]) / length, -(end[0] - start[0]) / length];
+  const lc = localCenter(element);
+  let center: Point = [element.x + lc[0], element.y + lc[1]];
+  let length = 0;
+  let a: Point = [0, 0];
+  let b: Point = [w, 0];
+  let label: Point = [w / 2, -28];
+  const lines: Segment[] = [];
+  const fills: Point[][] = [];
+  const shift: Point = [style.offsetX, style.offsetY];
+  let startDirection: Point = [1, 0];
+  let endDirection: Point = [-1, 0];
+  if (isAngleMeasurement(side)) {
+    const vertices = getMeasurementVertices(element);
+    const index = Number(side.slice(-1));
+    const v = vertices[index % vertices.length];
+    const prev = vertices[(index + vertices.length - 1) % vertices.length];
+    const next = vertices[(index + 1) % vertices.length];
+    const u = direction(v, prev);
+    const z = direction(v, next);
+    length =
+      (Math.acos(Math.max(-1, Math.min(1, u[0] * z[0] + u[1] * z[1]))) * 180) /
+      Math.PI;
+    const radius = Math.max(16, Math.min(42, w / 3, h / 3));
+    const from = Math.atan2(u[1], u[0]);
+    let sweep = Math.atan2(z[1], z[0]) - from;
+    if (sweep > Math.PI) {
+      sweep -= 2 * Math.PI;
+    }
+    if (sweep < -Math.PI) {
+      sweep += 2 * Math.PI;
+    }
+    const points = Array.from(
+      { length: 25 },
+      (_, i): Point =>
+        add(v, [
+          Math.cos(from + (sweep * i) / 24) * radius,
+          Math.sin(from + (sweep * i) / 24) * radius,
+        ]),
+    );
+    a = points[0];
+    b = points[24];
+    for (let i = 1; i < points.length; i++) {
+      lines.push([points[i - 1], points[i]]);
+    }
+    lines.push(
+      [v, add(v, mul(u, radius + 8))],
+      [v, add(v, mul(z, radius + 8))],
+    );
+    startDirection = direction(a, points[1]);
+    endDirection = direction(b, points[23]);
+    const midpoint = add(v, [
+      Math.cos(from + sweep / 2) * (radius + 16),
+      Math.sin(from + sweep / 2) * (radius + 16),
+    ]);
+    label = add(midpoint, shift);
+    if (Math.hypot(...shift) > 1) {
+      lines.push([points[12], label]);
+    }
+  } else if (side === "radius" || side.startsWith("corner-radius-")) {
+    let c: Point;
+    let edge: Point;
+    if (side === "radius") {
+      c = [w / 2, h / 2];
+      edge = add(c, [
+        (Math.cos(style.radiusAngle) * w) / 2,
+        (Math.sin(style.radiusAngle) * h) / 2,
+      ]);
+      length = Math.hypot(edge[0] - c[0], edge[1] - c[1]);
+    } else {
+      const index = Number(side.slice(-1));
+      const r = getCornerRadius(Math.min(w, h), element);
+      length = r;
+      c =
+        index === 0
+          ? [r, r]
+          : index === 1
+          ? [w - r, r]
+          : index === 2
+          ? [w - r, h - r]
+          : [r, h - r];
+      const theta = [
+        (-3 * Math.PI) / 4,
+        -Math.PI / 4,
+        Math.PI / 4,
+        (3 * Math.PI) / 4,
+      ][index];
+      edge = add(c, [Math.cos(theta) * r, Math.sin(theta) * r]);
+    }
+    a = add(c, shift);
+    b = add(edge, shift);
+    const theta =
+      side === "radius"
+        ? style.radiusAngle
+        : [(-3 * Math.PI) / 4, -Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4][
+            Number(side.slice(-1))
+          ];
+    const u = length
+      ? direction(c, edge)
+      : ([Math.cos(theta), Math.sin(theta)] as Point);
+    label = add(b, mul(u, 24));
+    lines.push([c, a], [edge, b], [a, b], [b, label]);
+    startDirection = direction(a, b);
+    endDirection = mul(startDirection, -1);
   } else {
-    const horizontal = side === "top" || side === "bottom";
-    start = horizontal
-      ? [0, side === "top" ? 0 : h]
-      : [side === "left" ? 0 : w, 0];
-    end = horizontal ? [w, start[1]] : [start[0], h];
-    normal =
-      side === "top"
-        ? [0, -1]
-        : side === "bottom"
-        ? [0, 1]
-        : side === "left"
-        ? [-1, 0]
-        : [1, 0];
+    let start: Point;
+    let end: Point;
+    let normal: Point;
+    if (
+      side === "length" &&
+      (element.type === "line" || element.type === "arrow")
+    ) {
+      start = element.points[0];
+      end = element.points[1];
+      center = [
+        element.x + (start[0] + end[0]) / 2,
+        element.y + (start[1] + end[1]) / 2,
+      ];
+      const u = direction(start, end);
+      normal = [u[1], -u[0]];
+    } else {
+      const horizontal = side === "top" || side === "bottom";
+      start = horizontal
+        ? [0, side === "top" ? 0 : h]
+        : [side === "left" ? 0 : w, 0];
+      end = horizontal ? [w, start[1]] : [start[0], h];
+      normal =
+        side === "top"
+          ? [0, -1]
+          : side === "bottom"
+          ? [0, 1]
+          : side === "left"
+          ? [-1, 0]
+          : [1, 0];
+    }
+    length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    a = add(add(start, mul(normal, 28)), shift);
+    b = add(add(end, mul(normal, 28)), shift);
+    lines.push(
+      [add(start, mul(normal, 5)), add(a, mul(normal, 6))],
+      [add(end, mul(normal, 5)), add(b, mul(normal, 6))],
+      [a, b],
+    );
+    label = mul(add(a, b), 0.5);
+    startDirection = direction(a, b);
+    endDirection = mul(startDirection, -1);
   }
+  const endpoint = (p: Point, u: Point, type: MeasurementEnd) => {
+    const n: Point = [-u[1], u[0]];
+    const base = add(p, mul(u, 7));
+    if (type === "tick") {
+      lines.push([add(p, mul(add(u, n), -3.5)), add(p, mul(add(u, n), 3.5))]);
+    }
+    if (type === "arrow" || type === "triangle") {
+      const points: Point[] = [add(base, mul(n, 3)), p, add(base, mul(n, -3))];
+      if (type === "triangle") {
+        fills.push(points);
+      } else {
+        lines.push([points[0], points[1]], [points[1], points[2]]);
+      }
+    }
+    if (type === "dot") {
+      fills.push(
+        Array.from(
+          { length: 16 },
+          (_, i): Point =>
+            add(p, [
+              Math.cos((i * Math.PI) / 8) * 2.8,
+              Math.sin((i * Math.PI) / 8) * 2.8,
+            ]),
+        ),
+      );
+    }
+  };
+  endpoint(a, startDirection, style.start);
+  endpoint(b, endDirection, style.end);
   const rotate = (p: Point): Point => {
     const x = element.x + p[0] - center[0];
     const y = element.y + p[1] - center[1];
@@ -79,92 +489,96 @@ export const getMeasurementGeometry = (
       center[1] + x * Math.sin(element.angle) + y * Math.cos(element.angle),
     ];
   };
-  const offset = (p: Point, amount: number): Point => [
-    p[0] + normal[0] * amount,
-    p[1] + normal[1] * amount,
-  ];
-  const a = rotate(offset(start, 28));
-  const b = rotate(offset(end, 28));
-  const label: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const lines: readonly (readonly [Point, Point])[] = [
-    [rotate(offset(start, 5)), rotate(offset(start, 34))],
-    [rotate(offset(end, 5)), rotate(offset(end, 34))],
-    [a, b],
-    [
-      [a[0] - 4, a[1] + 4],
-      [a[0] + 4, a[1] - 4],
-    ],
-    [
-      [b[0] - 4, b[1] + 4],
-      [b[0] + 4, b[1] - 4],
-    ],
-  ];
+  const worldA = rotate(a);
+  const worldB = rotate(b);
+  let textAngle =
+    style.orientation === "vertical"
+      ? Math.PI / 2
+      : style.orientation === "aligned"
+      ? Math.atan2(worldB[1] - worldA[1], worldB[0] - worldA[0])
+      : 0;
+  if (
+    style.orientation === "aligned" &&
+    (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2)
+  ) {
+    textAngle += Math.PI;
+  }
+  textAngle += (style.rotation * Math.PI) / 180;
   return {
-    lines,
-    label,
-    length: Math.hypot(end[0] - start[0], end[1] - start[1]),
+    lines: lines.map(([p, q]): Segment => [rotate(p), rotate(q)]),
+    fills: fills.map((points) => points.map(rotate)),
+    label: rotate(label),
+    length,
+    textAngle,
   };
 };
+export const getMeasurementValue = (
+  element: ExcalidrawElement,
+  side: MeasurementSide,
+) =>
+  getMeasurementGeometry(element, side).length *
+  (isAngleMeasurement(side) ? 1 : getMeasurements(element)?.mmPerUnit ?? 1);
 export const formatMeasurement = (value: number) =>
   `${Number(value.toFixed(2))} mm`;
 export const getMeasurementLabel = (
   element: ExcalidrawElement,
   side: MeasurementSide,
-) =>
-  formatMeasurement(
-    getMeasurementGeometry(element, side).length *
-      (getMeasurements(element)?.mmPerUnit ?? 1),
-  );
-export const getMeasurementBounds = (element: ExcalidrawElement) => {
-  const data = getMeasurements(element);
-  if (!data?.sides.length) {
-    return null;
+) => {
+  const style = getMeasurementStyle(element, side);
+  if (style.sketch && style.sketchValue) {
+    return style.sketchValue;
   }
-  const points = data.sides.flatMap((side) => {
-    const geometry = getMeasurementGeometry(element, side);
-    // Reserve room for horizontal labels, including long numeric values.
-    const halfWidth = getMeasurementLabel(element, side).length * 4 + 8;
-    return [
-      ...geometry.lines.flatMap((line) => [...line]),
-      [geometry.label[0] - halfWidth, geometry.label[1] - 12] as Point,
-      [geometry.label[0] + halfWidth, geometry.label[1] + 12] as Point,
-    ];
-  });
+  return `${isRadiusMeasurement(side) ? "R " : ""}${Number(
+    getMeasurementValue(element, side).toFixed(2),
+  )}${isAngleMeasurement(side) ? "°" : " mm"}`;
+};
+export const getMeasurementItemBounds = (
+  element: ExcalidrawElement,
+  side: MeasurementSide,
+) => {
+  const geometry = getMeasurementGeometry(element, side);
+  const style = getMeasurementStyle(element, side);
+  const halfWidth =
+    (getMeasurementLabel(element, side).length * style.fontSize) / 2 + 8;
+  const halfHeight = style.fontSize / 2 + 5;
+  const labelPoints = ([-1, 1] as const).flatMap((x) =>
+    ([-1, 1] as const).map(
+      (y) =>
+        [
+          geometry.label[0] +
+            x * halfWidth * Math.cos(geometry.textAngle) -
+            y * halfHeight * Math.sin(geometry.textAngle),
+          geometry.label[1] +
+            x * halfWidth * Math.sin(geometry.textAngle) +
+            y * halfHeight * Math.cos(geometry.textAngle),
+        ] as Point,
+    ),
+  );
+  const points = [
+    ...geometry.lines.flatMap((line) => [...line]),
+    ...geometry.fills.flat(),
+    ...labelPoints,
+  ];
   return [
-    Math.min(...points.map((p) => p[0])),
-    Math.min(...points.map((p) => p[1])),
-    Math.max(...points.map((p) => p[0])),
-    Math.max(...points.map((p) => p[1])),
+    Math.min(...points.map((p) => p[0])) - style.strokeWidth,
+    Math.min(...points.map((p) => p[1])) - style.strokeWidth,
+    Math.max(...points.map((p) => p[0])) + style.strokeWidth,
+    Math.max(...points.map((p) => p[1])) + style.strokeWidth,
   ] as const;
 };
-export const getNearestMeasurementSide = (
-  element: ExcalidrawElement,
-  x: number,
-  y: number,
-): MeasurementSide => {
-  if (element.type === "line" || element.type === "arrow") {
-    return "length";
-  }
-  const cx = element.x + element.width / 2;
-  const cy = element.y + element.height / 2;
-  const localX =
-    (x - cx) * Math.cos(element.angle) +
-    (y - cy) * Math.sin(element.angle) +
-    element.width / 2;
-  const localY =
-    -(x - cx) * Math.sin(element.angle) +
-    (y - cy) * Math.cos(element.angle) +
-    element.height / 2;
-  return (
-    [
-      ["top", Math.abs(localY)],
-      ["right", Math.abs(localX - element.width)],
-      ["bottom", Math.abs(localY - element.height)],
-      ["left", Math.abs(localX)],
-    ] as [MeasurementSide, number][]
-  ).sort((a, b) => a[1] - b[1])[0][0];
+export const getMeasurementBounds = (element: ExcalidrawElement) => {
+  const bounds = getMeasurements(element)?.sides.map((side) =>
+    getMeasurementItemBounds(element, side),
+  );
+  return bounds?.length
+    ? ([
+        Math.min(...bounds.map((b) => b[0])),
+        Math.min(...bounds.map((b) => b[1])),
+        Math.max(...bounds.map((b) => b[2])),
+        Math.max(...bounds.map((b) => b[3])),
+      ] as const)
+    : null;
 };
-
 export const drawMeasurements = (
   context: CanvasRenderingContext2D,
   element: ExcalidrawElement,
@@ -178,30 +592,51 @@ export const drawMeasurements = (
   }
   context.save();
   context.translate(scrollX, scrollY);
-  context.strokeStyle = dark ? "#a8a5ff" : "#6965db";
-  context.lineWidth = 1;
   context.setLineDash([]);
-  context.font = "12px sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
   for (const side of data.sides) {
-    const { lines, label } = getMeasurementGeometry(element, side);
+    const style = getMeasurementStyle(element, side);
+    const geometry = getMeasurementGeometry(element, side);
+    const color = applyDarkModeFilter(style.color, dark);
+    context.strokeStyle = color;
+    context.fillStyle = color;
+    context.lineWidth = style.strokeWidth;
     context.beginPath();
-    for (const [a, b] of lines) {
+    for (const [a, b] of geometry.lines) {
       context.moveTo(...a);
       context.lineTo(...b);
     }
     context.stroke();
+    for (const points of geometry.fills) {
+      context.beginPath();
+      points.forEach((p, i) =>
+        i ? context.lineTo(...p) : context.moveTo(...p),
+      );
+      context.closePath();
+      context.fill();
+    }
+    context.save();
+    context.translate(...geometry.label);
+    context.rotate(geometry.textAngle);
+    context.font = `${style.fontSize}px ${getFontFamilyString({
+      fontFamily: style.fontFamily,
+    })}`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
     const text = getMeasurementLabel(element, side);
     const width = context.measureText(text).width + 10;
     context.fillStyle = dark ? "#121212" : "#fff";
-    context.fillRect(label[0] - width / 2, label[1] - 9, width, 18);
-    context.fillStyle = dark ? "#a8a5ff" : "#6965db";
-    context.fillText(text, ...label);
+    context.fillRect(
+      -width / 2,
+      -style.fontSize / 2 - 3,
+      width,
+      style.fontSize + 6,
+    );
+    context.fillStyle = color;
+    context.fillText(text, 0, 0);
+    context.restore();
   }
   context.restore();
 };
-
 export const renderMeasurementsToSvg = (
   root: SVGElement,
   element: ExcalidrawElement,
@@ -220,25 +655,44 @@ export const renderMeasurementsToSvg = (
   group.setAttribute("opacity", String(element.opacity / 100));
   group.setAttribute("data-measurement-for", element.id);
   for (const side of data.sides) {
-    const { lines, label } = getMeasurementGeometry(element, side);
+    const style = getMeasurementStyle(element, side);
+    const geometry = getMeasurementGeometry(element, side);
+    const color = applyDarkModeFilter(style.color, dark);
     const path = doc.createElementNS(ns, "path");
-    const color = dark ? "#a8a5ff" : "#6965db";
     path.setAttribute(
       "d",
-      lines.map(([a, b]) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`).join(" "),
+      geometry.lines
+        .map(([a, b]) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`)
+        .join(" "),
     );
     path.setAttribute("stroke", color);
-    path.setAttribute("stroke-width", "1");
+    path.setAttribute("stroke-width", String(style.strokeWidth));
     path.setAttribute("fill", "none");
     group.appendChild(path);
+    for (const points of geometry.fills) {
+      const filled = doc.createElementNS(ns, "path");
+      filled.setAttribute(
+        "d",
+        `${points.map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join(" ")}Z`,
+      );
+      filled.setAttribute("fill", color);
+      group.appendChild(filled);
+    }
     const text = doc.createElementNS(ns, "text");
     text.textContent = getMeasurementLabel(element, side);
-    text.setAttribute("x", String(label[0]));
-    text.setAttribute("y", String(label[1]));
+    text.setAttribute(
+      "transform",
+      `translate(${geometry.label[0]} ${geometry.label[1]}) rotate(${
+        (geometry.textAngle * 180) / Math.PI
+      })`,
+    );
     text.setAttribute("text-anchor", "middle");
     text.setAttribute("dominant-baseline", "central");
-    text.setAttribute("font-family", "sans-serif");
-    text.setAttribute("font-size", "12");
+    text.setAttribute(
+      "font-family",
+      getFontFamilyString({ fontFamily: style.fontFamily }),
+    );
+    text.setAttribute("font-size", String(style.fontSize));
     text.setAttribute("fill", color);
     text.setAttribute("stroke", dark ? "#121212" : "#fff");
     text.setAttribute("stroke-width", "5");

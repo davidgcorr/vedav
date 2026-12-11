@@ -269,6 +269,7 @@ const isColorPickerPopup = (
   popup === "shapeAnimationColor" ||
   popup === "latexColor" ||
   popup === "mindMapColor" ||
+  popup === "measurementColor" ||
   popup === "matrixColor" ||
   popup === "matrixBackground" ||
   popup === "arrayColor" ||

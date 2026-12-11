@@ -85,7 +85,7 @@ export const Picker = React.forwardRef(
         ? t("labels.mindMapBranchColor")
         : type === "animationColor" || type === "shapeAnimationColor"
         ? t("labels.animationColor")
-        : type === "elementStroke"
+        : type === "elementStroke" || type === "measurementColor"
         ? t("labels.stroke")
         : type === "elementBackground"
         ? t("labels.background")

@@ -389,7 +389,10 @@ import {
   resolveColorTarget,
 } from "../actions/colorTargets";
 
-import { addMeasurement } from "./Measurement/actions";
+import {
+  addMeasurement,
+  handleMeasurementKeyDown,
+} from "./Measurement/actions";
 
 import { getLatexData } from "./Latex/data";
 import { getArrayGroup } from "./Array/data";
@@ -5367,6 +5370,9 @@ class App extends React.Component<AppProps, AppState> {
         }
       }
 
+      if (handleMeasurementKeyDown(this, event)) {
+        return;
+      }
       if (this.actionManager.handleKeyDown(event)) {
         return;
       }
@@ -5890,6 +5896,7 @@ class App extends React.Component<AppProps, AppState> {
 
     this.setState((prevState) => {
       const commonResets = {
+        selectedMeasurement: null,
         snapLines: prevState.snapLines.length ? [] : prevState.snapLines,
         originSnapOffset: null,
         activeEmbeddable: null,
@@ -7849,6 +7856,9 @@ class App extends React.Component<AppProps, AppState> {
     }
 
     this.lastPointerDownEvent = event;
+    if (this.state.selectedMeasurement) {
+      this.setState({ selectedMeasurement: null, openPopup: null });
+    }
 
     // we must exit before we set `cursorButton` state and `savePointer`
     // else it will send pointer state & laser pointer events in collab when

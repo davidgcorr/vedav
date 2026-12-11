@@ -108,3 +108,117 @@
     }
   }
 }
+.excalidraw {
+  .measurement-paths {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .measurement-line-hit {
+    fill: none;
+    stroke: transparent;
+    pointer-events: stroke;
+    cursor: move;
+    touch-action: none;
+  }
+  .measurement-selection {
+    fill: none;
+    stroke: var(--color-primary);
+    pointer-events: none;
+  }
+  .measurement-hit {
+    cursor: move;
+    touch-action: none;
+    &.is-selected {
+      border-color: var(--color-primary);
+    }
+  }
+  .measurement-settings {
+    box-sizing: border-box;
+    width: 15rem;
+    max-height: calc(100% - 7rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    > .diagram-options {
+      margin: 0.6rem 0;
+    }
+  }
+  .measurement-properties {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    > div:first-child {
+      margin: 0;
+    }
+    > .diagram-options {
+      margin: 0;
+    }
+  }
+  .measurement-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .measurement-number {
+    display: flex !important;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    margin: 0 !important;
+    font-size: 0.75rem;
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--default-border-color);
+      border-radius: var(--border-radius-md);
+      padding: 0.35rem 0.45rem;
+      background: var(--color-gray-10);
+      color: var(--text-primary-color);
+      font: inherit;
+    }
+    input[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
+    input:disabled {
+      opacity: 0.6;
+    }
+  }
+  .measurement-error {
+    color: var(--color-danger);
+    font-size: 0.7rem;
+  }
+  .measurement-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  .measurement-remove {
+    border: 1px solid var(--default-border-color);
+    border-radius: var(--border-radius-md);
+    padding: 0.4rem;
+    color: var(--text-primary-color);
+    background: var(--button-bg, var(--color-surface-mid));
+    cursor: pointer;
+  }
+}
+
+.excalidraw .measurement-settings {
+  z-index: 2;
+}
+.excalidraw .measurement-hit {
+  z-index: 1;
+}

@@ -491,6 +491,7 @@ export interface AppState {
     | "latexColor"
     | "latexFont"
     | "mindMapColor"
+    | "measurementColor"
     | "matrixColor"
     | "matrixBackground"
     | "arrayColor"
@@ -551,6 +552,11 @@ export interface AppState {
   gridStep: number;
   /** Millimetres represented by one scene coordinate unit. */
   measurementScale: number;
+  measurementMode: import("@excalidraw/element").MeasurementMode;
+  selectedMeasurement: {
+    elementId: string;
+    side: import("@excalidraw/element").MeasurementSide;
+  } | null;
   gridModeEnabled: boolean;
   viewModeEnabled: boolean;
 

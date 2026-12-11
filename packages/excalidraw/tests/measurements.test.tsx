@@ -6,6 +6,9 @@ import {
   getNonDeletedElements,
   newElementWith,
   getNearestMeasurementSide,
+  getMeasurementStyle,
+  getMeasurementValue,
+  getCornerRadius,
 } from "@excalidraw/element";
 import { pointFrom } from "@excalidraw/math";
 
@@ -17,11 +20,12 @@ import { restoreElements } from "../data/restore";
 import {
   addMeasurement,
   resizeFromMeasurement,
+  updateMeasurementStyle,
 } from "../components/Measurement/actions";
 
 import { API } from "./helpers/api";
 import { Pointer, Keyboard } from "./helpers/ui";
-import { act, fireEvent, render, screen } from "./test-utils";
+import { act, fireEvent, render, screen, within } from "./test-utils";
 
 const { h } = window;
 const mouse = new Pointer("mouse");
@@ -240,5 +244,276 @@ describe("side measurements", () => {
     expect(svg.textContent).toContain("400 mm");
     expect(Number(svg.getAttribute("width"))).toBeGreaterThan(240);
     expect(Number(svg.getAttribute("height"))).toBeGreaterThan(130);
+  });
+  it("selects and nudges a dimension independently, with undo and deletion", () => {
+    const rect = rectangle();
+    API.setElements([rect]);
+    act(() => {
+      addMeasurement(h.app, rect, 180, 100);
+      h.app.setActiveTool({ type: "selection" });
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit dimension: 200 mm" }),
+    );
+    expect(h.state.selectedElementIds).toEqual({});
+    expect(h.state.selectedMeasurement?.side).toBe("top");
+    Keyboard.keyPress("ArrowRight");
+    expect(getMeasurementStyle(h.elements[0], "top").offsetX).toBe(1);
+    Keyboard.withModifierKeys({ shift: true }, () =>
+      Keyboard.keyPress("ArrowDown"),
+    );
+    expect(getMeasurementStyle(h.elements[0], "top").offsetY).toBe(10);
+    expect(h.elements[0].x).toBe(100);
+    expect(h.elements[0].width).toBe(200);
+    Keyboard.undo();
+    expect(getMeasurementStyle(h.elements[0], "top").offsetY).toBe(0);
+    Keyboard.keyPress("Delete");
+    expect(getMeasurements(h.elements[0])?.sides).toEqual([]);
+    expect(h.elements[0].isDeleted).toBe(false);
+  });
+
+  it("drags a dimension without moving its parent and restores a cancelled drag", () => {
+    const rect = rectangle();
+    API.setElements([rect]);
+    act(() => addMeasurement(h.app, rect, 180, 100));
+    const hit = screen.getByRole("button", { name: "Edit dimension: 200 mm" });
+    fireEvent.pointerDown(hit, {
+      pointerId: 5,
+      isPrimary: true,
+      button: 0,
+      clientX: 200,
+      clientY: 72,
+    });
+    fireEvent.pointerMove(window, {
+      pointerId: 5,
+      isPrimary: true,
+      clientX: 270,
+      clientY: 37,
+    });
+    fireEvent.pointerUp(window, {
+      pointerId: 5,
+      isPrimary: true,
+      clientX: 270,
+      clientY: 37,
+    });
+    expect(getMeasurementStyle(h.elements[0], "top")).toMatchObject({
+      offsetX: 70,
+      offsetY: -35,
+    });
+    expect(h.elements[0].x).toBe(100);
+    expect(h.elements[0].y).toBe(100);
+    fireEvent.pointerDown(hit, {
+      pointerId: 6,
+      isPrimary: true,
+      button: 0,
+      clientX: 270,
+      clientY: 37,
+    });
+    fireEvent.pointerMove(window, {
+      pointerId: 6,
+      isPrimary: true,
+      clientX: 300,
+      clientY: 20,
+    });
+    fireEvent.pointerCancel(window, { pointerId: 6 });
+    expect(getMeasurementStyle(h.elements[0], "top")).toMatchObject({
+      offsetX: 70,
+      offsetY: -35,
+    });
+    Keyboard.undo();
+    expect(getMeasurementStyle(h.elements[0], "top")).toMatchObject({
+      offsetX: 0,
+      offsetY: 0,
+    });
+  });
+
+  it("customizes ends and text, and fake sketch labels leave geometry unchanged", async () => {
+    const rect = rectangle();
+    API.setElements([rect]);
+    act(() => addMeasurement(h.app, rect, 180, 100));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit dimension: 200 mm" }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Start end" })).getByRole(
+        "radio",
+        { name: "Filled arrow" },
+      ),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Vertical text" }));
+    const size = screen.getByRole("textbox", { name: "Font size" });
+    fireEvent.change(size, { target: { value: "24" } });
+    fireEvent.blur(size);
+    expect(getMeasurementStyle(h.elements[0], "top")).toMatchObject({
+      start: "triangle",
+      orientation: "vertical",
+      fontSize: 24,
+    });
+    expect(getMeasurementGeometry(h.elements[0], "top").textAngle).toBeCloseTo(
+      Math.PI / 2,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Sketch dimension" }));
+    const value = screen.getByRole("textbox", { name: "Sketch value" });
+    fireEvent.change(value, { target: { value: "≈ 900 mm" } });
+    fireEvent.keyDown(value, { key: "Enter" });
+    expect(getMeasurementLabel(h.elements[0], "top")).toBe("≈ 900 mm");
+    expect(h.elements[0].width).toBe(200);
+    const svg = await exportScene({
+      type: "svg",
+      data: {
+        elements: h.app.scene.getNonDeletedElements(),
+        appState: h.state,
+        files: {},
+      },
+    });
+    const text = svg.querySelector("[data-measurement-for] text")!;
+    expect(text.textContent).toBe("≈ 900 mm");
+    expect(text.getAttribute("font-size")).toBe("24");
+    expect(text.getAttribute("transform")).toContain("rotate(90)");
+    fireEvent.click(screen.getByRole("radio", { name: "Linked dimension" }));
+    expect(getMeasurementLabel(h.elements[0], "top")).toBe("200 mm");
+  });
+
+  it("measures ellipse radii and edits them by resizing the ellipse proportionally", () => {
+    const ellipse = API.createElement({
+      type: "ellipse",
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+    });
+    API.setElements([ellipse]);
+    act(() => h.setState({ measurementMode: "radius" }));
+    act(() => {
+      addMeasurement(h.app, ellipse, 300, 150);
+    });
+    expect(getMeasurementLabel(h.elements[0], "radius")).toBe("R 100 mm");
+    act(() =>
+      resizeFromMeasurement(
+        h.app,
+        h.app.scene.getNonDeletedElements()[0],
+        "radius",
+        150,
+      ),
+    );
+    expect(h.elements[0].width).toBeCloseTo(300);
+    expect(h.elements[0].height).toBeCloseTo(150);
+    expect(getMeasurementValue(h.elements[0], "radius")).toBeCloseTo(150);
+  });
+
+  it("links corner radii to rectangle rounding and enforces the supported radius limit", () => {
+    const rect = rectangle();
+    API.setElements([rect]);
+    act(() => h.setState({ measurementMode: "cornerRadius" }));
+    act(() => {
+      addMeasurement(h.app, rect, 100, 100);
+    });
+    act(() =>
+      resizeFromMeasurement(
+        h.app,
+        h.app.scene.getNonDeletedElements()[0],
+        "corner-radius-0",
+        15,
+      ),
+    );
+    expect(getCornerRadius(100, h.elements[0])).toBe(15);
+    expect(getMeasurementLabel(h.elements[0], "corner-radius-0")).toBe(
+      "R 15 mm",
+    );
+    expect(
+      resizeFromMeasurement(
+        h.app,
+        h.app.scene.getNonDeletedElements()[0],
+        "corner-radius-0",
+        40,
+      ),
+    ).toBe(false);
+    act(() => {
+      updateMeasurementStyle(h.app, rect.id, "corner-radius-0", {
+        sketch: true,
+        sketchValue: "R 40 mm",
+      });
+    });
+    expect(getMeasurementLabel(h.elements[0], "corner-radius-0")).toBe(
+      "R 40 mm",
+    );
+    expect(getCornerRadius(100, h.elements[0])).toBe(15);
+  });
+
+  it("edits triangle and diamond corner angles while rectangular angles remain fixed", () => {
+    const triangle = API.createElement({
+      type: "line",
+      polygon: true,
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      points: [
+        pointFrom<LocalPoint>(100, 0),
+        pointFrom<LocalPoint>(200, 100),
+        pointFrom<LocalPoint>(0, 100),
+        pointFrom<LocalPoint>(100, 0),
+      ],
+    });
+    API.setElements([triangle]);
+    act(() => h.setState({ measurementMode: "angle" }));
+    act(() => {
+      addMeasurement(h.app, triangle, 200, 100);
+      resizeFromMeasurement(
+        h.app,
+        h.app.scene.getNonDeletedElements()[0],
+        "angle-0",
+        60,
+      );
+    });
+    expect(getMeasurementValue(h.elements[0], "angle-0")).toBeCloseTo(60);
+    expect(h.elements[0].height).toBe(100);
+    const diamond = API.createElement({
+      type: "diamond",
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+    });
+    API.setElements([diamond]);
+    act(() => {
+      addMeasurement(h.app, diamond, 150, 100);
+      resizeFromMeasurement(
+        h.app,
+        h.app.scene.getNonDeletedElements()[0],
+        "angle-0",
+        120,
+      );
+    });
+    expect(getMeasurementValue(h.elements[0], "angle-0")).toBeCloseTo(120);
+    const rect = rectangle();
+    API.setElements([rect]);
+    act(() => addMeasurement(h.app, rect, 100, 100));
+    expect(getMeasurementLabel(h.elements[0], "angle-0")).toBe("90°");
+    expect(
+      resizeFromMeasurement(
+        h.app,
+        h.app.scene.getNonDeletedElements()[0],
+        "angle-0",
+        60,
+      ),
+    ).toBe(false);
+  });
+  it("returns to creation controls when clicking empty canvas after selecting a dimension", () => {
+    const rect = rectangle();
+    API.setElements([rect]);
+    act(() => {
+      h.app.setActiveTool({ type: "custom", customType: "measurement" });
+      addMeasurement(h.app, rect, 180, 100);
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit dimension: 200 mm" }),
+    );
+    expect(h.state.selectedMeasurement).not.toBeNull();
+    mouse.clickAt(700, 600);
+    expect(h.state.selectedMeasurement).toBeNull();
+    expect(
+      screen.getByRole("radio", { name: "Rounded corner radius" }),
+    ).toBeInTheDocument();
   });
 });

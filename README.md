@@ -34,9 +34,11 @@ Choose **Ungroup loop** in the Loop properties to release the diagram into ordin
 
 ## Measurements
 
-Choose **Measurement** (the ruler) from **More tools**, then click a shape's side to add a dimension. Click its value, enter a length in millimetres, and press Enter or leave the field to resize that axis. Escape cancels the edit; the × removes only that dimension. Select a measured shape with the normal selection tool to edit its dimensions again.
+Choose **Measurement** (the ruler) from **More tools**. Choose a measurement type, then click the relevant side, ellipse, or corner. Select a dimension's line or label with either the ruler or selection tool. Drag it independently, use arrow keys to move it by one canvas unit (Shift moves by ten), or press Delete to remove only that dimension.
 
-The **Drawing scale** field sets how many millimetres one canvas unit represents. Changing scale updates the dimensions without resizing geometry. Measurements stay attached when you move, rotate, or resize a shape, are saved in `.excalidraw` files, and appear in PNG and SVG exports. Straight two-point lines and arrows support length measurements; freehand strokes, standalone text, frames, elbow arrows, and multi-point paths are not measured by this tool.
+The dimension panel edits the main value, start/end markers, stroke color and width, font, font size, text direction, and rotation. **Linked dimension** resizes the associated geometry; **Sketch dimension** accepts any illustrative label without changing the shape. Changes, repositioning, and deletion support undo. Dimensions remain attached to their shapes and are saved and exported, including their styling.
+
+**Drawing scale** sets the millimetres represented by one canvas unit. **Radius** measures an ellipse at the clicked position and resizes it proportionally. **Corner angle** measures polygons; triangle and diamond angles can change the shape, while rectangular angles remain fixed at 90° (use sketch mode for an illustrative angle). **Rounded corner radius** measures and edits rectangle rounding, up to the editor's limit of one quarter of the shorter side. Side lengths support shapes and straight two-point lines/arrows; freehand strokes, standalone text, frames, elbow arrows, and other multi-point paths are not measured.
 
 ## Get started
 

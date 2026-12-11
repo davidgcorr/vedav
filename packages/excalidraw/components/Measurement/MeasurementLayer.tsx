@@ -1,8 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sceneCoordsToViewportCoords } from "@excalidraw/common";
 import {
   getMeasurementGeometry,
+  getMeasurementMode,
+  getMeasurementItemBounds,
   getMeasurementLabel,
+  getMeasurementStyle,
   getMeasurements,
   newElementWith,
 } from "@excalidraw/element";
@@ -14,9 +17,10 @@ import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 import { t } from "../../i18n";
 import { useApp, useExcalidrawAppState, useExcalidrawElements } from "../App";
 import { DiagramHelp } from "../DiagramHelp";
-import { CloseIcon } from "../icons";
+import { DiagramOptionPicker } from "../DiagramOptionPicker";
 
-import { resizeFromMeasurement } from "./actions";
+import { MeasurementProperties } from "./MeasurementProperties";
+import { selectMeasurement, updateMeasurementStyle } from "./actions";
 import "./Measurement.scss";
 
 const parsePositive = (value: string) => {
@@ -71,6 +75,24 @@ const ScaleControl = () => {
           text={t("measurement.instructions")}
         />
       </div>
+      <DiagramOptionPicker
+        label={t("measurement.kind")}
+        name="measurement-kind"
+        value={app.state.measurementMode}
+        options={(
+          [
+            ["linear", "↔"],
+            ["radius", "R"],
+            ["angle", "∠"],
+            ["cornerRadius", "⌜"],
+          ] as const
+        ).map(([value, icon]) => ({
+          value,
+          label: t(`measurement.kind_${value}`),
+          icon: <span>{icon}</span>,
+        }))}
+        onChange={(measurementMode) => app.setAppState({ measurementMode })}
+      />
       <label htmlFor={`${app.id}-measurement-scale`}>
         {t("measurement.scale")}
       </label>
@@ -102,210 +124,245 @@ const ScaleControl = () => {
   );
 };
 
-const MeasurementEditor = ({
-  element,
-  side,
-  x,
-  y,
-}: {
-  element: NonDeletedExcalidrawElement;
-  side: MeasurementSide;
-  x: number;
-  y: number;
-}) => {
-  const app = useApp();
-  const data = getMeasurements(element)!;
-  const [value, setValue] = useState(
-    String(
-      Number(
-        (getMeasurementGeometry(element, side).length * data.mmPerUnit).toFixed(
-          2,
-        ),
-      ),
-    ),
-  );
-  const originalValue = useRef(value);
-  const [invalid, setInvalid] = useState(false);
-  const finished = useRef(false);
-  const close = () => {
-    finished.current = true;
-    app.setAppState({ openDialog: null });
-    app.focusContainer();
-  };
-  const save = (blur = false) => {
-    if (finished.current) {
-      return;
-    }
-    if (value === originalValue.current) {
-      close();
-      return;
-    }
-    const mm = parsePositive(value);
-    if (!mm) {
-      if (blur) {
-        close();
-      } else {
-        setInvalid(true);
-      }
-      return;
-    }
-    if (!resizeFromMeasurement(app, element, side, mm)) {
-      if (blur) {
-        close();
-      } else {
-        setInvalid(true);
-      }
-      return;
-    }
-    finished.current = true;
-    app.setAppState({ openDialog: null });
-    app.focusContainer();
-  };
-  const remove = () => {
-    finished.current = true;
-    app.syncActionResult({
-      elements: app.scene.getElementsIncludingDeleted().map((item) =>
-        item.id === element.id
-          ? newElementWith(item, {
-              customData: {
-                ...item.customData,
-                vedavMeasurements: {
-                  ...data,
-                  sides: data.sides.filter((item) => item !== side),
-                },
-              },
-            })
-          : item,
-      ),
-      appState: { openDialog: null },
-      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
-    });
-    app.focusContainer();
-  };
-  return (
-    <div
-      className="measurement-editor"
-      style={{ left: x, top: y }}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <input
-        autoFocus
-        aria-label={t("measurement.value")}
-        aria-invalid={invalid}
-        title={invalid ? t("measurement.invalid") : t("measurement.value")}
-        inputMode="decimal"
-        value={value}
-        onFocus={(event) => event.currentTarget.select()}
-        onChange={(event) => {
-          setValue(event.target.value);
-          setInvalid(false);
-        }}
-        onBlur={() => save(true)}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === "Enter") {
-            event.preventDefault();
-            save();
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            close();
-          }
-        }}
-      />
-      <span>mm</span>
-      <button
-        type="button"
-        aria-label={t("measurement.remove")}
-        title={t("measurement.remove")}
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={remove}
-      >
-        {CloseIcon}
-      </button>
-    </div>
-  );
-};
-
 export const MeasurementLayer = () => {
   const app = useApp();
   const state = useExcalidrawAppState();
   const elements = useExcalidrawElements();
+  const gesture = useRef<{ cancel: () => void } | null>(null);
+  useEffect(() => () => gesture.current?.cancel(), []);
   const measuring =
     state.activeTool.type === "custom" &&
     state.activeTool.customType === "measurement";
+  const selectionMode =
+    state.activeTool.type === "selection" || state.activeTool.type === "lasso";
+  const selected =
+    state.selectedMeasurement ??
+    (state.openDialog?.name === "measurement" ? state.openDialog : null);
+  const target =
+    selected &&
+    elements.find(
+      (element) =>
+        element.id === selected.elementId &&
+        !element.isDeleted &&
+        !element.locked,
+    );
+  const active =
+    target && selected && getMeasurements(target)?.sides.includes(selected.side)
+      ? { element: target, side: selected.side }
+      : null;
+  const hasActive = !!active;
+  useEffect(() => {
+    if (state.selectedMeasurement && !hasActive) {
+      app.setAppState({ selectedMeasurement: null, openPopup: null });
+    }
+  }, [app, state.selectedMeasurement, hasActive]);
+  const beginDrag = (
+    event: React.PointerEvent<SVGPathElement | HTMLButtonElement>,
+    element: NonDeletedExcalidrawElement,
+    side: MeasurementSide,
+  ) => {
+    if (event.button > 0 || event.isPrimary === false) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    gesture.current?.cancel();
+    selectMeasurement(app, element.id, side);
+    const original = element.customData?.vedavMeasurements;
+    const style = getMeasurementStyle(element, side);
+    const start = { x: event.clientX, y: event.clientY };
+    const zoom = state.zoom.value;
+    let moved = false;
+    let finished = false;
+    const move = (next: PointerEvent) => {
+      if (next.pointerId !== event.pointerId) {
+        return;
+      }
+      const x = (next.clientX - start.x) / zoom;
+      const y = (next.clientY - start.y) / zoom;
+      if (!moved && Math.hypot(x, y) * zoom < 3) {
+        return;
+      }
+      moved = true;
+      updateMeasurementStyle(
+        app,
+        element.id,
+        side,
+        {
+          offsetX:
+            style.offsetX +
+            x * Math.cos(element.angle) +
+            y * Math.sin(element.angle),
+          offsetY:
+            style.offsetY -
+            x * Math.sin(element.angle) +
+            y * Math.cos(element.angle),
+        },
+        false,
+      );
+    };
+    const end = (cancel: boolean) => {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      app.ownerWindow.removeEventListener("pointermove", move);
+      app.ownerWindow.removeEventListener("pointerup", up);
+      app.ownerWindow.removeEventListener("pointercancel", cancelPointer);
+      app.ownerWindow.removeEventListener("keydown", key);
+      gesture.current = null;
+      if (!moved) {
+        return;
+      }
+      const current = app.scene.getNonDeletedElement(element.id);
+      if (cancel && current) {
+        app.scene.mutateElement(current, {
+          customData: { ...current.customData, vedavMeasurements: original },
+        });
+      } else if (!cancel) {
+        app.syncActionResult({
+          captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+      }
+    };
+    const up = (next: PointerEvent) => {
+      if (next.pointerId === event.pointerId) {
+        end(false);
+      }
+    };
+    const cancelPointer = (next: PointerEvent) => {
+      if (next.pointerId === event.pointerId) {
+        end(true);
+      }
+    };
+    const key = (next: KeyboardEvent) => {
+      if (next.key === "Escape") {
+        end(true);
+      }
+    };
+    gesture.current = { cancel: () => end(true) };
+    app.ownerWindow.addEventListener("pointermove", move);
+    app.ownerWindow.addEventListener("pointerup", up);
+    app.ownerWindow.addEventListener("pointercancel", cancelPointer);
+    app.ownerWindow.addEventListener("keydown", key);
+  };
   if (state.viewModeEnabled || !app.isInteractionEnabled()) {
     return null;
   }
-  const editor =
-    state.openDialog?.name === "measurement" ? state.openDialog : null;
   return (
     <div className="measurement-layer">
-      {measuring && <ScaleControl key={state.measurementScale} />}
-      {elements
-        .filter(
-          (element) =>
-            !element.isDeleted &&
-            !element.locked &&
-            (measuring ||
-              state.selectedElementIds[element.id] ||
-              editor?.elementId === element.id),
-        )
-        .flatMap((element) => {
-          const data = getMeasurements(element);
-          if (!data) {
-            return [];
-          }
-          return data.sides.map((side) => {
-            const geometry = getMeasurementGeometry(element, side);
-            const position = sceneCoordsToViewportCoords(
-              { sceneX: geometry.label[0], sceneY: geometry.label[1] },
-              state,
-            );
-            const x = position.x - state.offsetLeft;
-            const y = position.y - state.offsetTop;
-            if (editor?.elementId === element.id && editor.side === side) {
+      {active ? (
+        <MeasurementProperties
+          key={`${active.element.id}-${active.side}-${
+            getMeasurementStyle(active.element, active.side).sketch
+          }`}
+          element={active.element}
+          side={active.side}
+        />
+      ) : measuring ? (
+        <ScaleControl
+          key={`${state.measurementScale}-${state.measurementMode}`}
+        />
+      ) : null}
+      {(measuring || selectionMode) && (
+        <svg
+          className="measurement-paths"
+          width={state.width}
+          height={state.height}
+          aria-hidden="true"
+        >
+          <g
+            transform={`translate(${state.scrollX * state.zoom.value} ${
+              state.scrollY * state.zoom.value
+            }) scale(${state.zoom.value})`}
+          >
+            {elements
+              .filter((element) => !element.isDeleted && !element.locked)
+              .flatMap((element) =>
+                (getMeasurements(element)?.sides ?? []).map((side) => {
+                  const geometry = getMeasurementGeometry(element, side);
+                  const bounds = getMeasurementItemBounds(element, side);
+                  const isSelected =
+                    active?.element.id === element.id && active.side === side;
+                  return (
+                    <g key={`${element.id}-${side}`}>
+                      {isSelected && (
+                        <rect
+                          className="measurement-selection"
+                          x={bounds[0]}
+                          y={bounds[1]}
+                          width={bounds[2] - bounds[0]}
+                          height={bounds[3] - bounds[1]}
+                          strokeWidth={1 / state.zoom.value}
+                          strokeDasharray={`${4 / state.zoom.value} ${
+                            3 / state.zoom.value
+                          }`}
+                        />
+                      )}
+                      {(!measuring ||
+                        active ||
+                        getMeasurementMode(side) === state.measurementMode) && (
+                        <path
+                          className="measurement-line-hit"
+                          d={geometry.lines
+                            .map(([a, b]) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`)
+                            .join(" ")}
+                          strokeWidth={12 / state.zoom.value}
+                          onPointerDown={(event) =>
+                            beginDrag(event, element, side)
+                          }
+                        />
+                      )}
+                    </g>
+                  );
+                }),
+              )}
+          </g>
+        </svg>
+      )}
+      {(measuring || selectionMode) &&
+        elements
+          .filter((element) => !element.isDeleted && !element.locked)
+          .flatMap((element) =>
+            (getMeasurements(element)?.sides ?? []).map((side) => {
+              const geometry = getMeasurementGeometry(element, side);
+              const style = getMeasurementStyle(element, side);
+              const label = getMeasurementLabel(element, side);
+              const position = sceneCoordsToViewportCoords(
+                { sceneX: geometry.label[0], sceneY: geometry.label[1] },
+                state,
+              );
               return (
-                <MeasurementEditor
-                  key={`${element.id}-${side}-edit`}
-                  element={element}
-                  side={side}
-                  x={x}
-                  y={y}
+                <button
+                  key={`${element.id}-${side}`}
+                  type="button"
+                  className={`measurement-hit${
+                    active?.element.id === element.id && active.side === side
+                      ? " is-selected"
+                      : ""
+                  }`}
+                  aria-label={t("measurement.edit", { value: label })}
+                  title={t("measurement.dragHelp")}
+                  style={{
+                    left: position.x - state.offsetLeft,
+                    top: position.y - state.offsetTop,
+                    width: Math.max(
+                      32,
+                      (label.length * style.fontSize * 0.65 + 12) *
+                        state.zoom.value,
+                    ),
+                    height: Math.max(
+                      24,
+                      (style.fontSize + 10) * state.zoom.value,
+                    ),
+                    transform: `translate(-50%, -50%) rotate(${geometry.textAngle}rad)`,
+                  }}
+                  onPointerDown={(event) => beginDrag(event, element, side)}
+                  onClick={() => selectMeasurement(app, element.id, side)}
                 />
               );
-            }
-            const label = getMeasurementLabel(element, side);
-            return (
-              <button
-                key={`${element.id}-${side}`}
-                type="button"
-                className="measurement-hit"
-                aria-label={t("measurement.edit", { value: label })}
-                title={t("measurement.edit", { value: label })}
-                style={{
-                  left: x,
-                  top: y,
-                  width: Math.max(
-                    32,
-                    (label.length * 8 + 12) * state.zoom.value,
-                  ),
-                  height: Math.max(24, 22 * state.zoom.value),
-                }}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={() =>
-                  app.setAppState({
-                    openDialog: {
-                      name: "measurement",
-                      elementId: element.id,
-                      side,
-                    },
-                  })
-                }
-              />
-            );
-          });
-        })}
+            }),
+          )}
     </div>
   );
 };

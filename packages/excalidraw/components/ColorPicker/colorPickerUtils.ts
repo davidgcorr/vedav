@@ -131,6 +131,7 @@ export type ColorPickerType =
   | "shapeAnimationColor"
   | "latexColor"
   | "mindMapColor"
+  | "measurementColor"
   | "matrixColor"
   | "matrixBackground"
   | "arrayColor"
