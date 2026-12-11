@@ -1,5 +1,7 @@
 {
   "cloud": {
+    "privacyHelp": "About cloud sync privacy",
+    "privacyExplanation": "Cloud sync is optional. Drawings and images travel directly between your browser and your Google Drive or Dropbox account, without passing through a VeDav server. Access tokens stay in browser memory. Google or Dropbox stores your synced files and processes connection data under its own privacy policy. You can disconnect at any time.",
     "title": "Cloud sync",
     "connectProvider": "Connect {{provider}}",
     "syncProvider": "Sync {{provider}}",

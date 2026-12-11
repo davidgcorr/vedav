@@ -199,14 +199,41 @@
   </head>
 
   <body>
-    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <noscript>
+      <section
+        style="
+          max-width: 46rem;
+          margin: 3rem auto;
+          padding: 1.5rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.6;
+        "
+      >
+        <h1>VeDav</h1>
+        <p>
+          VeDav is a free, open-source drawing app for diagrams, flowcharts,
+          technical notes, and animated presentations. Drawing does not require
+          an account. Optional Google Drive and Dropbox connections synchronize
+          drawing folders with your own cloud accounts.
+        </p>
+        <p>
+          Enable JavaScript to use the editor, or read
+          <a href="%BASE_URL%about.html">about VeDav</a> without signing in.
+        </p>
+        <p>
+          <a href="%BASE_URL%privacy.html">VeDav Privacy Policy</a> ·
+          <a href="%BASE_URL%terms.html">Terms of Service</a>
+        </p>
+      </section>
+    </noscript>
     <header>
       <h1 class="visually-hidden">VeDav</h1>
     </header>
     <div id="root"></div>
     <script type="module" src="index.tsx"></script>
-    <% if (typeof PROD != 'undefined' && PROD == true && MODE !== 'desktop') {
-    %>
+    <% if (typeof PROD != 'undefined' && PROD == true && MODE !== 'desktop' &&
+    typeof VITE_APP_ENABLE_TRACKING !== 'undefined' && VITE_APP_ENABLE_TRACKING
+    === 'true') { %>
     <!-- 100% privacy friendly analytics -->
     <script>
       // need to load this script dynamically bcs. of iframe embed tracking

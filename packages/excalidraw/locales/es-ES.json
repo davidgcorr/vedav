@@ -1,5 +1,7 @@
 {
   "cloud": {
+    "privacyHelp": "Privacidad de la sincronización en la nube",
+    "privacyExplanation": "La sincronización es opcional. Los dibujos e imágenes viajan directamente entre tu navegador y tu cuenta de Google Drive o Dropbox, sin pasar por un servidor de VeDav. Los tokens de acceso permanecen en la memoria del navegador. Google o Dropbox almacena los archivos sincronizados y procesa los datos de conexión según su propia política de privacidad. Puedes desconectarte en cualquier momento.",
     "title": "Sincronización en la nube",
     "connectProvider": "Conectar {{provider}}",
     "syncProvider": "Sincronizar {{provider}}",

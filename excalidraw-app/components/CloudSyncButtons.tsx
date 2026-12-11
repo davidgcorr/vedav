@@ -1,4 +1,5 @@
 import { Button } from "@excalidraw/excalidraw/components/Button";
+import { DiagramHelp } from "@excalidraw/excalidraw/components/DiagramHelp";
 import { t } from "@excalidraw/excalidraw/i18n";
 
 import type { CloudSyncController } from "./useCloudSync";
@@ -83,6 +84,10 @@ export const CloudSyncButtons = ({
           </div>
         );
       })}
+      <DiagramHelp
+        label={t("cloud.privacyHelp")}
+        text={t("cloud.privacyExplanation")}
+      />
     </div>
     {(["google", "dropbox"] as const).map((provider) => {
       const status = cloud.statuses[provider];

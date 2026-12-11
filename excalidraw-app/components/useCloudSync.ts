@@ -46,14 +46,36 @@ export const useCloudSync = (storage: DrawingWorkspaceController) => {
   const connecting = useRef(new Set<CloudProvider>());
   const generation = useRef({ google: 0, dropbox: 0 });
   const alive = useRef(true);
+  const noticeTimers = useRef<Partial<Record<CloudProvider, number>>>({});
   const workspaceQueue = useRef<Promise<void>>(Promise.resolve());
   const update = useCallback(
     (provider: CloudProvider, status: ProviderStatus) => {
       if (alive.current) {
+        app.ownerWindow.clearTimeout(noticeTimers.current[provider]);
+        delete noticeTimers.current[provider];
         setStatuses((states) => ({ ...states, [provider]: status }));
+        if (status.error || status.conflicts) {
+          noticeTimers.current[provider] = app.ownerWindow.setTimeout(() => {
+            delete noticeTimers.current[provider];
+            if (alive.current) {
+              setStatuses((states) =>
+                states[provider] === status
+                  ? {
+                      ...states,
+                      [provider]: {
+                        ...status,
+                        error: undefined,
+                        conflicts: undefined,
+                      },
+                    }
+                  : states,
+              );
+            }
+          }, 8000);
+        }
       }
     },
-    [],
+    [app],
   );
   const fetcher = useCallback(
     async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -272,6 +294,10 @@ export const useCloudSync = (storage: DrawingWorkspaceController) => {
       generations.google++;
       generations.dropbox++;
       connections.current = {};
+      for (const timer of Object.values(noticeTimers.current)) {
+        app.ownerWindow.clearTimeout(timer);
+      }
+      noticeTimers.current = {};
       app.ownerWindow.clearInterval(interval);
       app.ownerWindow.removeEventListener("online", tick);
       app.ownerWindow.removeEventListener("focus", tick);

@@ -52,7 +52,34 @@
   }
   &__cloud-buttons {
     display: flex;
+    align-items: center;
     gap: 0.375rem;
+    .diagram-help {
+      display: inline-flex;
+      flex: 0 0 1.5rem;
+      button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        padding: 0.2rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: var(--text-secondary-color);
+        cursor: help;
+        &:hover,
+        &:focus-visible {
+          background: var(--button-hover-bg);
+          color: var(--text-primary-color);
+        }
+        svg {
+          width: 1rem;
+          height: 1rem;
+        }
+      }
+    }
   }
   &__cloud-provider {
     display: flex;

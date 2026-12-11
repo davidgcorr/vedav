@@ -103,7 +103,7 @@
     <main>
       <header>
         <a class="brand" href="./"><img src="./favicon.svg" alt="" />VeDav</a>
-        <h1>Privacy Policy</h1>
+        <h1>VeDav Privacy Policy</h1>
         <p class="date">Effective date: December 10, 2026</p>
         <p>
           VeDav is an open-source drawing application maintained by David Corr.
@@ -111,6 +111,44 @@
           Pages mirror, and the VeDav desktop application.
         </p>
       </header>
+
+      <h2>Data VeDav accesses and why</h2>
+      <p>
+        Cloud connections begin only when you choose a provider and authorize
+        VeDav. The current app processes these categories of data:
+      </p>
+      <ul>
+        <li>
+          <strong>Drawing content:</strong> shapes, text, formulas, embedded
+          images, and other contents of .excalidraw files are used to display,
+          edit, export, and synchronize drawings. Local copies stay on your
+          device; synchronized copies are stored in your cloud account.
+        </li>
+        <li>
+          <strong>File and folder metadata:</strong> names, paths, provider file
+          IDs, and revisions reproduce your folders and detect changes and
+          conflicts. Local sync records include content hashes and revisions.
+        </li>
+        <li>
+          <strong>Account information:</strong> Google Drive returns an account
+          permission identifier. VeDav does not request your Google email,
+          contacts, or profile photo. Dropbox's account endpoint can return
+          profile information, including name and email; VeDav uses the account
+          ID and does not persist the additional profile fields in sync records.
+        </li>
+        <li>
+          <strong>Authorization tokens:</strong> short-lived access tokens allow
+          provider API requests on your behalf. They stay in memory and are sent
+          to the connected provider. VeDav does not persist access or refresh
+          tokens.
+        </li>
+        <li>
+          <strong>Connection and support information:</strong> hosts and online
+          services receive ordinary network request information. If you contact
+          the maintainer, your address and the information you send are used to
+          respond to your request.
+        </li>
+      </ul>
 
       <h2>Drawings and local storage</h2>
       <p>
@@ -191,6 +229,46 @@
         expiration, or disconnection requires you to reconnect.
       </p>
 
+      <h2>Sharing, human access, and restricted uses</h2>
+      <p>
+        Drive data is transferred to Google to fulfill Drive operations; Dropbox
+        data is transferred to Dropbox to fulfill Dropbox operations. Connecting
+        both providers instructs VeDav to synchronize the local workspace with
+        both. Choosing an export, collaboration, sharing, or AI action can send
+        your selected content to that action's destination. Connecting Drive
+        alone does not automatically send drawings to AI services, other users,
+        or the maintainer.
+      </p>
+      <p>
+        The maintainer has no routine access to your local or cloud-sync
+        drawings. Human access to Google user data is limited to situations
+        allowed by Google's Limited Use requirements, such as your explicit
+        agreement to review specific data for support, necessary security or
+        abuse investigations, or a legal obligation. Please send only the
+        information needed for a support request.
+      </p>
+      <p>
+        VeDav does not sell or rent Google user data, transfer it to data
+        brokers, or use it for personalized advertising, creditworthiness
+        decisions, or training generalized AI models. Drive synchronization is
+        not an AI image-generation service. The
+        <a href="./terms.html">Terms of Service</a> prohibit non-consensual
+        intimate imagery, including AI-generated non-consensual intimate
+        imagery.
+      </p>
+
+      <h2>Security and storage protection</h2>
+      <p>
+        The production website and cloud API transfers use HTTPS. Dropbox
+        sign-in uses PKCE and validates the authorization callback. Session
+        tokens expire and are not written to persistent app storage. Your
+        browser or operating system controls access to local app data; VeDav
+        does not add separate encryption to its local database or cloud drawing
+        files. Google and Dropbox apply their own storage protections. Protect
+        your device and provider accounts; no storage or transfer method is
+        guaranteed to be completely secure.
+      </p>
+
       <h2>Other online features and service providers</h2>
       <p>
         If you choose collaboration, shareable links, online libraries, or an AI
@@ -258,6 +336,17 @@
         system removes it. Cloud data remains until removed under your account's
         settings and provider policies. VeDav cannot erase files held only on
         your device or in an account it cannot access.
+      </p>
+
+      <p>
+        Disconnecting stops future sync and removes the active token from the
+        app's connection; it does not delete local drawings or per-account sync
+        records. Clear the site's browser data to remove those records. Revoking
+        provider authorization prevents future authorized access but does not
+        erase cloud files. Cloud trash, version histories, and backups follow
+        provider retention rules. If you emailed support, request deletion of
+        that correspondence using the contact below; records may need to be
+        retained to meet a legal obligation or resolve a dispute.
       </p>
 
       <h2>Privacy questions and requests</h2>
