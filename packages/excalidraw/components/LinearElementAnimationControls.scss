@@ -13,8 +13,25 @@
     gap: 0.3rem;
     font-size: 0.75rem;
   }
-  .diagram-options__choices {
-    flex-wrap: wrap;
+  .diagram-options--single-row {
+    .diagram-options__choices {
+      gap: 0.15rem;
+    }
+    label.diagram-options__choice {
+      width: 100%;
+      max-width: 2rem;
+      height: auto;
+      min-height: 0;
+      aspect-ratio: 1;
+      padding: 0.12rem;
+      box-sizing: border-box;
+      svg {
+        width: 100%;
+        max-width: 1.25rem;
+        height: auto;
+        aspect-ratio: 1;
+      }
+    }
   }
   .diagram-options__choice {
     gap: 0;

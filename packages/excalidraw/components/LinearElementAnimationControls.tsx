@@ -96,6 +96,7 @@ export const LinearElementAnimationControls = ({
   return (
     <div className="linear-element-animation-controls">
       <DiagramOptionPicker
+        singleRow
         label={typeLabel}
         name={`${app.id}-${idPrefix}-type`}
         testId={`${idPrefix}-type`}
@@ -117,6 +118,7 @@ export const LinearElementAnimationControls = ({
       />
       {!!movingMarkers.length && (
         <DiagramOptionPicker
+          singleRow
           label={t("labels.animationMarker")}
           name={`${app.id}-${idPrefix}-marker`}
           testId={`${idPrefix}-marker`}
@@ -193,6 +195,7 @@ export const LinearElementAnimationControls = ({
         onChange={(size) => onChange({ patch: { size } })}
       />
       <DiagramOptionPicker
+        singleRow
         label={t("labels.animationDirection")}
         name={`${app.id}-${idPrefix}-direction`}
         testId={`${idPrefix}-direction`}

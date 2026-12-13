@@ -32,7 +32,7 @@ import { restoreElements } from "../data/restore";
 import { exportScene } from "../scene/export";
 
 import { API } from "./helpers/api";
-import { Keyboard } from "./helpers/ui";
+import { Keyboard, Pointer } from "./helpers/ui";
 import { act, fireEvent, render, screen, GlobalTestState } from "./test-utils";
 
 const { h } = window;
@@ -91,6 +91,26 @@ describe("automatic dimensions", () => {
     Keyboard.keyPress("s", GlobalTestState.interactiveCanvas);
     expect(h.state.activeTool.type).toBe("sculpt");
     expect(button).toHaveAttribute("aria-pressed", "true");
+  });
+  it("groups three icon actions under Dimensions and activates manual measurement", () => {
+    setup();
+    const group = screen.getByTestId("dimensions-actions");
+    expect(group.querySelector("legend")).toHaveTextContent("Dimensions");
+    expect(group.querySelectorAll("button")).toHaveLength(3);
+    const clear = screen.getByRole("button", { name: "Remove dimensions" });
+    expect(clear).toBeDisabled();
+    auto();
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    expect(getMeasurements(active())?.sides).toEqual([]);
+    fireEvent.click(screen.getByTestId("add-dimension"));
+    expect(h.state.activeTool).toMatchObject({
+      type: "custom",
+      customType: "measurement",
+    });
+    const mouse = new Pointer("mouse");
+    mouse.clickAt(300, 200);
+    expect(getMeasurements(active())?.sides).toEqual(["top"]);
   });
   it("adds all rectangle dimensions using the drawing scale, with undo, repeat and clear", () => {
     setup();

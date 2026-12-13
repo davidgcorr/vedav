@@ -62,6 +62,7 @@ export const ShapeAnimationControls = ({
       data-testid="shape-animation-controls"
     >
       <DiagramOptionPicker
+        singleRow
         label={t("labels.animationShape")}
         name={`${app.id}-shape-animation-type`}
         testId="shape-animation-type"

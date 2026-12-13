@@ -104,11 +104,13 @@ export const getAnimatedLinearPath = (
     const dy = element.y + y - center[1];
     return [center[0] + dx * cos - dy * sin, center[1] + dx * sin + dy * cos];
   };
-  // Collision geometry has no sketch jitter and contains only the shaft, without
-  // arrowheads. Apply rotation consistently to straight, curved and elbow paths.
+  // Sketch animations follow a painted stroke, including its jitter. Smooth
+  // elements retain exact geometry. Arrowheads never enter the moving path.
   const ops =
     element.type === "freedraw"
       ? getPencilPathOps(element)
+      : element.roughness > 0
+      ? getRenderedStrokeOps(element)
       : isAnimatedShapeElement(element)
       ? getShapeOutlineOps(element)
       : generateLinearCollisionShape(
@@ -231,6 +233,47 @@ export const animatedLinearPathToSvg = (
       )
       .join(" ") + (path.closed ? " Z" : "")
   );
+};
+
+/** RoughJS paints paired passes per edge/curve. Follow the first, without retracing it. */
+const getRenderedStrokeOps = (
+  element: Exclude<AnimatedPathElement, { type: "freedraw" }>,
+): Op[] => {
+  const shape = ShapeCache.generateElementShape(element, null);
+  const drawable = Array.isArray(shape) ? shape[0] : shape;
+  const ops = drawable?.sets.find((set) => set.type === "path")?.ops ?? [];
+  const subpaths: Op[][] = [];
+  for (const op of ops) {
+    if (op.op === "move") {
+      subpaths.push([]);
+    }
+    subpaths.at(-1)?.push(op);
+  }
+  const doubleStroke = drawable && !drawable.options.disableMultiStroke;
+  const primary = subpaths.filter(
+    (_, index) => !doubleStroke || index % 2 === 0,
+  );
+  const result: Op[] = [];
+  let current: number[] | undefined;
+  for (const path of primary) {
+    for (const op of path) {
+      if (op.op === "move" && result.length) {
+        if (current?.[0] !== op.data[0] || current?.[1] !== op.data[1]) {
+          result.push({ op: "lineTo", data: op.data });
+        }
+      } else {
+        result.push(op);
+      }
+      current = op.data.slice(-2);
+    }
+  }
+  if (isAnimatedShapeElement(element)) {
+    const start = result[0]?.data;
+    if (start && (current?.[0] !== start[0] || current?.[1] !== start[1])) {
+      result.push({ op: "lineTo", data: start });
+    }
+  }
+  return result;
 };
 
 const getShapeOutlineOps = (element: AnimatedShapeElement): Op[] => {

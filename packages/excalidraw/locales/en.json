@@ -8,6 +8,8 @@
     "help": "Hover an edge: its midpoint snaps to add a point; elsewhere, drag the arrow to grow or shrink the shape. Drag a corner to adjust its radius; Alt-drag moves the corner. Shift constrains point movement and snaps distances. Delete removes a selected point."
   },
   "measurement": {
+    "dimensions": "Dimensions",
+    "add": "Add dimension",
     "auto": "Auto-dimension",
     "clearAll": "Remove dimensions",
     "tool": "Measurement",

@@ -22,6 +22,7 @@ import {
   useExcalidrawElements,
   useExcalidrawActionManager,
 } from "../App";
+import { DimensionsActions } from "../DimensionsActions";
 import { DiagramHelp } from "../DiagramHelp";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 
@@ -82,7 +83,7 @@ const ScaleControl = () => {
           text={t("measurement.instructions")}
         />
       </div>
-      {actionManager.renderAction("autoDimension")}
+      <DimensionsActions renderAction={actionManager.renderAction} />
       <DiagramOptionPicker
         label={t("measurement.kind")}
         name="measurement-kind"

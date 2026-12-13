@@ -33,6 +33,8 @@ import { useTextEditorFocus } from "../hooks/useTextEditorFocus";
 
 import { actionToggleViewMode } from "../actions/actionToggleViewMode";
 
+import { DimensionsActions } from "./DimensionsActions";
+
 import "./Actions.scss";
 
 import { useExcalidrawContainer, useExcalidrawSetAppState } from "./App";
@@ -187,8 +189,7 @@ export const SelectedShapeActions = ({
       {renderAction("editLoop")}
       {renderAction("editArray")}
       {renderAction("editMatrix")}
-      {renderAction("autoDimension")}
-      {renderAction("clearDimensions")}
+      <DimensionsActions renderAction={renderAction} />
       {predicates.diagramFeatures && (
         <div className="diagram-feature-colors">
           {predicates.strokeColor && (
@@ -341,8 +342,7 @@ const CombinedShapeProperties = ({
               {renderAction("editLoop")}
               {renderAction("editArray")}
               {renderAction("editMatrix")}
-              {renderAction("autoDimension")}
-              {renderAction("clearDimensions")}
+              <DimensionsActions renderAction={renderAction} />
               {predicates.diagramFeatures && (
                 <div className="diagram-feature-colors">
                   {predicates.strokeColor && (

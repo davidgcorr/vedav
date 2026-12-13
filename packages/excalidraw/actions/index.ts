@@ -117,5 +117,6 @@ export { actionChangeNoteOutlineColor } from "./actionNoteOutline";
 
 export {
   actionAutoDimension,
+  actionAddDimension,
   actionClearDimensions,
 } from "./actionAutoDimension";

@@ -3,11 +3,16 @@ import {
   CaptureUpdateAction,
   getAutoMeasurementSides,
   getMeasurements,
+  isMeasurableElement,
   newElementWith,
 } from "@excalidraw/element";
 
 import { IconButton } from "../components/IconButton";
-import { measurementIcon, TrashIcon } from "../components/icons";
+import {
+  measurementIcon,
+  addDimensionIcon,
+  TrashIcon,
+} from "../components/icons";
 import { DEFAULT_CATEGORIES } from "../components/CommandPalette/CommandPalette";
 import { t } from "../i18n";
 
@@ -89,7 +94,6 @@ export const actionAutoDimension = register({
         aria-label={t("measurement.auto")}
         title={t("measurement.auto")}
         data-testid="auto-dimension"
-        showAriaLabel
         onClick={() => updateData(null)}
       />
     );
@@ -148,10 +152,7 @@ export const actionClearDimensions = register({
       appState.viewModeEnabled ||
       !app.scene
         .getSelectedElements(appState)
-        .some(
-          (element) =>
-            !element.locked && getMeasurements(element)?.sides.length,
-        )
+        .some((element) => !element.locked && isMeasurableElement(element))
     ) {
       return null;
     }
@@ -159,8 +160,53 @@ export const actionClearDimensions = register({
       <IconButton
         type="button"
         icon={TrashIcon}
+        disabled={
+          !app.scene
+            .getSelectedElements(appState)
+            .some(
+              (element) =>
+                !element.locked && getMeasurements(element)?.sides.length,
+            )
+        }
         aria-label={t("measurement.clearAll")}
         title={t("measurement.clearAll")}
+        onClick={() => updateData(null)}
+      />
+    );
+  },
+});
+
+export const actionAddDimension = register({
+  name: "addDimension",
+  label: "measurement.add",
+  icon: addDimensionIcon,
+  category: DEFAULT_CATEGORIES.elements,
+  keywords: ["measure", "dimension", "quote", "manual"],
+  trackEvent: false,
+  predicate: (_elements, state) => !state.viewModeEnabled,
+  perform: (_elements, state, _value, app) => {
+    if (state.viewModeEnabled || !app.isInteractionEnabled()) {
+      return false;
+    }
+    app.setActiveTool({ type: "custom", customType: "measurement" });
+    return { captureUpdate: CaptureUpdateAction.NEVER };
+  },
+  PanelComponent: ({ app, appState, updateData }) => {
+    if (
+      appState.viewModeEnabled ||
+      !app.scene
+        .getSelectedElements(appState)
+        .some((element) => !element.locked && isMeasurableElement(element))
+    ) {
+      return null;
+    }
+    return (
+      <IconButton
+        type="button"
+        icon={addDimensionIcon}
+        aria-label={t("measurement.add")}
+        title={t("measurement.add")}
+        data-testid="add-dimension"
         onClick={() => updateData(null)}
       />
     );

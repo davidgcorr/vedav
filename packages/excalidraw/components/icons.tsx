@@ -2934,3 +2934,10 @@ export const sculptShapeIcon = createIcon(
   </g>,
   tablerIconProps,
 );
+
+export const addDimensionIcon = createIcon(
+  <g strokeWidth="1.5" fill="none">
+    <path d="M4 5v14m16-2v2M4 16h16m-13-3-3 3 3 3m10-6 3 3-3 3M17 3v8m-4-4h8" />
+  </g>,
+  tablerIconProps,
+);

@@ -125,6 +125,97 @@ describe("animation shaft geometry", () => {
   );
 
   it.each(["rectangle", "diamond", "ellipse"] as const)(
+    "follows the painted %s at maximum roughness without tracing its second pass",
+    (type) => {
+      const element = {
+        ...API.createElement({
+          type,
+          x: 10,
+          y: 20,
+          width: 200,
+          height: 100,
+          roughness: 5,
+          roundness: null,
+        }),
+        type,
+      };
+      const drawable = ShapeCache.generateElementShape(element, null);
+      const ops = drawable.sets.find((set) => set.type === "path")!.ops;
+      const path = getAnimatedLinearPath(element, mapFor(element));
+      const painted = ops.filter((op) => op.op === "bcurveTo");
+      const curves = path.commands.filter(
+        (command) => command.type === "curve",
+      );
+      expect(curves.length).toBeGreaterThan(0);
+      expect(curves.length).toBe(painted.length / 2);
+      for (const command of curves) {
+        if (command.type !== "curve") {
+          continue;
+        }
+        const data = [
+          ...command.control1,
+          ...command.control2,
+          ...command.point,
+        ];
+        expect(
+          painted.some((op) =>
+            op.data.every(
+              (v, i) =>
+                Math.abs(data[i] - (v + (i % 2 ? element.y : element.x))) <
+                1e-7,
+            ),
+          ),
+        ).toBe(true);
+      }
+      expect(
+        path.commands.filter((command) => command.type === "move"),
+      ).toHaveLength(1);
+      expect(path.commands.at(-1)!.point).toEqual(path.commands[0].point);
+      const another = { ...element, seed: 43, version: element.version + 1 };
+      expect(
+        getAnimatedLinearPath(another, mapFor(another)).commands,
+      ).not.toEqual(path.commands);
+    },
+  );
+
+  it("uses only the rough arrow shaft, excluding filled arrowheads", () => {
+    const element = {
+      ...API.createElement({
+        type: "arrow",
+        x: 20,
+        y: 30,
+        width: 200,
+        height: 100,
+        points: points([0, 0], [100, 100], [200, 0]),
+        roughness: 5,
+        endArrowhead: "triangle",
+      }),
+      type: "arrow" as const,
+    };
+    const drawable = ShapeCache.generateElementShape(element, null)[0];
+    const ops = drawable.sets
+      .find((set) => set.type === "path")!
+      .ops.filter((op) => op.op === "bcurveTo");
+    const path = getAnimatedLinearPath(element, mapFor(element));
+    const curves = path.commands.filter((command) => command.type === "curve");
+    expect(curves.length).toBe(ops.length / 2);
+    for (const command of curves) {
+      if (command.type !== "curve") {
+        continue;
+      }
+      const data = [...command.control1, ...command.control2, ...command.point];
+      expect(
+        ops.some((op) =>
+          op.data.every(
+            (v, i) =>
+              Math.abs(data[i] - (v + (i % 2 ? element.y : element.x))) < 1e-7,
+          ),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it.each(["rectangle", "diamond", "ellipse"] as const)(
     "builds one continuous, closed %s outline and preserves rotation",
     (type) => {
       const element = {
@@ -135,6 +226,7 @@ describe("animation shaft geometry", () => {
           width: 200,
           height: 100,
           roundness: null,
+          roughness: 0,
         }),
         type,
       };
@@ -375,6 +467,7 @@ describe("animation shaft geometry", () => {
       width: 100,
       height: 100,
       roundness: null,
+      roughness: 0,
     });
     const path = getAnimatedLinearPath(element, mapFor(element));
     expect(path.length).toBe(200);
