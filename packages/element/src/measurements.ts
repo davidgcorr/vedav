@@ -4,6 +4,8 @@ import {
   applyDarkModeFilter,
 } from "@excalidraw/common";
 
+import { getRectangleOutline } from "./rectangleOutline";
+
 import { getCornerRadius } from "./utils";
 
 import type { ExcalidrawElement } from "./types";
@@ -114,6 +116,12 @@ export const supportsMeasurement = (
   side: MeasurementSide,
 ) => {
   if (!isMeasurableElement(element)) {
+    return false;
+  }
+  if (
+    getRectangleOutline(element) &&
+    (isAngleMeasurement(side) || side.startsWith("corner-radius-"))
+  ) {
     return false;
   }
   if (side === "radius") {

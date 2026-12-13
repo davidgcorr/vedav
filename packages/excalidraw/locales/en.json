@@ -1,4 +1,24 @@
 {
+  "rectangleOutline": {
+    "mode": "Mode",
+    "edit": "Edit outline",
+    "done": "Done",
+    "points": "Points",
+    "extrude": "Extrude",
+    "help": "Drag points to reshape. Click an edge to add a point. In Extrude mode, drag an edge outward or inward. Shift snaps movement. Delete removes the selected point. Escape finishes editing.",
+    "amount": "Distance",
+    "span": "Edge span",
+    "out": "Outward",
+    "in": "Inward",
+    "reset": "Reset rectangle",
+    "remove": "Remove point",
+    "invalid": "Edges cannot cross. Try a smaller movement.",
+    "presets": "Shapes",
+    "step": "Step",
+    "cross": "Cross",
+    "notch": "Notch",
+    "title": "Rectangle outline"
+  },
   "measurement": {
     "tool": "Measurement",
     "help": "Measurement help",

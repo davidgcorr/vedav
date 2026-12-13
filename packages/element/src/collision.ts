@@ -9,6 +9,7 @@ import {
   pointRotateRads,
   pointsEqual,
   polygonIncludesPoint,
+  polygonFromPoints,
   vectorFromPoint,
   vectorNormalize,
   vectorScale,
@@ -28,6 +29,11 @@ import type {
 } from "@excalidraw/math";
 
 import type { AppState, FrameNameBounds } from "@excalidraw/excalidraw/types";
+
+import {
+  getRectangleOutline,
+  rectangleOutlineToLocal,
+} from "./rectangleOutline";
 
 import { isPathALoop } from "./utils";
 import {
@@ -863,6 +869,14 @@ export const isPointInElement = (
     return false;
   }
 
+  const outline = getRectangleOutline(element);
+  if (outline) {
+    const local = rectangleOutlineToLocal(element, point);
+    return polygonIncludesPoint(
+      pointFrom<LocalPoint>(local[0], local[1]),
+      polygonFromPoints(outline.map((p) => pointFrom<LocalPoint>(p[0], p[1]))),
+    );
+  }
   if (isFreeDrawElement(element)) {
     // Test before the rotated-bounds check below: the smoothed fill can bulge
     // past the recorded points, and how much of it those bounds would clip

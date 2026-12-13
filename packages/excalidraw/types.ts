@@ -553,6 +553,10 @@ export interface AppState {
   /** Millimetres represented by one scene coordinate unit. */
   measurementScale: number;
   measurementMode: import("@excalidraw/element").MeasurementMode;
+  editingRectangleOutline: {
+    elementId: string;
+    pointIndex: number | null;
+  } | null;
   selectedMeasurement: {
     elementId: string;
     side: import("@excalidraw/element").MeasurementSide;

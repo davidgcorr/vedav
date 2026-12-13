@@ -21,6 +21,8 @@ import type { PointerDownState } from "@excalidraw/excalidraw/types";
 
 import type { Mutable } from "@excalidraw/common/utility-types";
 
+import { mirrorRectangleOutline } from "./rectangleOutline";
+
 import {
   getArrowLocalFixedPoints,
   unbindBindingElement,
@@ -950,6 +952,7 @@ export const resizeSingleElement = (
       ...newOrigin,
       width: Math.abs(nextWidth),
       height: Math.abs(nextHeight),
+      ...mirrorRectangleOutline(origElement, nextWidth < 0, nextHeight < 0),
       ...rescaledPoints,
     };
 
@@ -1449,6 +1452,7 @@ export const resizeMultipleElements = (
         startBinding?: ExcalidrawElbowArrowElement["startBinding"];
         endBinding?: ExcalidrawElbowArrowElement["endBinding"];
         fixedSegments?: ExcalidrawElbowArrowElement["fixedSegments"];
+        customData?: ExcalidrawElement["customData"];
       };
     }[] = [];
 
@@ -1487,6 +1491,7 @@ export const resizeMultipleElements = (
         height,
         angle,
         ...rescaledPoints,
+        ...mirrorRectangleOutline(orig, flipByX, flipByY),
       };
 
       if (isElbowArrow(orig)) {

@@ -47,6 +47,7 @@ export type ActionName =
   | "editLoop"
   | "insertMatrix"
   | "editMatrix"
+  | "editRectangleOutline"
   | "insertLatex"
   | "editLatex"
   | "insertArray"

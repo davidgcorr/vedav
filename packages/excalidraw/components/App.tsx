@@ -389,6 +389,8 @@ import {
   resolveColorTarget,
 } from "../actions/colorTargets";
 
+import { handleRectangleOutlineKeyDown } from "./RectangleOutline/actions";
+
 import {
   addMeasurement,
   handleMeasurementKeyDown,
@@ -5370,6 +5372,9 @@ class App extends React.Component<AppProps, AppState> {
         }
       }
 
+      if (handleRectangleOutlineKeyDown(this, event)) {
+        return;
+      }
       if (handleMeasurementKeyDown(this, event)) {
         return;
       }
@@ -5896,6 +5901,7 @@ class App extends React.Component<AppProps, AppState> {
 
     this.setState((prevState) => {
       const commonResets = {
+        editingRectangleOutline: null,
         selectedMeasurement: null,
         snapLines: prevState.snapLines.length ? [] : prevState.snapLines,
         originSnapOffset: null,
@@ -7856,6 +7862,9 @@ class App extends React.Component<AppProps, AppState> {
     }
 
     this.lastPointerDownEvent = event;
+    if (this.state.editingRectangleOutline) {
+      this.setState({ editingRectangleOutline: null });
+    }
     if (this.state.selectedMeasurement) {
       this.setState({ selectedMeasurement: null, openPopup: null });
     }

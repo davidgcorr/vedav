@@ -28,6 +28,8 @@ import type { AppState, NullableGridSize } from "@excalidraw/excalidraw/types";
 import type { MapEntry, Mutable } from "@excalidraw/common/utility-types";
 import type { Bounds } from "@excalidraw/common";
 
+import { getRectangleOutline } from "./rectangleOutline";
+
 import { getCenterForBounds } from "./bounds";
 import {
   getAllHoveredElementAtPoint,
@@ -3351,6 +3353,56 @@ export const getBindingSideMidPoint = (
     }
 
     return pointRotateRads(pointFrom(x, y), center, bindableElement.angle);
+  }
+
+  const outline = getRectangleOutline(bindableElement);
+  if (outline) {
+    const tx = side.includes("left")
+      ? 0
+      : side.includes("right")
+      ? bindableElement.width
+      : bindableElement.width / 2;
+    const ty = side.includes("top")
+      ? 0
+      : side.includes("bottom")
+      ? bindableElement.height
+      : bindableElement.height / 2;
+    const cx = bindableElement.width / 2;
+    const cy = bindableElement.height / 2;
+    const dx = tx - cx;
+    const dy = ty - cy;
+    const outside = pointRotateRads(
+      pointFrom<GlobalPoint>(
+        bindableElement.x + cx + dx * 4,
+        bindableElement.y + cy + dy * 4,
+      ),
+      center,
+      bindableElement.angle,
+    );
+    const opposite = pointRotateRads(
+      pointFrom<GlobalPoint>(
+        bindableElement.x + cx - dx * 4,
+        bindableElement.y + cy - dy * 4,
+      ),
+      center,
+      bindableElement.angle,
+    );
+    const intersections = intersectElementWithLineSegment(
+      bindableElement,
+      elementsMap,
+      lineSegment(outside, opposite),
+    );
+    const nearest = intersections.sort(
+      (a, b) => pointDistance(a, outside) - pointDistance(b, outside),
+    )[0];
+    if (!nearest) {
+      return null;
+    }
+    const distance = pointDistance(outside, opposite) || 1;
+    return pointFrom<GlobalPoint>(
+      nearest[0] + ((outside[0] - opposite[0]) / distance) * OFFSET,
+      nearest[1] + ((outside[1] - opposite[1]) / distance) * OFFSET,
+    );
   }
 
   if (isRectangularElement(bindableElement)) {

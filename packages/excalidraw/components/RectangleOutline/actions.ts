@@ -1,0 +1,116 @@
+import {
+  CaptureUpdateAction,
+  getEditableRectanglePoints,
+  rebaseRectangleOutline,
+  updateBoundElements,
+  handleBindTextResize,
+} from "@excalidraw/element";
+
+import type { OutlinePoint } from "@excalidraw/element";
+import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
+
+import type { AppClassProperties } from "../../types";
+
+export const updateRectangleOutline = (
+  app: AppClassProperties,
+  element: NonDeletedExcalidrawElement,
+  points: readonly OutlinePoint[],
+  commit = true,
+) => {
+  if (
+    !app.isInteractionEnabled() ||
+    element.type !== "rectangle" ||
+    element.locked ||
+    app.state.viewModeEnabled
+  ) {
+    return false;
+  }
+  const updates = rebaseRectangleOutline(element, points);
+  if (!updates) {
+    return false;
+  }
+  app.scene.mutateElement(element, updates);
+  handleBindTextResize(
+    element,
+    app.scene,
+    "se",
+    false,
+    false,
+    false,
+    app.renderEnvironment,
+  );
+  updateBoundElements(element, app.scene, {
+    renderEnvironment: app.renderEnvironment,
+  });
+  if (commit) {
+    app.syncActionResult({ captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+  }
+  return true;
+};
+
+export const handleRectangleOutlineKeyDown = (
+  app: AppClassProperties,
+  event: React.KeyboardEvent | KeyboardEvent,
+) => {
+  const editing = app.state.editingRectangleOutline;
+  if (!editing) {
+    return false;
+  }
+  if (event.key === "Escape" || event.key === "Enter") {
+    app.setAppState({ editingRectangleOutline: null });
+    event.preventDefault();
+    return true;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return false;
+  }
+  const element = app.scene.getNonDeletedElement(editing.elementId);
+  if (!element || element.locked || editing.pointIndex === null) {
+    return false;
+  }
+  const points = getEditableRectanglePoints(element);
+  const index = editing.pointIndex;
+  if (!points[index]) {
+    return false;
+  }
+  if (event.key === "Delete" || event.key === "Backspace") {
+    if (
+      points.length > 3 &&
+      updateRectangleOutline(
+        app,
+        element,
+        points.filter((_, i) => i !== index),
+      )
+    ) {
+      app.setAppState({
+        editingRectangleOutline: { ...editing, pointIndex: null },
+      });
+    }
+  } else if (
+    ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)
+  ) {
+    const distance = event.shiftKey ? 10 : 1;
+    const dx =
+      event.key === "ArrowLeft"
+        ? -distance
+        : event.key === "ArrowRight"
+        ? distance
+        : 0;
+    const dy =
+      event.key === "ArrowUp"
+        ? -distance
+        : event.key === "ArrowDown"
+        ? distance
+        : 0;
+    const p = points[index];
+    points[index] = [
+      p[0] + dx * Math.cos(element.angle) + dy * Math.sin(element.angle),
+      p[1] - dx * Math.sin(element.angle) + dy * Math.cos(element.angle),
+    ];
+    updateRectangleOutline(app, element, points);
+  } else {
+    return false;
+  }
+  event.preventDefault();
+  return true;
+};

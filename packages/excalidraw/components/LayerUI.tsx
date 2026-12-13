@@ -37,6 +37,8 @@ import {
   type ColorDefaultKey,
 } from "../actions/colorTargets";
 
+import { RectangleOutlineEditor } from "./RectangleOutline/RectangleOutlineEditor";
+
 import { MeasurementLayer } from "./Measurement/MeasurementLayer";
 
 import { NoteFooterEditor } from "./NoteFooterEditor";
@@ -676,6 +678,7 @@ const LayerUI = ({
         />
       )}
       <MeasurementLayer />
+      <RectangleOutlineEditor />
       <ActiveConfirmDialog />
       {defaultUIEnabled && appState.openDialog?.name === "elementLinkSelector" && (
         <ElementLinkDialog

@@ -1494,6 +1494,7 @@ export const restoreAppState = (
     )
       ? nextAppState.measurementMode
       : "linear",
+    editingRectangleOutline: null,
     selectedMeasurement: null,
     editingFrame: null,
   };

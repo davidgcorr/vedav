@@ -35,6 +35,12 @@ import type {
   Zoom,
 } from "@excalidraw/excalidraw/types";
 
+import {
+  getRectangleOutlineGeometry,
+  getOutlineEdgeNormal,
+  getRectangleOutline,
+} from "./rectangleOutline";
+
 import { elementCenterPoint, getDiamondPoints } from "./bounds";
 
 import { generateLinearCollisionShape } from "./shape";
@@ -257,6 +263,49 @@ export function deconstructRectanguloidElement(
       ? getStickyNoteCornerRadius(element)
       : getCornerRadius(Math.min(element.width, element.height), element);
 
+  const outline = getRectangleOutlineGeometry(element, radius);
+  if (outline) {
+    const points = getRectangleOutline(element)!;
+    const translated = (p: readonly [number, number], index: number) => {
+      const a = getOutlineEdgeNormal(
+        points,
+        (index + points.length - 1) % points.length,
+      );
+      const b = getOutlineEdgeNormal(points, index);
+      const denominator = 1 + a[0] * b[0] + a[1] * b[1];
+      const factor = denominator > 0.01 ? offset / denominator : offset;
+      return pointFrom<GlobalPoint>(
+        element.x + p[0] + (a[0] + b[0]) * factor,
+        element.y + p[1] + (a[1] + b[1]) * factor,
+      );
+    };
+    const corners = outline.map((corner, index) => {
+      const a = translated(corner.incoming, index);
+      const b = translated(corner.outgoing, index);
+      const v = translated(corner.point, index);
+      return curve(
+        a,
+        pointFrom<GlobalPoint>(
+          a[0] + (2 / 3) * (v[0] - a[0]),
+          a[1] + (2 / 3) * (v[1] - a[1]),
+        ),
+        pointFrom<GlobalPoint>(
+          b[0] + (2 / 3) * (v[0] - b[0]),
+          b[1] + (2 / 3) * (v[1] - b[1]),
+        ),
+        b,
+      );
+    });
+    const sides = corners.map((corner, index) =>
+      lineSegment<GlobalPoint>(
+        corner[3],
+        corners[(index + 1) % corners.length][0],
+      ),
+    );
+    const shape: ElementShape = [sides, radius ? corners : []];
+    setElementShapesCacheEntry(element, shape, offset);
+    return shape;
+  }
   if (radius === 0) {
     radius = 0.01;
   }

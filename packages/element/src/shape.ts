@@ -45,6 +45,12 @@ import type {
   SVGPathString,
 } from "@excalidraw/excalidraw/scene/types";
 
+import {
+  getRectangleOutline,
+  rectangleOutlinePath,
+  rectangleOutlineToWorld,
+} from "./rectangleOutline";
+
 import { elementWithCanvasCache } from "./renderElement";
 
 import {
@@ -931,6 +937,16 @@ const _generateElementShape = (
       // this is for rendering the stroke/bg of the embeddable, especially
       // when the src url is not set
 
+      const outlinePath = rectangleOutlinePath(
+        element,
+        getCornerRadius(Math.min(element.width, element.height), element),
+      );
+      if (outlinePath) {
+        return generator.path(
+          outlinePath,
+          generateRoughOptions(element, true, isDarkMode),
+        );
+      }
       if (element.roundness) {
         const w = element.width;
         const h = element.height;
@@ -1262,6 +1278,18 @@ export const getElementShape = <Point extends GlobalPoint | LocalPoint>(
   element: ExcalidrawElement,
   elementsMap: ElementsMap,
 ): GeometricShape<Point> => {
+  const outline = getRectangleOutline(element);
+  if (outline) {
+    return {
+      type: "polygon",
+      data: polygonFromPoints(
+        outline.map((p) => {
+          const world = rectangleOutlineToWorld(element, p);
+          return pointFrom<Point>(world[0], world[1]);
+        }),
+      ),
+    };
+  }
   switch (element.type) {
     case "rectangle":
     case "stickynote":

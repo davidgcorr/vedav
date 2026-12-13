@@ -52,6 +52,9 @@ const getHints = ({
 }: HintViewerProps & { altHeld: boolean }): null | string | string[] => {
   const { activeTool, isResizing, isRotating, lastPointerDownWith } = appState;
   const multiMode = appState.multiElement !== null;
+  if (appState.editingRectangleOutline) {
+    return null;
+  }
 
   if (
     appState.openSidebar?.name === DEFAULT_SIDEBAR.name &&
