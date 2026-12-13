@@ -480,6 +480,7 @@ export const ROUGHNESS = {
   architect: 0,
   artist: 1,
   cartoonist: 2,
+  expressive: 5,
 } as const;
 
 export type StrokeWidthKey = "thin" | "medium" | "bold";

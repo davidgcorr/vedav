@@ -7,6 +7,10 @@ import { t } from "../i18n";
 import { useUIAppState } from "../context/ui-appState";
 import { animationMarkers } from "../renderer/animationMarkers";
 
+import { DiagramOptionPicker } from "./DiagramOptionPicker";
+import { AnimationParameterSlider } from "./AnimationParameterSlider";
+import { AnimationIcon } from "./AnimationIcons";
+
 import { useApp, useExcalidrawSetAppState } from "./App";
 import { ColorPicker } from "./ColorPicker/ColorPicker";
 
@@ -91,54 +95,43 @@ export const LinearElementAnimationControls = ({
   };
   return (
     <div className="linear-element-animation-controls">
-      <label>
-        {typeLabel}
-        <select
-          aria-label={typeLabel}
-          data-testid={`${idPrefix}-type`}
-          value={type}
-          onChange={(event) => changeType(event.currentTarget.value)}
-        >
-          {type === "mixed" && (
-            <option value="mixed" disabled>
-              {t("labels.animationMixed")}
-            </option>
-          )}
-          <option value="none">{t("labels.animationNone")}</option>
-          <option value="dots">{t("labels.animationDots")}</option>
-          <option value="pulse">{t("labels.animationPulse")}</option>
-          <option value="dashes">{t("labels.animationDashes")}</option>
-          <option value="arrows">{t("labels.animationArrows")}</option>
-        </select>
-      </label>
+      <DiagramOptionPicker
+        label={typeLabel}
+        name={`${app.id}-${idPrefix}-type`}
+        testId={`${idPrefix}-type`}
+        value={type}
+        options={(
+          [
+            ["none", "animationNone"],
+            ["dots", "animationDots"],
+            ["pulse", "animationPulse"],
+            ["dashes", "animationDashes"],
+            ["arrows", "animationArrows"],
+          ] as const
+        ).map(([value, label]) => ({
+          value,
+          label: t(`labels.${label}`),
+          icon: <AnimationIcon kind={value} />,
+        }))}
+        onChange={changeType}
+      />
       {!!movingMarkers.length && (
-        <label>
-          {t("labels.animationMarker")}
-          <select
-            aria-label={t("labels.animationMarker")}
-            data-testid={`${idPrefix}-marker`}
-            value={marker}
-            onChange={(event) =>
-              onChange({
-                patch: {
-                  marker: event.currentTarget
-                    .value as LinearElementAnimation["marker"],
-                },
-              })
-            }
-          >
-            {marker === "mixed" && (
-              <option value="mixed" disabled>
-                {t("labels.animationMixed")}
-              </option>
-            )}
-            {animationMarkers.map((value) => (
-              <option key={value} value={value}>
-                {t(`labels.${markerLabels[value]}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DiagramOptionPicker
+          label={t("labels.animationMarker")}
+          name={`${app.id}-${idPrefix}-marker`}
+          testId={`${idPrefix}-marker`}
+          value={marker}
+          options={animationMarkers.map((value) => ({
+            value,
+            label: t(`labels.${markerLabels[value]}`),
+            icon: <AnimationIcon kind={value} />,
+          }))}
+          onChange={(value) =>
+            onChange({
+              patch: { marker: value as LinearElementAnimation["marker"] },
+            })
+          }
+        />
       )}
       <label>
         {t("labels.animationSpeed")}
@@ -183,72 +176,44 @@ export const LinearElementAnimationControls = ({
           />
         </div>
       )}
-      {(
-        [
-          ["amount", amount, 1, 50, 1, "animationAmount"],
-          ["size", size, 0.5, 4, 0.25, "animationSize"],
-        ] as const
-      ).map(([parameter, value, min, max, step, label]) => (
-        <label key={parameter}>
-          {t(`labels.${label}`)}
-          <span className="linear-element-animation-controls__speed">
-            <input
-              type="range"
-              aria-label={t(`labels.${label}`)}
-              data-testid={`${idPrefix}-${parameter}`}
-              min={min}
-              max={max}
-              step={step}
-              disabled={!enabled}
-              value={value === "mixed" ? min : value ?? 6}
-              aria-valuetext={
-                value === "mixed"
-                  ? t("labels.animationMixed")
-                  : value === undefined
-                  ? t("labels.animationAuto")
-                  : `${value}${parameter === "size" ? "×" : ""}`
-              }
-              onChange={(event) =>
-                onChange({
-                  patch: { [parameter]: Number(event.currentTarget.value) },
-                })
-              }
-            />
-            <output>
-              {value === "mixed"
-                ? t("labels.animationMixed")
-                : value === undefined
-                ? t("labels.animationAuto")
-                : `${value}${parameter === "size" ? "×" : ""}`}
-            </output>
-          </span>
-        </label>
-      ))}
-      <label>
-        {t("labels.animationDirection")}
-        <select
-          aria-label={t("labels.animationDirection")}
-          data-testid={`${idPrefix}-direction`}
-          disabled={!enabled}
-          value={direction}
-          onChange={(event) =>
-            onChange({
-              patch: {
-                direction: event.currentTarget
-                  .value as LinearElementAnimation["direction"],
-              },
-            })
-          }
-        >
-          {direction === "mixed" && (
-            <option value="mixed" disabled>
-              {t("labels.animationMixed")}
-            </option>
-          )}
-          <option value="forward">{t("labels.animationForward")}</option>
-          <option value="reverse">{t("labels.animationReverse")}</option>
-        </select>
-      </label>
+      <AnimationParameterSlider
+        parameter="amount"
+        value={amount}
+        disabled={!enabled}
+        testId={`${idPrefix}-amount`}
+        id={`${app.id}-${idPrefix}-amount`}
+        onChange={(amount) => onChange({ patch: { amount } })}
+      />
+      <AnimationParameterSlider
+        parameter="size"
+        value={size}
+        disabled={!enabled}
+        testId={`${idPrefix}-size`}
+        id={`${app.id}-${idPrefix}-size`}
+        onChange={(size) => onChange({ patch: { size } })}
+      />
+      <DiagramOptionPicker
+        label={t("labels.animationDirection")}
+        name={`${app.id}-${idPrefix}-direction`}
+        testId={`${idPrefix}-direction`}
+        disabled={!enabled}
+        value={direction}
+        options={(
+          [
+            ["forward", "animationForward"],
+            ["reverse", "animationReverse"],
+          ] as const
+        ).map(([value, label]) => ({
+          value,
+          label: t(`labels.${label}`),
+          icon: <AnimationIcon kind={value} />,
+        }))}
+        onChange={(value) =>
+          onChange({
+            patch: { direction: value as LinearElementAnimation["direction"] },
+          })
+        }
+      />
     </div>
   );
 };

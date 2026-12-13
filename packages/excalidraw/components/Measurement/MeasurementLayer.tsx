@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sceneCoordsToViewportCoords } from "@excalidraw/common";
 import {
   getMeasurementGeometry,
+  getMeasurementDragDelta,
   getMeasurementMode,
   getMeasurementItemBounds,
   getMeasurementLabel,
@@ -187,7 +188,8 @@ export const MeasurementLayer = () => {
       }
       const x = (next.clientX - start.x) / zoom;
       const y = (next.clientY - start.y) / zoom;
-      if (!moved && Math.hypot(x, y) * zoom < 3) {
+      const [localX, localY] = getMeasurementDragDelta(element, side, x, y);
+      if (!moved && Math.hypot(localX, localY) * zoom < 3) {
         return;
       }
       moved = true;
@@ -196,14 +198,8 @@ export const MeasurementLayer = () => {
         element.id,
         side,
         {
-          offsetX:
-            style.offsetX +
-            x * Math.cos(element.angle) +
-            y * Math.sin(element.angle),
-          offsetY:
-            style.offsetY -
-            x * Math.sin(element.angle) +
-            y * Math.cos(element.angle),
+          offsetX: style.offsetX + localX,
+          offsetY: style.offsetY + localY,
         },
         false,
       );

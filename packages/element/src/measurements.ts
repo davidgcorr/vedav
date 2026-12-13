@@ -239,7 +239,9 @@ export const getMeasurementStyle = (
       : "tick",
     end: ENDS.includes(value.end as MeasurementEnd)
       ? value.end!
-      : isAngleMeasurement(side) || isRadiusMeasurement(side)
+      : isRadiusMeasurement(side)
+      ? "none"
+      : isAngleMeasurement(side)
       ? "arrow"
       : "tick",
     fontFamily: [
@@ -509,8 +511,6 @@ export const getMeasurementGeometry = (
         edge = add(c, [Math.cos(theta) * r, Math.sin(theta) * r]);
       }
     }
-    a = add(c, shift);
-    b = add(edge, shift);
     const theta = side.startsWith("radius")
       ? side === "radius-x"
         ? 0
@@ -518,13 +518,17 @@ export const getMeasurementGeometry = (
         ? Math.PI / 2
         : style.radiusAngle
       : Math.atan2(edge[1] - c[1], edge[0] - c[0]);
-    const u = length
+    const outward = length
       ? direction(c, edge)
       : ([Math.cos(theta), Math.sin(theta)] as Point);
-    label = add(b, mul(u, 24));
-    lines.push([c, a], [edge, b], [a, b], [b, label]);
-    startDirection = direction(a, b);
-    endDirection = mul(startDirection, -1);
+    label = add(add(edge, mul(outward, 24)), shift);
+    // The arrow tip stays on the measured curve. Only the leader and label move.
+    a = edge;
+    const leader = direction(edge, label);
+    b = add(label, mul(leader, -10));
+    lines.push([c, edge], [a, b]);
+    startDirection = leader;
+    endDirection = mul(leader, -1);
   } else {
     let start: Point;
     let end: Point;
@@ -632,7 +636,29 @@ export const getMeasurementGeometry = (
     label: rotate(label),
     length,
     textAngle,
+    dragDirection:
+      isAngleMeasurement(side) || isRadiusMeasurement(side)
+        ? null
+        : direction([0, 0], [-(worldB[1] - worldA[1]), worldB[0] - worldA[0]]),
   };
+};
+/** Restrict linear quotes to their normal, then convert the movement into element coordinates. */
+export const getMeasurementDragDelta = (
+  element: ExcalidrawElement,
+  side: MeasurementSide,
+  x: number,
+  y: number,
+): Point => {
+  const normal = getMeasurementGeometry(element, side).dragDirection;
+  if (normal) {
+    const distance = x * normal[0] + y * normal[1];
+    x = normal[0] * distance;
+    y = normal[1] * distance;
+  }
+  return [
+    x * Math.cos(element.angle) + y * Math.sin(element.angle),
+    -x * Math.sin(element.angle) + y * Math.cos(element.angle),
+  ];
 };
 export const getMeasurementValue = (
   element: ExcalidrawElement,

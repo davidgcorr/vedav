@@ -121,7 +121,7 @@ export const validateTable = (value: unknown): TableData => {
     ) ||
     !Number.isFinite(data.roughness) ||
     data.roughness < 0 ||
-    data.roughness > 3 ||
+    data.roughness > 5 ||
     (data.strokeWidth !== undefined &&
       (!Number.isFinite(data.strokeWidth) ||
         data.strokeWidth < 0.5 ||

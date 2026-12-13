@@ -4,6 +4,7 @@ import {
   getMeasurements,
   getMeasurementStyle,
   getMeasurementValue,
+  getMeasurementDragDelta,
   getNearestMeasurementSide,
   isMeasurableElement,
   isAngleMeasurement,
@@ -458,12 +459,18 @@ export const handleMeasurementKeyDown = (
     }
     const step = event.shiftKey ? 10 : 1;
     const style = getMeasurementStyle(element, selected.side);
-    const cos = Math.cos(element.angle);
-    const sin = Math.sin(element.angle);
-    updateMeasurementStyle(app, element.id, selected.side, {
-      offsetX: style.offsetX + (delta[0] * cos + delta[1] * sin) * step,
-      offsetY: style.offsetY + (-delta[0] * sin + delta[1] * cos) * step,
-    });
+    const [x, y] = getMeasurementDragDelta(
+      element,
+      selected.side,
+      delta[0] * step,
+      delta[1] * step,
+    );
+    if (Math.hypot(x, y) > 1e-8) {
+      updateMeasurementStyle(app, element.id, selected.side, {
+        offsetX: style.offsetX + x,
+        offsetY: style.offsetY + y,
+      });
+    }
   }
   event.preventDefault();
   return true;

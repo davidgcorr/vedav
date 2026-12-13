@@ -282,7 +282,7 @@ const restoreLinearElementAnimation = (
     ...(isFiniteNumber(amount)
       ? { amount: clamp(Math.round(amount), 1, 50) }
       : {}),
-    ...(isFiniteNumber(size) ? { size: clamp(size, 0.5, 4) } : {}),
+    ...(isFiniteNumber(size) ? { size: clamp(size, 0.1, 4) } : {}),
     ...(animationMarkers.some((value) => value === marker)
       ? { marker: marker as LinearElementAnimation["marker"] }
       : {}),

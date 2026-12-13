@@ -1,4 +1,3 @@
-import { selectedDiagram, updateDiagramStyle } from "./diagramStyle";
 import { pointFrom } from "@excalidraw/math";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -128,6 +127,7 @@ import {
   SloppinessArchitectIcon,
   SloppinessArtistIcon,
   SloppinessCartoonistIcon,
+  SloppinessExpressiveIcon,
   StrokeWidthBaseIcon,
   StrokeWidthBoldIcon,
   StrokeWidthExtraBoldIcon,
@@ -174,6 +174,8 @@ import {
 } from "../hooks/useTextEditorFocus";
 
 import { getShortcutKey } from "../shortcut";
+
+import { selectedDiagram, updateDiagramStyle } from "./diagramStyle";
 
 import {
   getColorTargetAppStateUpdates,
@@ -394,7 +396,9 @@ export const actionChangeStrokeColor = register<
         ...getColorTargetAppStateUpdates(target, color),
       },
     );
-    if (diagramResult !== undefined) return diagramResult;
+    if (diagramResult !== undefined) {
+      return diagramResult;
+    }
 
     return {
       // a note and its label share one ink: coloring the label while editing
@@ -486,7 +490,9 @@ export const actionChangeBackgroundColor = register<
         ...getColorTargetAppStateUpdates(target, color),
       },
     );
-    if (diagramResult !== undefined) return diagramResult;
+    if (diagramResult !== undefined) {
+      return diagramResult;
+    }
 
     let nextElements;
 
@@ -759,7 +765,9 @@ export const actionChangeStrokeWidth = register<StrokeWidthKey>({
       { strokeWidth: getStrokeWidthByKey("rectangle", value) },
       { currentItemStrokeWidthKey: value },
     );
-    if (diagramResult !== undefined) return diagramResult;
+    if (diagramResult !== undefined) {
+      return diagramResult;
+    }
     return {
       elements: changeProperty(elements, appState, (el) =>
         newElementWith(el, {
@@ -848,6 +856,11 @@ export const actionChangeSloppiness = register<ExcalidrawElement["roughness"]>({
               value: 2,
               text: t("labels.cartoonist"),
               icon: SloppinessCartoonistIcon,
+            },
+            {
+              value: 5,
+              text: t("labels.expressive"),
+              icon: SloppinessExpressiveIcon,
             },
           ]}
           value={getFormValue(

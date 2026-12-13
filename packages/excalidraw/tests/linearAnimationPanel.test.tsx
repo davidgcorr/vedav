@@ -3,6 +3,8 @@ import { within } from "@testing-library/react";
 
 import { isLinearElement } from "@excalidraw/element";
 
+import { animationSliderPosition } from "../components/AnimationParameterSlider";
+
 import { Excalidraw } from "../index";
 import { restoreElements } from "../data/restore";
 import { animationMarkers } from "../renderer/animationMarkers";
@@ -13,6 +15,13 @@ import { API } from "./helpers/api";
 import { Keyboard } from "./helpers/ui";
 import { render, screen, fireEvent } from "./test-utils";
 
+const selectAnimation = (testId: string, value: string) => {
+  const radio = within(screen.getByTestId(testId))
+    .getAllByRole("radio")
+    .find((node) => (node as HTMLInputElement).value === value);
+  expect(radio).toBeDefined();
+  fireEvent.click(radio!);
+};
 const { h } = window;
 const getArrow = (id: string) => {
   const element = h.elements.find((element) => element.id === id)!;
@@ -31,15 +40,17 @@ describe("selected arrow animation controls", () => {
       API.setElements([arrow]);
       API.setSelectedElements([arrow]);
       expect(screen.queryByTestId("selection-animation-marker")).toBeNull();
-      fireEvent.change(screen.getByTestId("selection-animation-type"), {
-        target: { value: "arrows" },
-      });
-      expect(screen.getByTestId("selection-animation-marker")).toHaveValue(
-        "triangle",
-      );
-      fireEvent.change(screen.getByTestId("selection-animation-marker"), {
-        target: { value: marker },
-      });
+      selectAnimation("selection-animation-type", "arrows");
+      expect(
+        within(screen.getByTestId("selection-animation-marker")).getByRole(
+          "radio",
+          { checked: true },
+        ),
+      ).toHaveAttribute("value", "triangle");
+      if (marker === "triangle") {
+        selectAnimation("selection-animation-marker", "circle");
+      }
+      selectAnimation("selection-animation-marker", marker);
       const configured = getArrow(arrow.id);
       expect(configured.animation?.marker).toBe(marker);
       expect(
@@ -47,7 +58,9 @@ describe("selected arrow animation controls", () => {
           .animation,
       ).toEqual(configured.animation);
       Keyboard.undo();
-      expect(getArrow(arrow.id).animation?.marker).toBeUndefined();
+      expect(getArrow(arrow.id).animation?.marker).toBe(
+        marker === "triangle" ? "circle" : undefined,
+      );
       Keyboard.redo();
       expect(getArrow(arrow.id).animation?.marker).toBe(marker);
       const blob = await exportScene({
@@ -56,9 +69,7 @@ describe("selected arrow animation controls", () => {
       });
       const html = new TextDecoder().decode(await blobToArrayBuffer(blob));
       expect(html).toContain("animateMotion");
-      fireEvent.change(screen.getByTestId("selection-animation-type"), {
-        target: { value: "dots" },
-      });
+      selectAnimation("selection-animation-type", "dots");
       expect(screen.queryByTestId("selection-animation-marker")).toBeNull();
       expect(getArrow(arrow.id).animation?.marker).toBe(marker);
     },
@@ -102,9 +113,7 @@ describe("selected arrow animation controls", () => {
       screen.getByTestId("selected-animation-controls"),
     ).toBeInTheDocument();
     expect(screen.getByTestId("selection-animation-speed")).toBeDisabled();
-    fireEvent.change(screen.getByTestId("selection-animation-type"), {
-      target: { value: "dots" },
-    });
+    selectAnimation("selection-animation-type", "dots");
     expect(getArrow(arrow.id).animation).toEqual({
       type: "dots",
       speed: 3,
@@ -113,9 +122,7 @@ describe("selected arrow animation controls", () => {
     fireEvent.change(screen.getByTestId("selection-animation-speed"), {
       target: { value: "5" },
     });
-    fireEvent.change(screen.getByTestId("selection-animation-direction"), {
-      target: { value: "reverse" },
-    });
+    selectAnimation("selection-animation-direction", "reverse");
     expect(getArrow(arrow.id).animation).toEqual({
       type: "dots",
       speed: 5,
@@ -125,9 +132,7 @@ describe("selected arrow animation controls", () => {
     expect(getArrow(arrow.id).animation?.direction).toBe("forward");
     Keyboard.redo();
     expect(getArrow(arrow.id).animation?.direction).toBe("reverse");
-    fireEvent.change(screen.getByTestId("selection-animation-type"), {
-      target: { value: "none" },
-    });
+    selectAnimation("selection-animation-type", "none");
     expect(getArrow(arrow.id).animation).toBeNull();
   });
   it("updates multiple arrows while preserving unrelated animation parameters", async () => {
@@ -151,7 +156,12 @@ describe("selected arrow animation controls", () => {
     const third = API.createElement({ type: "line" });
     API.setElements([first, second, third]);
     API.setSelectedElements([first, second, third]);
-    expect(screen.getByTestId("selection-animation-type")).toHaveValue("mixed");
+    expect(
+      within(screen.getByTestId("selection-animation-type")).queryByRole(
+        "radio",
+        { checked: true },
+      ),
+    ).toBeNull();
     fireEvent.change(screen.getByTestId("selection-animation-speed"), {
       target: { value: "3" },
     });
@@ -166,9 +176,7 @@ describe("selected arrow animation controls", () => {
       direction: "reverse",
     });
     expect(getArrow(third.id).animation).toBeFalsy();
-    fireEvent.change(screen.getByTestId("selection-animation-type"), {
-      target: { value: "dashes" },
-    });
+    selectAnimation("selection-animation-type", "dashes");
     expect(getArrow(first.id).animation?.type).toBe("dashes");
     expect(getArrow(second.id).animation?.direction).toBe("reverse");
     expect(getArrow(third.id).animation).toEqual({
@@ -182,9 +190,7 @@ describe("selected arrow animation controls", () => {
     const arrow = API.createElement({ type: "arrow" });
     API.setElements([arrow]);
     API.setSelectedElements([arrow]);
-    fireEvent.change(screen.getByTestId("selection-animation-type"), {
-      target: { value: "arrows" },
-    });
+    selectAnimation("selection-animation-type", "arrows");
     fireEvent.click(
       within(screen.getByTestId("selection-animation-color")).getByTestId(
         "color-top-pick-#e03131",
@@ -196,7 +202,14 @@ describe("selected arrow animation controls", () => {
       ["size", "2.5"],
     ]) {
       fireEvent.change(screen.getByTestId(`selection-animation-${parameter}`), {
-        target: { value },
+        target: {
+          value: String(
+            animationSliderPosition(
+              parameter as "amount" | "size",
+              Number(value),
+            ),
+          ),
+        },
       });
     }
     const configured = getArrow(arrow.id);
@@ -231,7 +244,7 @@ describe("selected arrow animation controls", () => {
       speed: 3,
       direction: "forward",
       amount: 50,
-      size: 0.5,
+      size: 0.1,
     });
   });
   it("opens a separate standard palette and edits animation colors without changing stroke", async () => {
@@ -239,9 +252,7 @@ describe("selected arrow animation controls", () => {
     const arrow = API.createElement({ type: "arrow", strokeColor: "#1971c2" });
     API.setElements([arrow]);
     API.setSelectedElements([arrow]);
-    fireEvent.change(screen.getByTestId("selection-animation-type"), {
-      target: { value: "dots" },
-    });
+    selectAnimation("selection-animation-type", "dots");
     const picker = within(screen.getByTestId("selection-animation-color"));
     expect(picker.getAllByTestId(/^color-top-pick-/)).toHaveLength(5);
     fireEvent.click(picker.getByRole("button", { name: "Animation color" }));

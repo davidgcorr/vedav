@@ -7,6 +7,9 @@ import { useUIAppState } from "../context/ui-appState";
 import { t } from "../i18n";
 import { shapeAnimationTypes } from "../renderer/shapeAnimation";
 
+import { DiagramOptionPicker } from "./DiagramOptionPicker";
+import { AnimationIcon } from "./AnimationIcons";
+
 import { useApp, useExcalidrawSetAppState } from "./App";
 import { ColorPicker } from "./ColorPicker/ColorPicker";
 
@@ -58,38 +61,33 @@ export const ShapeAnimationControls = ({
       className="linear-element-animation-controls"
       data-testid="shape-animation-controls"
     >
-      <label>
-        {t("labels.animationShape")}
-        <select
-          aria-label={t("labels.animationShape")}
-          data-testid="shape-animation-type"
-          value={type}
-          onChange={(event) =>
-            onChange(
-              event.currentTarget.value === "none"
-                ? { shapeAnimation: null }
-                : {
-                    shapePatch: {
-                      type: event.currentTarget
-                        .value as ShapeElementAnimation["type"],
-                    },
-                  },
-            )
-          }
-        >
-          {type === "mixed" && (
-            <option value="mixed" disabled>
-              {t("labels.animationMixed")}
-            </option>
-          )}
-          <option value="none">{t("labels.animationNone")}</option>
-          {shapeAnimationTypes.map((type) => (
-            <option key={type} value={type}>
-              {t(`labels.${labels[type]}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <DiagramOptionPicker
+        label={t("labels.animationShape")}
+        name={`${app.id}-shape-animation-type`}
+        testId="shape-animation-type"
+        value={type}
+        options={[
+          {
+            value: "none",
+            label: t("labels.animationNone"),
+            icon: <AnimationIcon kind="none" />,
+          },
+          ...shapeAnimationTypes.map((value) => ({
+            value,
+            label: t(`labels.${labels[value]}`),
+            icon: <AnimationIcon kind={value} />,
+          })),
+        ]}
+        onChange={(value) =>
+          onChange(
+            value === "none"
+              ? { shapeAnimation: null }
+              : {
+                  shapePatch: { type: value as ShapeElementAnimation["type"] },
+                },
+          )
+        }
+      />
       <label>
         {t("labels.animationSpeed")}
         <span className="linear-element-animation-controls__speed">

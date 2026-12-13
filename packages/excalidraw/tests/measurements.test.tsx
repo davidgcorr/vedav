@@ -258,7 +258,7 @@ describe("side measurements", () => {
     expect(h.state.selectedElementIds).toEqual({});
     expect(h.state.selectedMeasurement?.side).toBe("top");
     Keyboard.keyPress("ArrowRight");
-    expect(getMeasurementStyle(h.elements[0], "top").offsetX).toBe(1);
+    expect(getMeasurementStyle(h.elements[0], "top").offsetX).toBe(0);
     Keyboard.withModifierKeys({ shift: true }, () =>
       Keyboard.keyPress("ArrowDown"),
     );
@@ -297,7 +297,7 @@ describe("side measurements", () => {
       clientY: 37,
     });
     expect(getMeasurementStyle(h.elements[0], "top")).toMatchObject({
-      offsetX: 70,
+      offsetX: 0,
       offsetY: -35,
     });
     expect(h.elements[0].x).toBe(100);
@@ -317,7 +317,7 @@ describe("side measurements", () => {
     });
     fireEvent.pointerCancel(window, { pointerId: 6 });
     expect(getMeasurementStyle(h.elements[0], "top")).toMatchObject({
-      offsetX: 70,
+      offsetX: 0,
       offsetY: -35,
     });
     Keyboard.undo();

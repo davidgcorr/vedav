@@ -1255,6 +1255,13 @@ export const SloppinessCartoonistIcon = createIcon(
   modifiedTablerIconProps,
 );
 
+export const SloppinessExpressiveIcon = createIcon(
+  <g strokeWidth="1.25" fill="none">
+    <path d="M2 14c4-7 6-1 8-7s-2 12 3 6 6-3 5-6M2 10c6 7 6-11 9-5s-1 11 7 6M4 16c3-10 8 5 9-7s3 7 5 5" />
+  </g>,
+  modifiedTablerIconProps,
+);
+
 export const strokeVariabilityConstantIcon = createIcon(
   <g>
     <path

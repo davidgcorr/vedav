@@ -13,6 +13,8 @@ import type {
   ElementsMap,
 } from "@excalidraw/element/types";
 
+import { animationSliderPosition } from "../components/AnimationParameterSlider";
+
 import { Excalidraw } from "../index";
 import { restoreElements } from "../data/restore";
 import { blobToArrayBuffer } from "../data/blob";
@@ -32,6 +34,13 @@ import { API } from "./helpers/api";
 import { Keyboard } from "./helpers/ui";
 import { render, screen, fireEvent } from "./test-utils";
 
+const selectAnimation = (testId: string, value: string) => {
+  const radio = within(screen.getByTestId(testId))
+    .getAllByRole("radio")
+    .find((node) => (node as HTMLInputElement).value === value);
+  expect(radio).toBeDefined();
+  fireEvent.click(radio!);
+};
 const { h } = window;
 const mapFor = (element: AnimatedPathElement) =>
   new Map([[element.id, element]]) as ElementsMap;
@@ -59,14 +68,10 @@ describe("shape and pencil animations", () => {
       });
       API.setElements([element]);
       API.setSelectedElements([element]);
-      fireEvent.change(screen.getByTestId("selection-animation-type"), {
-        target: { value: animation },
-      });
-      fireEvent.change(screen.getByTestId("selection-animation-direction"), {
-        target: { value: "reverse" },
-      });
+      selectAnimation("selection-animation-type", animation);
+      selectAnimation("selection-animation-direction", "reverse");
       fireEvent.change(screen.getByTestId("selection-animation-amount"), {
-        target: { value: "8" },
+        target: { value: String(animationSliderPosition("amount", 8)) },
       });
       const animated = selectedShape();
       expect(animated.animation).toEqual({
@@ -105,9 +110,7 @@ describe("shape and pencil animations", () => {
           : overlay.querySelector("path")!.getAttribute("d");
       expect(d).toMatch(/ Z$/);
       expect(page.querySelector('[fill="#a5d8ff"]')).not.toBeNull();
-      fireEvent.change(screen.getByTestId("selection-animation-type"), {
-        target: { value: "none" },
-      });
+      selectAnimation("selection-animation-type", "none");
       expect(selectedShape().animation).toBeNull();
     },
   );
@@ -119,9 +122,7 @@ describe("shape and pencil animations", () => {
       const element = API.createElement({ type, width: 100, height: 70 });
       API.setElements([element]);
       API.setSelectedElements([element]);
-      fireEvent.change(screen.getByTestId("shape-animation-type"), {
-        target: { value: "glow" },
-      });
+      selectAnimation("shape-animation-type", "glow");
       fireEvent.change(screen.getByTestId("shape-animation-speed"), {
         target: { value: "5" },
       });
@@ -150,9 +151,7 @@ describe("shape and pencil animations", () => {
       expect(selectedShape().shapeAnimation?.color).toBeUndefined();
       Keyboard.redo();
       expect(selectedShape().shapeAnimation?.color).toBe("#e03131");
-      fireEvent.change(screen.getByTestId("shape-animation-type"), {
-        target: { value: "none" },
-      });
+      selectAnimation("shape-animation-type", "none");
       expect(selectedShape().shapeAnimation).toBeNull();
     },
   );
@@ -164,12 +163,8 @@ describe("shape and pencil animations", () => {
     const arrow = API.createElement({ type: "arrow" });
     API.setElements([rectangle, locked, arrow]);
     API.setSelectedElements([rectangle, locked, arrow]);
-    fireEvent.change(screen.getByTestId("shape-animation-type"), {
-      target: { value: "bounce" },
-    });
-    fireEvent.change(screen.getByTestId("selection-animation-type"), {
-      target: { value: "arrows" },
-    });
+    selectAnimation("shape-animation-type", "bounce");
+    selectAnimation("selection-animation-type", "arrows");
     expect(
       h.elements.filter(isAnimatedShapeElement)[0].shapeAnimation?.type,
     ).toBe("bounce");
@@ -200,11 +195,9 @@ describe("shape and pencil animations", () => {
       });
       API.setElements([pencil]);
       API.setSelectedElements([pencil]);
-      fireEvent.change(screen.getByTestId("selection-animation-type"), {
-        target: { value: type },
-      });
+      selectAnimation("selection-animation-type", type);
       fireEvent.change(screen.getByTestId("selection-animation-amount"), {
-        target: { value: "4" },
+        target: { value: String(animationSliderPosition("amount", 4)) },
       });
       const animated = h.elements[0];
       if (animated.type !== "freedraw") {

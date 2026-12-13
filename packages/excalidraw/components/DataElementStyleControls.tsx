@@ -19,6 +19,7 @@ import {
   SloppinessArchitectIcon,
   SloppinessArtistIcon,
   SloppinessCartoonistIcon,
+  SloppinessExpressiveIcon,
   StrokeStyleDashedIcon,
   StrokeStyleDottedIcon,
   StrokeWidthBaseIcon,
@@ -275,6 +276,12 @@ export const DataElementRoughnessControls = ({
               text: t("labels.cartoonist"),
               icon: SloppinessCartoonistIcon,
               testId: "roughness-2",
+            },
+            {
+              value: 5,
+              text: t("labels.expressive"),
+              icon: SloppinessExpressiveIcon,
+              testId: "roughness-5",
             },
           ]}
           onChange={onChange}
