@@ -228,6 +228,7 @@ describe("matrices", () => {
 
   it("presents row and column fields in one size control", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     expect(
       within(screen.getByTestId("matrix-properties")).getAllByRole(
@@ -343,6 +344,7 @@ describe("matrices", () => {
 
   it("shows compact format icons with hover labels in the dialog and left panel", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
     const picker = dialog.getByRole("group", { name: "Matrix format" });
@@ -368,6 +370,7 @@ describe("matrices", () => {
 
   it("customizes stroke width for cells and every mathematical format, preserving it on edits and reload", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.click(dialog.getByRole("button", { name: "Insert matrix" }));
@@ -591,6 +594,7 @@ describe("matrices", () => {
 
   it("inserts large summarized brackets with diagonal dots and dimensions below, then edits the entry and color", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.click(
@@ -684,6 +688,7 @@ describe("matrices", () => {
     "renders the dimensional name %s and keeps it editable after reload",
     async (matrixName, latexName) => {
       await render(<Excalidraw />);
+      fireEvent.click(screen.getByTestId("toolbar-maths"));
       fireEvent.click(screen.getByTestId("toolbar-matrix"));
       const dialog = within(screen.getByTestId("matrix-properties"));
       fireEvent.click(
@@ -718,6 +723,7 @@ describe("matrices", () => {
 
   it("renames dimensional notation and retains the letter through resizing, format changes, and reload", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.click(
@@ -799,6 +805,7 @@ describe("matrices", () => {
 
   it("customizes native matrix colors and preserves them through value edits and format changes", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
     await chooseMatrixColor("Matrix color", "#1971c2");
@@ -1060,6 +1067,7 @@ describe("matrices", () => {
 
   it("fills square cells automatically and preserves individual edits on resize", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     const dialog = within(screen.getByTestId("matrix-properties"));
     fireEvent.change(dialog.getByLabelText("Values"), {
@@ -1145,6 +1153,7 @@ describe("matrices", () => {
 
   it("asks for dimensions and format before inserting square, editable cells", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-matrix"));
     expect(h.elements).toHaveLength(0);
     const dialog = within(screen.getByTestId("matrix-properties"));

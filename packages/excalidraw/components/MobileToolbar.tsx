@@ -7,6 +7,8 @@ import { t } from "../i18n";
 
 import { useTunnels } from "../context/tunnels";
 
+import { ShapePresets } from "./ShapePresets/ShapePresets";
+
 import DropdownMenu from "./dropdownMenu/DropdownMenu";
 import { ToolPopover } from "./ToolPopover";
 import {
@@ -252,12 +254,11 @@ export const MobileToolbar = ({
 
       <TriangleToolButton {...toolProps} />
       <SculptToolButton {...toolProps} />
-      {actionManager.renderAction("insertArray")}
-      {actionManager.renderAction("insertMatrix")}
+      <ShapePresets app={app} category="maths" />
+      <ShapePresets app={app} category="architecture" />
+
       {actionManager.renderAction("insertDataTable")}
-      {app.props.onOpenDataChart &&
-        actionManager.renderAction("insertDataChart")}
-      {actionManager.renderAction("insertLatex")}
+
       {actionManager.renderAction("insertMindMap")}
       {actionManager.renderAction("insertLoop")}
 

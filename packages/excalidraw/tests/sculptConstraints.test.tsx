@@ -109,7 +109,13 @@ const drag = (
   up(x + dx, y + dy);
 };
 const constraint = (
-  kind: "parallel" | "collinear" | "rightAngle" | "free",
+  kind:
+    | "parallel"
+    | "collinear"
+    | "rightAngle"
+    | "free"
+    | "horizontal"
+    | "vertical",
   edge = false,
 ) => {
   fireEvent.pointerMove(
@@ -158,6 +164,47 @@ describe("Sculpt editing constraints", () => {
       ).toBeCloseTo(0);
       expect(p.every(Number.isFinite)).toBe(true);
     }
+  });
+  it("aligns points and edges to canvas axes even when the shape is rotated", () => {
+    const polygon: OutlinePoint[] = [
+      [0, 0],
+      [140, 20],
+      [200, 110],
+      [0, 100],
+    ];
+    for (const rotation of [0, Math.PI / 6]) {
+      for (const mode of ["horizontal", "vertical"] as const) {
+        const aligned = alignSculptEdge(polygon, 0, mode, rotation);
+        const dx = aligned[1][0] - aligned[0][0];
+        const dy = aligned[1][1] - aligned[0][1];
+        expect(
+          mode === "horizontal"
+            ? dx * Math.sin(rotation) + dy * Math.cos(rotation)
+            : dx * Math.cos(rotation) - dy * Math.sin(rotation),
+        ).toBeCloseTo(0);
+        const p = constrainSculptPoint(
+          polygon,
+          1,
+          [150, -30],
+          mode,
+          90,
+          rotation,
+        );
+        expect(
+          mode === "horizontal"
+            ? p[0] * Math.sin(rotation) + p[1] * Math.cos(rotation)
+            : p[0] * Math.cos(rotation) - p[1] * Math.sin(rotation),
+        ).toBeCloseTo(0);
+      }
+    }
+  });
+  it("applies horizontal alignment immediately and keeps it during a later point drag", () => {
+    setup();
+    drag(screen.getByTestId("sculpt-corner-1"), 200, 200, 0, -30);
+    constraint("horizontal");
+    expect(worldPoint(1)).toEqual([200, 200]);
+    drag(screen.getByTestId("sculpt-corner-1"), 200, 200, 20, -40);
+    expect(worldPoint(1)).toEqual([220, 200]);
   });
   it("keeps numeric angles exact across acute, obtuse and straight constraints", () => {
     for (const degrees of [15, 60, 120.5, 175, 180]) {

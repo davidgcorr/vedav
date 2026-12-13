@@ -2,7 +2,13 @@ import { getOutlineEdgeNormal, offsetOutlineEdge } from "./rectangleOutline";
 
 import type { OutlinePoint } from "./rectangleOutline";
 
-export type SculptConstraint = "free" | "parallel" | "collinear" | "rightAngle";
+export type SculptConstraint =
+  | "free"
+  | "parallel"
+  | "collinear"
+  | "rightAngle"
+  | "horizontal"
+  | "vertical";
 export type SculptConstraintTarget = "point" | "edge";
 const sub = (a: OutlinePoint, b: OutlinePoint): OutlinePoint => [
   a[0] - b[0],
@@ -98,10 +104,15 @@ export const constrainSculptPoint = (
   proposed: OutlinePoint,
   mode: SculptConstraint,
   degrees = 90,
+  rotation = 0,
 ): OutlinePoint => {
   const n = points.length;
   const a = points[(index + n - 1) % n];
   const b = points[(index + 1) % n];
+  if (mode === "horizontal" || mode === "vertical") {
+    const angle = (mode === "vertical" ? Math.PI / 2 : 0) - rotation;
+    return projection(proposed, a, [Math.cos(angle), Math.sin(angle)]);
+  }
   if (mode === "collinear") {
     return projection(proposed, a, unit(sub(b, a)));
   }
@@ -175,6 +186,7 @@ export const alignSculptEdge = (
   points: readonly OutlinePoint[],
   index: number,
   mode: SculptConstraint,
+  rotation = 0,
 ): OutlinePoint[] => {
   if (mode === "collinear") {
     if (getCollinearSculptEdges(points, index).length > 1) {
@@ -199,20 +211,29 @@ export const alignSculptEdge = (
     result[candidates[0].joint] = candidates[0].point;
     return result;
   }
-  if (mode !== "parallel" && mode !== "rightAngle") {
+  const axis = mode === "horizontal" || mode === "vertical";
+  if (mode !== "parallel" && mode !== "rightAngle" && !axis) {
     return points.slice();
   }
   const n = points.length;
   const reference = getSculptReferenceEdge(points, index, "edge", mode);
-  if (reference === null) {
+  if (reference === null && !axis) {
     return points.slice();
   }
   const next = (index + 1) % n;
   const a = points[index];
   const b = points[next];
   const center = scale(add(a, b), 0.5);
-  const ref = unit(sub(points[(reference + 1) % n], points[reference]));
-  let direction: OutlinePoint = mode === "rightAngle" ? [-ref[1], ref[0]] : ref;
+  const ref =
+    reference === null
+      ? ([1, 0] as OutlinePoint)
+      : unit(sub(points[(reference + 1) % n], points[reference]));
+  const angle = (mode === "vertical" ? Math.PI / 2 : 0) - rotation;
+  let direction: OutlinePoint = axis
+    ? [Math.cos(angle), Math.sin(angle)]
+    : mode === "rightAngle"
+    ? [-ref[1], ref[0]]
+    : ref;
   if (dot(direction, sub(b, a)) < 0) {
     direction = scale(direction, -1);
   }
@@ -246,6 +267,7 @@ export const offsetConstrainedSculptEdge = (
   index: number,
   distance: number,
   mode: SculptConstraint,
+  rotation = 0,
 ): OutlinePoint[] => {
   if (mode === "collinear") {
     const edges = getCollinearSculptEdges(points, index);
@@ -258,7 +280,7 @@ export const offsetConstrainedSculptEdge = (
     );
   }
   return offsetOutlineEdge(
-    alignSculptEdge(points, index, mode),
+    alignSculptEdge(points, index, mode, rotation),
     index,
     distance,
   );
@@ -270,6 +292,7 @@ export const getSculptConstraintGuide = (
   target: SculptConstraintTarget,
   mode: SculptConstraint,
   degrees = 90,
+  rotation = 0,
 ): {
   lines: (readonly [OutlinePoint, OutlinePoint])[];
   circle?: { center: OutlinePoint; radius: number };
@@ -281,6 +304,17 @@ export const getSculptConstraintGuide = (
   if (target === "point") {
     const a = points[(index + n - 1) % n];
     const b = points[(index + 1) % n];
+    if (mode === "horizontal" || mode === "vertical") {
+      const p = constrainSculptPoint(
+        points,
+        index,
+        points[index],
+        mode,
+        degrees,
+        rotation,
+      );
+      return { lines: [[a, p]] };
+    }
     if (mode === "rightAngle") {
       if (degrees !== 90) {
         return {
@@ -323,10 +357,12 @@ export const getSculptConstraintGuide = (
     };
   }
   const ref = getSculptReferenceEdge(points, index, target, mode);
-  const aligned = alignSculptEdge(points, index, mode);
+  const aligned = alignSculptEdge(points, index, mode, rotation);
   return {
     lines: [
-      ...(ref === null ? [] : [[points[ref], points[(ref + 1) % n]] as const]),
+      ...(ref === null || mode === "horizontal" || mode === "vertical"
+        ? []
+        : [[points[ref], points[(ref + 1) % n]] as const]),
       [aligned[index], aligned[(index + 1) % n]],
     ],
   };

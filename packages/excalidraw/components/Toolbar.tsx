@@ -1,10 +1,13 @@
 import clsx from "clsx";
+
 import { useState } from "react";
 
 import { KEYS } from "@excalidraw/common";
 
 import { useTunnels } from "../context/tunnels";
 import { t } from "../i18n";
+
+import { ShapePresets } from "./ShapePresets/ShapePresets";
 
 import {
   useEditorInterface,
@@ -334,12 +337,11 @@ export const Toolbar = ({
         <TextToolButton {...toolProps} />
         <StickyNoteToolButton {...toolProps} />
         <EraserToolButton {...toolProps} />
-        {actionManager.renderAction("insertArray")}
-        {actionManager.renderAction("insertMatrix")}
+        <ShapePresets app={app} category="maths" />
+        <ShapePresets app={app} category="architecture" />
+
         {actionManager.renderAction("insertDataTable")}
-        {app.props.onOpenDataChart &&
-          actionManager.renderAction("insertDataChart")}
-        {actionManager.renderAction("insertLatex")}
+
         {actionManager.renderAction("insertMindMap")}
         {actionManager.renderAction("insertLoop")}
 

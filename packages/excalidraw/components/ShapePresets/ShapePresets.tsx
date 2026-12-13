@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from "react";
+import { Popover } from "radix-ui";
+
+import { t } from "../../i18n";
+import { useExcalidrawActionManager } from "../App";
+
+import { defaultPresetSettings, insertShapePreset } from "./data";
+
+import "./ShapePresets.scss";
+
+import type { PresetKind } from "./data";
+import type { AppClassProperties } from "../../types";
+
+const icon = (path: React.ReactNode) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {path}
+  </svg>
+);
+const icons = {
+  axes: icon(
+    <path d="M4 20h17m-3-3 3 3-3 3M5 21V3m-3 3 3-3 3 3M10 18v4m5-4v4M3 10h4M3 15h4" />,
+  ),
+  function: icon(
+    <>
+      <path d="M3 19h18M5 21V3M7 16c3 0 2-9 5-9s2 9 5 9 2-9 4-9" />
+    </>,
+  ),
+  wall: icon(<path d="M3 6h18v12H3zM3 12h18M9 6v6m6 0v6" />),
+  door: icon(<path d="M4 21V4h3v17m13 0V4h-3M7 4a13 13 0 0 1 13 13H7" />),
+  window: icon(<path d="M3 5h18v14H3zM3 10h18M3 14h18M12 5v14" />),
+};
+const architectureIcon = icon(
+  <path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7" />,
+);
+
+export const ShapePresets = ({
+  app,
+  category,
+}: {
+  app: AppClassProperties;
+  category: "maths" | "architecture";
+}) => {
+  const maths = category === "maths";
+  const actionManager = useExcalidrawActionManager();
+  const [open, setOpen] = useState(false);
+  const inserted = useRef(false);
+  useEffect(() => app.onPointerDownEmitter.on(() => setOpen(false)), [app]);
+  const options: PresetKind[] = maths
+    ? ["axes", "function"]
+    : ["wall", "door", "window"];
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        className={`ToolIcon ToolIcon_type_button ToolIcon_size_medium${
+          open ? " ToolIcon--checked" : ""
+        }`}
+        aria-label={t(`shapePresets.${category}`)}
+        title={t(`shapePresets.${category}`)}
+        data-testid={`toolbar-${category}`}
+        disabled={
+          !app.isInteractionEnabled() ||
+          app.state.viewModeEnabled ||
+          app.props.activeTool != null
+        }
+      >
+        <div className="ToolIcon__icon">
+          {maths ? icons.function : architectureIcon}
+        </div>
+      </Popover.Trigger>
+      <Popover.Content
+        className="shape-presets shape-presets--picker"
+        sideOffset={12}
+        collisionPadding={12}
+        onCloseAutoFocus={(event) => {
+          if (inserted.current) {
+            event.preventDefault();
+            inserted.current = false;
+          }
+        }}
+        aria-label={t(`shapePresets.${category}`)}
+      >
+        <h3>{t(`shapePresets.${category}`)}</h3>
+        <div className="shape-presets__elements">
+          {options.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              title={t(`shapePresets.${kind}`)}
+              aria-label={t(`shapePresets.${kind}`)}
+              onClick={() => {
+                inserted.current = true;
+                if (kind === "wall") {
+                  app.setActiveTool({ type: "custom", customType: "wall" });
+                  app.setAppState({
+                    selectedElementIds: {},
+                    selectedGroupIds: {},
+                    currentItemBackgroundColor:
+                      app.state.currentItemBackgroundColor === "transparent"
+                        ? "#ced4da"
+                        : app.state.currentItemBackgroundColor,
+                  });
+                } else {
+                  insertShapePreset(app, {
+                    ...defaultPresetSettings,
+                    kind,
+                    roughness: app.state.currentItemRoughness,
+                    ...(maths ? {} : { width: 160, height: 20 }),
+                  });
+                }
+                setOpen(false);
+              }}
+            >
+              {icons[kind]}
+              <span>{t(`shapePresets.${kind}`)}</span>
+            </button>
+          ))}
+        </div>
+        {maths && (
+          <div
+            className="shape-presets__existing"
+            onClick={() => {
+              inserted.current = true;
+              setOpen(false);
+            }}
+          >
+            {actionManager.renderAction("insertArray")}
+            {actionManager.renderAction("insertMatrix")}
+            {actionManager.renderAction("insertLatex")}
+            {app.props.onOpenDataChart &&
+              actionManager.renderAction("insertDataChart")}
+          </div>
+        )}
+      </Popover.Content>
+    </Popover.Root>
+  );
+};

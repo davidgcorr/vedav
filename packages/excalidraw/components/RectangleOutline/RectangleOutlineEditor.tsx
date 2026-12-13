@@ -296,7 +296,7 @@ export const RectangleOutlineEditor = () => {
         : modeFor(kind === "edge" ? "edge" : "point", index);
     const constrainedBase =
       kind === "edge"
-        ? alignSculptEdge(sourcePoints, index, constraint)
+        ? alignSculptEdge(sourcePoints, index, constraint, source.angle)
         : sourcePoints;
     const base = sourcePoints.slice();
     const sourceModes = getOutlinePointModes(source);
@@ -401,6 +401,7 @@ export const RectangleOutlineEditor = () => {
           index,
           amount,
           constraint,
+          source.angle,
         );
         nextRadii = undefined;
       } else if (kind === "corner") {
@@ -434,6 +435,7 @@ export const RectangleOutlineEditor = () => {
                 [point[0] + dx, point[1] + dy],
                 constraint,
                 editing?.constraintAngle,
+                source.angle,
               )
             : point,
         );
@@ -563,10 +565,17 @@ export const RectangleOutlineEditor = () => {
     setPinned(panel);
     const updated =
       toolbarTarget === "edge"
-        ? alignSculptEdge(points, panel.index, constraint)
+        ? alignSculptEdge(points, panel.index, constraint, element.angle)
         : points.map((point, index) =>
             index === panel.index
-              ? constrainSculptPoint(points, index, point, constraint, degrees)
+              ? constrainSculptPoint(
+                  points,
+                  index,
+                  point,
+                  constraint,
+                  degrees,
+                  element.angle,
+                )
               : point,
           );
     const changed = updated.some(
@@ -606,6 +615,7 @@ export const RectangleOutlineEditor = () => {
         guideContext.target,
         guideContext.mode,
         guideContext.degrees,
+        guideContext.element.angle,
       )
     : null;
   const guideViewport = (p: OutlinePoint) => {
@@ -954,7 +964,7 @@ export const RectangleOutlineEditor = () => {
           left={Math.max(
             8,
             Math.min(
-              state.width - (toolbarTarget === "point" ? 240 : 148),
+              state.width - (toolbarTarget === "point" ? 300 : 210),
               toolbarPoint[0] - 68,
             ),
           )}

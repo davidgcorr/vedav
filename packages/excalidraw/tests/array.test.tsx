@@ -40,6 +40,7 @@ const selectedArray = () =>
 describe("rough arrays", () => {
   it("keeps explanations in hover help and custom delimiter controls on one row", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const panel = screen.getByTestId("array-properties");
     expect(within(panel).getAllByRole("textbox")[0]).toHaveAccessibleName(
@@ -99,6 +100,7 @@ describe("rough arrays", () => {
   });
   it("uses the native color palette without revealing square cells in a bracketed vector", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     fireEvent.click(
       screen.getByRole("radio", { name: "Parentheses (values)" }),
@@ -128,6 +130,7 @@ describe("rough arrays", () => {
   });
   it("switches between editable cells, parentheses, and arbitrary custom delimiters without losing values or cell styling", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const original = selectedArray()!;
     const cell = original.cells[0];
@@ -196,6 +199,7 @@ describe("rough arrays", () => {
 
   it("stretches parentheses around vertical values and supports undo of custom delimiter changes", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     fireEvent.click(
       screen.getByRole("radio", { name: "Parentheses (values)" }),
@@ -234,6 +238,7 @@ describe("rough arrays", () => {
   });
   it("keeps typing focus and source formatting, and follows undo without reapplying the edit", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     expect(screen.queryByRole("button", { name: "Apply array" })).toBeNull();
     const editor = screen.getByLabelText("Values");
@@ -287,6 +292,7 @@ describe("rough arrays", () => {
     "applies a floating point vector without splitting numbers: %s",
     async (source) => {
       await render(<Excalidraw />);
+      fireEvent.click(screen.getByTestId("toolbar-maths"));
       fireEvent.click(screen.getByTestId("toolbar-array"));
       fireEvent.change(screen.getByLabelText("Values"), {
         target: { value: source },
@@ -301,6 +307,7 @@ describe("rough arrays", () => {
 
   it("renders the array icon at toolbar scale and inserts with V", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     const button = screen.getByTestId("toolbar-array");
     const icon = button.querySelector("svg")!;
     expect(icon).toHaveAttribute("viewBox", "0 0 24 24");
@@ -367,6 +374,7 @@ describe("rough arrays", () => {
 
   it("updates phrase cells automatically while typing", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     fireEvent.change(screen.getByLabelText("Values"), {
       target: { value: "The cat is red" },
@@ -404,6 +412,7 @@ describe("rough arrays", () => {
 
   it("inserts editable bound cells and applies vector layout and indices", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const group = selectedArray()!;
     expect(group.cells).toHaveLength(5);
@@ -434,6 +443,7 @@ describe("rough arrays", () => {
 
   it("undoes and redoes array edits as a single operation", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const group = selectedArray()!;
     fireEvent.change(screen.getByLabelText("Values"), {
@@ -453,6 +463,7 @@ describe("rough arrays", () => {
 
   it("retains cell identity, individual styles, size, rotation and canvas text edits", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const group = selectedArray()!;
     const cell = group.cells[0];
@@ -496,6 +507,7 @@ describe("rough arrays", () => {
 
   it("keeps duplicate arrays independent and rejects invalid input without changing the scene", async () => {
     await render(<Excalidraw />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-array"));
     const original = selectedArray()!;
     API.executeAction(actionDuplicateSelection);

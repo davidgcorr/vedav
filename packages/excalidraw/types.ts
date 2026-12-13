@@ -552,6 +552,7 @@ export interface AppState {
   gridSize: number;
   gridStep: number;
   /** Millimetres represented by one scene coordinate unit. */
+  wallThickness: number;
   measurementScale: number;
   measurementMode: import("@excalidraw/element").MeasurementMode;
   editingRectangleOutline: {

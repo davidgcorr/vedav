@@ -34,6 +34,10 @@ import { useTextEditorFocus } from "../hooks/useTextEditorFocus";
 import { actionToggleViewMode } from "../actions/actionToggleViewMode";
 
 import { DimensionsActions } from "./DimensionsActions";
+import {
+  ShapePresetProperties,
+  WallToolProperties,
+} from "./ShapePresets/ShapePresetProperties";
 
 import "./Actions.scss";
 
@@ -157,6 +161,13 @@ export const SelectedShapeActions = ({
     app,
   );
 
+  if (
+    appState.activeTool.type === "custom" &&
+    appState.activeTool.customType === "wall"
+  ) {
+    return <WallToolProperties renderAction={renderAction} />;
+  }
+
   // the bucket fill tool configures only the fill it creates: color, fill
   // style, and opacity (shared `currentItem*` values; no stroke properties)
   if (appState.activeTool.type === "bucketfill") {
@@ -183,6 +194,7 @@ export const SelectedShapeActions = ({
         predicates.fill &&
         renderAction("changeFillStyle")}
 
+      <ShapePresetProperties />
       {renderAction("editDataTable")}
       {renderAction("editLatex")}
       {renderAction("editMindMap")}
@@ -336,6 +348,7 @@ const CombinedShapeProperties = ({
               {predicates.sloppiness && <>{renderAction("changeSloppiness")}</>}
               {predicates.roundness && renderAction("changeRoundness")}
               {predicates.opacity && renderAction("changeOpacity")}
+              <ShapePresetProperties />
               {renderAction("editDataTable")}
               {renderAction("editLatex")}
               {renderAction("editMindMap")}
@@ -687,6 +700,12 @@ export const CompactShapeActions = ({
     app,
   );
   const { container } = useExcalidrawContainer();
+  if (
+    appState.activeTool.type === "custom" &&
+    appState.activeTool.customType === "wall"
+  ) {
+    return <WallToolProperties renderAction={renderAction} />;
+  }
 
   return (
     <div className="compact-shape-actions">
