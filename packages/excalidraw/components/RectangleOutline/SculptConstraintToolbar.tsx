@@ -1,7 +1,5 @@
-import {
-  getCollinearSculptEdges,
-  getSculptReferenceEdge,
-} from "@excalidraw/element";
+import { useEffect, useState } from "react";
+import { getSculptReferenceEdge } from "@excalidraw/element";
 
 import type {
   OutlinePoint,
@@ -31,6 +29,9 @@ export const SculptConstraintToolbar = ({
   index,
   target,
   mode,
+  pinned,
+  degrees,
+  onAngleChange,
   left,
   top,
   onChange,
@@ -42,69 +43,109 @@ export const SculptConstraintToolbar = ({
   index: number;
   target: SculptConstraintTarget;
   mode: SculptConstraint;
+  pinned: boolean;
+  degrees?: number;
+  onAngleChange: (degrees: number) => void;
   left: number;
   top: number;
   onChange: (mode: SculptConstraint) => void;
   onPreview: (mode: SculptConstraint | null) => void;
   onEnter: () => void;
   onLeave: () => void;
-}) => (
-  <div
-    className="sculpt-constraint-toolbar"
-    role="toolbar"
-    aria-label={t("rectangleOutline.constraints")}
-    style={{ left, top }}
-    onPointerDown={(event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    }}
-    onPointerEnter={onEnter}
-    onPointerLeave={() => {
-      onPreview(null);
-      onLeave();
-    }}
-    onFocus={onEnter}
-  >
-    {(["free", "parallel", "collinear", "rightAngle"] as const).map((value) => {
-      const disabled =
-        value === "parallel"
-          ? getSculptReferenceEdge(points, index, target, value) === null
-          : value === "collinear" && target === "edge"
-          ? getCollinearSculptEdges(points, index).length < 2
-          : false;
-      return (
-        <button
-          key={value}
-          type="button"
-          data-testid={`sculpt-constraint-${value}`}
-          aria-label={t(`rectangleOutline.constraint_${value}`)}
-          title={t(
-            disabled && value === "collinear"
-              ? "rectangleOutline.collinearHint"
-              : `rectangleOutline.constraint_${value}`,
-          )}
-          aria-pressed={value === mode}
-          disabled={disabled}
-          onPointerEnter={() => onPreview(value)}
-          onPointerLeave={() => onPreview(null)}
-          onClick={() => {
-            onChange(value);
-            onPreview(null);
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {icons[value]}
-          </svg>
-        </button>
-      );
-    })}
-  </div>
-);
+}) => {
+  const [angle, setAngle] = useState(String(degrees ?? 90));
+  useEffect(() => setAngle(String(degrees ?? 90)), [degrees]);
+  const commitAngle = (force = false) => {
+    const value = Number(angle);
+    if (angle.trim() && Number.isFinite(value) && value >= 1 && value <= 180) {
+      if (force || value !== degrees) {
+        onAngleChange(value);
+      }
+    } else {
+      setAngle(String(degrees ?? 90));
+    }
+  };
+  return (
+    <div
+      className={`sculpt-constraint-toolbar${pinned ? " is-pinned" : ""}`}
+      inert={!pinned}
+      role="toolbar"
+      aria-label={t("rectangleOutline.constraints")}
+      style={{ left, top }}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+      }}
+      onPointerEnter={onEnter}
+      onPointerLeave={() => {
+        onPreview(null);
+        onLeave();
+      }}
+      onFocus={onEnter}
+    >
+      {(["free", "parallel", "collinear", "rightAngle"] as const).map(
+        (value) => {
+          const disabled =
+            value === "parallel"
+              ? getSculptReferenceEdge(points, index, target, value) === null
+              : false;
+          return (
+            <button
+              key={value}
+              type="button"
+              data-testid={`sculpt-constraint-${value}`}
+              aria-label={t(`rectangleOutline.constraint_${value}`)}
+              title={t(`rectangleOutline.constraint_${value}`)}
+              aria-pressed={
+                value === mode &&
+                (value !== "rightAngle" || !degrees || degrees === 90)
+              }
+              disabled={disabled}
+              onPointerEnter={() => onPreview(value)}
+              onPointerLeave={() => onPreview(null)}
+              onClick={() => {
+                onChange(value);
+                onPreview(null);
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {icons[value]}
+              </svg>
+            </button>
+          );
+        },
+      )}
+      {target === "point" && (
+        <label className="sculpt-angle-input">
+          <input
+            type="number"
+            min={1}
+            max={180}
+            step="any"
+            aria-label={t("stats.angle")}
+            value={angle}
+            onChange={(event) => setAngle(event.target.value)}
+            onBlur={() => commitAngle()}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitAngle(true);
+              } else if (event.key === "Escape") {
+                setAngle(String(degrees ?? 90));
+              }
+            }}
+          />
+          <span aria-hidden="true">°</span>
+        </label>
+      )}
+    </div>
+  );
+};

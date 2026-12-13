@@ -97,6 +97,7 @@ export const constrainSculptPoint = (
   index: number,
   proposed: OutlinePoint,
   mode: SculptConstraint,
+  degrees = 90,
 ): OutlinePoint => {
   const n = points.length;
   const a = points[(index + n - 1) % n];
@@ -116,6 +117,46 @@ export const constrainSculptPoint = (
     );
   }
   if (mode === "rightAngle") {
+    if (degrees !== 90) {
+      if (degrees === 180) {
+        return projection(proposed, a, unit(sub(b, a)));
+      }
+      // A fixed angle subtended by the neighbours lies on two circular arcs.
+      const theta = (Math.max(1, Math.min(179, degrees)) * Math.PI) / 180;
+      const midpoint = scale(add(a, b), 0.5);
+      const chord = sub(b, a);
+      const half = Math.hypot(...chord) / 2;
+      const normal = unit([-chord[1], chord[0]]);
+      const radius = half / Math.sin(theta);
+      const candidates: OutlinePoint[] = [];
+      for (const sign of [-1, 1]) {
+        const center = add(
+          midpoint,
+          scale(normal, (sign * half) / Math.tan(theta)),
+        );
+        let direction = sub(proposed, center);
+        if (Math.hypot(...direction) < 1e-8) {
+          direction = normal;
+        }
+        for (const side of [-1, 1]) {
+          const p = add(center, scale(unit(direction), side * radius));
+          const u = unit(sub(a, p));
+          const v = unit(sub(b, p));
+          if (
+            Math.abs(Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) - theta) <
+            1e-6
+          ) {
+            candidates.push(p);
+          }
+        }
+      }
+      return (
+        candidates.sort(
+          (p, q) =>
+            Math.hypot(...sub(p, proposed)) - Math.hypot(...sub(q, proposed)),
+        )[0] ?? points[index]
+      );
+    }
     const center = scale(add(a, b), 0.5);
     const radius = Math.hypot(...sub(b, a)) / 2;
     let direction = sub(proposed, center);
@@ -123,8 +164,7 @@ export const constrainSculptPoint = (
       direction = sub(points[index], center);
     }
     if (Math.hypot(...direction) < 1e-8) {
-      const ab = sub(b, a);
-      direction = [-ab[1], ab[0]];
+      direction = getOutlineEdgeNormal(points, (index + n - 1) % n);
     }
     return add(center, scale(unit(direction), radius));
   }
@@ -136,6 +176,29 @@ export const alignSculptEdge = (
   index: number,
   mode: SculptConstraint,
 ): OutlinePoint[] => {
+  if (mode === "collinear") {
+    if (getCollinearSculptEdges(points, index).length > 1) {
+      return points.slice();
+    }
+    const n = points.length;
+    // Straighten the nearer joint between this edge and an adjacent edge.
+    const joints = [index, (index + 1) % n];
+    const candidates = joints
+      .map((joint) => {
+        const a = points[(joint + n - 1) % n];
+        const b = points[(joint + 1) % n];
+        const point = projection(points[joint], a, unit(sub(b, a)));
+        return {
+          joint,
+          point,
+          distance: Math.hypot(...sub(point, points[joint])),
+        };
+      })
+      .sort((a, b) => a.distance - b.distance);
+    const result = points.slice();
+    result[candidates[0].joint] = candidates[0].point;
+    return result;
+  }
   if (mode !== "parallel" && mode !== "rightAngle") {
     return points.slice();
   }
@@ -206,6 +269,7 @@ export const getSculptConstraintGuide = (
   index: number,
   target: SculptConstraintTarget,
   mode: SculptConstraint,
+  degrees = 90,
 ): {
   lines: (readonly [OutlinePoint, OutlinePoint])[];
   circle?: { center: OutlinePoint; radius: number };
@@ -218,6 +282,14 @@ export const getSculptConstraintGuide = (
     const a = points[(index + n - 1) % n];
     const b = points[(index + 1) % n];
     if (mode === "rightAngle") {
+      if (degrees !== 90) {
+        return {
+          lines: [
+            [a, points[index]],
+            [points[index], b],
+          ],
+        };
+      }
       return {
         lines: [[a, b]],
         circle: {

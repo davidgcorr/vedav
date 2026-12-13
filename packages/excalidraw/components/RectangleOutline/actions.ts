@@ -128,6 +128,7 @@ export const handleRectangleOutlineKeyDown = (
         p[1] - dx * Math.sin(element.angle) + dy * Math.cos(element.angle),
       ],
       editing.constraint ?? "free",
+      editing.constraintAngle,
     );
     if (Math.hypot(points[index][0] - p[0], points[index][1] - p[1]) > 1e-8) {
       updateRectangleOutline(app, element, points);

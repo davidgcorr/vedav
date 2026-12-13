@@ -559,6 +559,7 @@ export interface AppState {
     pointIndex: number | null;
     edgeIndex?: number;
     constraint?: import("@excalidraw/element").SculptConstraint;
+    constraintAngle?: number;
   } | null;
   selectedMeasurement: {
     elementId: string;

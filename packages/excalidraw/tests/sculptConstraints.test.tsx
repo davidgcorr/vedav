@@ -116,6 +116,9 @@ const constraint = (
     screen.getByTestId(edge ? "sculpt-edge-0" : "sculpt-corner-1"),
     { clientX: edge ? 125 : 200, clientY: 200 },
   );
+  const handle = screen.getByTestId(edge ? "sculpt-edge-0" : "sculpt-corner-1");
+  down(handle, edge ? 125 : 200, 200);
+  up(edge ? 125 : 200, 200);
   fireEvent.click(screen.getByTestId(`sculpt-constraint-${kind}`));
 };
 
@@ -155,6 +158,45 @@ describe("Sculpt editing constraints", () => {
       ).toBeCloseTo(0);
       expect(p.every(Number.isFinite)).toBe(true);
     }
+  });
+  it("keeps numeric angles exact across acute, obtuse and straight constraints", () => {
+    for (const degrees of [15, 60, 120.5, 175, 180]) {
+      for (const proposed of [
+        [100, -20],
+        [130, -60],
+        [100, 0],
+      ] as OutlinePoint[]) {
+        const p = constrainSculptPoint(
+          initial,
+          1,
+          proposed,
+          "rightAngle",
+          degrees,
+        );
+        const a = [initial[0][0] - p[0], initial[0][1] - p[1]];
+        const b = [initial[2][0] - p[0], initial[2][1] - p[1]];
+        const cosine =
+          (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b));
+        expect(
+          (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI,
+        ).toBeCloseTo(degrees);
+      }
+    }
+  });
+  it("applies edge parallelism and collinearity immediately without a drag", () => {
+    setup();
+    drag(screen.getByTestId("sculpt-corner-1"), 200, 200, 0, -30);
+    constraint("parallel", true);
+    let p = getRectangleOutline(h.elements[0])!;
+    expect(p[0][1]).toBeCloseTo(p[1][1]);
+    Keyboard.undo();
+    expect(worldPoint(1)).toEqual([200, 170]);
+    constraint("collinear", true);
+    p = getRectangleOutline(h.elements[0])!;
+    expect(p[0][1]).toBeCloseTo(p[1][1]);
+    expect(p[1][1]).toBeCloseTo(p[2][1]);
+    Keyboard.undo();
+    expect(worldPoint(1)).toEqual([200, 170]);
   });
   it("moves collinear split segments as a single wall while preserving the breakpoint", () => {
     expect(getCollinearSculptEdges(initial, 0)).toEqual([0, 1]);
@@ -224,8 +266,10 @@ describe("Sculpt editing constraints", () => {
   it("applies a 90° point lock and a collinear edge lock from the toolbar", () => {
     setup();
     constraint("rightAngle");
+    expect(getMeasurementValue(h.elements[0], "angle-1")).toBeCloseTo(90);
     drag(screen.getByTestId("sculpt-corner-1"), 200, 200, 0, -30);
     expect(getMeasurementValue(h.elements[0], "angle-1")).toBeCloseTo(90);
+    Keyboard.undo();
     Keyboard.undo();
     constraint("collinear", true);
     drag(screen.getByTestId("sculpt-edge-0"), 125, 200, 0, -40);
@@ -233,6 +277,57 @@ describe("Sculpt editing constraints", () => {
     expect([worldPoint(0)[1], worldPoint(1)[1], worldPoint(2)[1]]).toEqual([
       160, 160, 160,
     ]);
+  });
+  it("pins the faint hover panel on click-release and retains it after leaving", () => {
+    vi.useFakeTimers();
+    setup();
+    const edge = screen.getByTestId("sculpt-edge-0");
+    fireEvent.pointerMove(edge, { clientX: 125, clientY: 200 });
+    expect(
+      screen.getByRole("toolbar", { name: "Geometric constraints" }),
+    ).not.toHaveClass("is-pinned");
+    down(edge, 125, 200);
+    expect(
+      screen.queryByRole("toolbar", { name: "Geometric constraints" }),
+    ).not.toBeInTheDocument();
+    up(125, 200);
+    const panel = screen.getByRole("toolbar", {
+      name: "Geometric constraints",
+    });
+    expect(panel).toHaveClass("is-pinned");
+    fireEvent.pointerLeave(panel);
+    act(() => vi.advanceTimersByTime(500));
+    expect(panel).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      screen.queryByRole("toolbar", { name: "Geometric constraints" }),
+    ).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+  it("straightens a bent point immediately on click and supports undo", () => {
+    setup();
+    drag(screen.getByTestId("sculpt-corner-1"), 200, 200, 0, -30);
+    constraint("collinear");
+    expect(worldPoint(1)).toEqual([200, 200]);
+    Keyboard.undo();
+    expect(worldPoint(1)).toEqual([200, 170]);
+  });
+  it("applies numeric corner angles on Enter and retains the angle during movement", () => {
+    setup();
+    down(screen.getByTestId("sculpt-corner-1"), 200, 200);
+    up(200, 200);
+    const input = screen.getByRole("spinbutton", { name: "Angle" });
+    fireEvent.change(input, { target: { value: "120.5" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(getMeasurementValue(h.elements[0], "angle-1")).toBeCloseTo(120.5);
+    const p = worldPoint(1);
+    drag(screen.getByTestId("sculpt-corner-1"), p[0], p[1], 20, -20);
+    expect(getMeasurementValue(h.elements[0], "angle-1")).toBeCloseTo(120.5);
+    Keyboard.keyPress("ArrowRight");
+    expect(getMeasurementValue(h.elements[0], "angle-1")).toBeCloseTo(120.5);
+    fireEvent.change(input, { target: { value: "999" } });
+    fireEvent.blur(input);
+    expect(getMeasurementValue(h.elements[0], "angle-1")).toBeCloseTo(120.5);
   });
   it("hides the cursor during a wall drag and restores it on release, cancel and Escape", () => {
     setup();

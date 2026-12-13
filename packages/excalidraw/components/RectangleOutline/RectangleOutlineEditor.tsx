@@ -7,6 +7,7 @@ import {
   CaptureUpdateAction,
   deepCopyElement,
   getCornerRadius,
+  getMeasurementValue,
   getEditableRectanglePoints,
   getOutlineCornerRadii,
   getOutlineCornerLimit,
@@ -82,6 +83,7 @@ export const RectangleOutlineEditor = () => {
       ? target
       : null;
   const [hover, setHover] = useState<Hover | null>(null);
+  const [pinned, setPinned] = useState<Hover | null>(null);
   const [dragging, setDragging] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -99,6 +101,7 @@ export const RectangleOutlineEditor = () => {
     index: number;
     target: SculptConstraintTarget;
     mode: SculptConstraint;
+    degrees?: number;
   } | null>(null);
   const keepHover = () => {
     if (hoverTimer.current !== null) {
@@ -120,6 +123,7 @@ export const RectangleOutlineEditor = () => {
   useEffect(() => {
     setHover(null);
     setSplitCue(null);
+    setPinned(null);
     setPreviewConstraint(null);
     return () => {
       if (hoverTimer.current !== null) {
@@ -147,6 +151,28 @@ export const RectangleOutlineEditor = () => {
     const timer = app.ownerWindow.setTimeout(() => setSplitCue(null), 900);
     return () => app.ownerWindow.clearTimeout(timer);
   }, [app, splitCue]);
+  useEffect(() => {
+    if (!pinned) {
+      return;
+    }
+    const dismiss = (event: PointerEvent) => {
+      if (!layerRef.current?.contains(event.target as Node)) {
+        setPinned(null);
+      }
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPinned(null);
+        setHover(null);
+      }
+    };
+    app.ownerDocument.addEventListener("pointerdown", dismiss, true);
+    app.ownerDocument.addEventListener("keydown", key);
+    return () => {
+      app.ownerDocument.removeEventListener("pointerdown", dismiss, true);
+      app.ownerDocument.removeEventListener("keydown", key);
+    };
+  }, [app, pinned]);
   if (!element) {
     return null;
   }
@@ -236,6 +262,7 @@ export const RectangleOutlineEditor = () => {
     event.preventDefault();
     event.stopPropagation();
     gesture.current?.cancel();
+    setPinned(null);
     keepHover();
     setSplitCue(null);
     setPreviewConstraint(null);
@@ -309,6 +336,7 @@ export const RectangleOutlineEditor = () => {
         pointIndex: kind === "edge" ? null : pointIndex,
         edgeIndex: kind === "edge" ? index : undefined,
         constraint,
+        constraintAngle: editing?.constraintAngle,
       },
       selectedMeasurement: null,
       openPopup: null,
@@ -320,6 +348,7 @@ export const RectangleOutlineEditor = () => {
         index,
         target: kind === "edge" ? "edge" : "point",
         mode: constraint,
+        degrees: editing?.constraintAngle,
       });
     }
     setInvalid(false);
@@ -404,6 +433,7 @@ export const RectangleOutlineEditor = () => {
                 pointIndex,
                 [point[0] + dx, point[1] + dy],
                 constraint,
+                editing?.constraintAngle,
               )
             : point,
         );
@@ -457,6 +487,19 @@ export const RectangleOutlineEditor = () => {
       if (next.pointerId === event.pointerId) {
         end(false);
         if (
+          Math.hypot(
+            next.clientX - event.clientX,
+            next.clientY - event.clientY,
+          ) <= 3 &&
+          valid
+        ) {
+          setPinned(
+            kind === "midpoint"
+              ? { kind: "point", index: pointIndex, point: handle.point }
+              : handle,
+          );
+        }
+        if (
           kind === "midpoint" &&
           Math.hypot(
             next.clientX - event.clientX,
@@ -504,17 +547,56 @@ export const RectangleOutlineEditor = () => {
       );
     }
   }
-  const toolbarTarget = active?.kind === "edge" ? "edge" : "point";
-  const toolbarMode = active ? modeFor(toolbarTarget, active.index) : "free";
-  const toolbarPoint = marker;
+  const panel = pinned && pinned.index < points.length ? pinned : active;
+  const toolbarTarget = panel?.kind === "edge" ? "edge" : "point";
+  const toolbarMode = panel ? modeFor(toolbarTarget, panel.index) : "free";
+  const toolbarPoint = panel
+    ? viewport(
+        toolbarTarget === "point" ? points[panel.index] : midpoint(panel.index),
+      )
+    : null;
+  const applyConstraint = (constraint: SculptConstraint, degrees = 90) => {
+    if (!panel) {
+      return;
+    }
+    keepHover();
+    setPinned(panel);
+    const updated =
+      toolbarTarget === "edge"
+        ? alignSculptEdge(points, panel.index, constraint)
+        : points.map((point, index) =>
+            index === panel.index
+              ? constrainSculptPoint(points, index, point, constraint, degrees)
+              : point,
+          );
+    const changed = updated.some(
+      (point, i) =>
+        Math.hypot(point[0] - points[i][0], point[1] - points[i][1]) > 1e-8,
+    );
+    if (changed && !updateRectangleOutline(app, element, updated)) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    app.setAppState({
+      editingRectangleOutline: {
+        elementId: element.id,
+        pointIndex: toolbarTarget === "point" ? panel.index : null,
+        edgeIndex: toolbarTarget === "edge" ? panel.index : undefined,
+        constraint,
+        constraintAngle: constraint === "rightAngle" ? degrees : undefined,
+      },
+    });
+  };
   const guideContext =
     guideSource ??
-    (active && active.kind !== "midpoint"
+    (panel && panel.kind !== "midpoint"
       ? {
           element,
-          index: active.index,
+          index: panel.index,
           target: toolbarTarget,
           mode: previewConstraint ?? toolbarMode,
+          degrees: previewConstraint ? 90 : editing?.constraintAngle,
         }
       : null);
   const guide = guideContext
@@ -523,6 +605,7 @@ export const RectangleOutlineEditor = () => {
         guideContext.index,
         guideContext.target,
         guideContext.mode,
+        guideContext.degrees,
       )
     : null;
   const guideViewport = (p: OutlinePoint) => {
@@ -854,30 +937,34 @@ export const RectangleOutlineEditor = () => {
             </g>
           )}
       </svg>
-      {active && active.kind !== "midpoint" && toolbarPoint && !dragging && (
+      {panel && panel.kind !== "midpoint" && toolbarPoint && !dragging && (
         <SculptConstraintToolbar
           points={points}
-          index={active.index}
+          key={`${element.id}-${toolbarTarget}-${panel.index}`}
+          index={panel.index}
+          pinned={!!pinned}
+          degrees={
+            toolbarMode === "rightAngle"
+              ? editing?.constraintAngle ?? 90
+              : getMeasurementValue(element, `angle-${panel.index}`)
+          }
+          onAngleChange={(degrees) => applyConstraint("rightAngle", degrees)}
           target={toolbarTarget}
           mode={toolbarMode}
-          left={Math.max(8, Math.min(state.width - 148, toolbarPoint[0] - 68))}
+          left={Math.max(
+            8,
+            Math.min(
+              state.width - (toolbarTarget === "point" ? 240 : 148),
+              toolbarPoint[0] - 68,
+            ),
+          )}
           top={
             toolbarPoint[1] < 118 ? toolbarPoint[1] + 24 : toolbarPoint[1] - 48
           }
           onEnter={keepHover}
           onLeave={leaveHover}
           onPreview={setPreviewConstraint}
-          onChange={(constraint) => {
-            keepHover();
-            app.setAppState({
-              editingRectangleOutline: {
-                elementId: element.id,
-                pointIndex: toolbarTarget === "point" ? active.index : null,
-                edgeIndex: toolbarTarget === "edge" ? active.index : undefined,
-                constraint,
-              },
-            });
-          }}
+          onChange={applyConstraint}
         />
       )}
     </div>
