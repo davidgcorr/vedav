@@ -26,6 +26,22 @@
     circle.sculpt-corner-hit {
       stroke: none;
     }
+    .sculpt-marker.sculpt-affordance {
+      opacity: 0.25;
+      transition: opacity 120ms ease;
+      &.is-active {
+        opacity: 1;
+      }
+      .sculpt-affordance-hit {
+        fill: transparent;
+        stroke: none;
+        pointer-events: all;
+        touch-action: none;
+      }
+      &.is-dynamic .sculpt-affordance-hit {
+        pointer-events: none;
+      }
+    }
     .sculpt-marker {
       pointer-events: none;
       color: var(--color-primary);

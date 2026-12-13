@@ -30,7 +30,12 @@ import { updateRectangleOutline } from "./actions";
 import "./RectangleOutline.scss";
 
 type HandleKind = "midpoint" | "edge" | "corner" | "point";
-type Hover = { kind: HandleKind; index: number; point: OutlinePoint };
+type Hover = {
+  kind: HandleKind;
+  index: number;
+  point: OutlinePoint;
+  control?: boolean;
+};
 const cornerDirection = (
   points: readonly OutlinePoint[],
   index: number,
@@ -212,6 +217,7 @@ export const RectangleOutlineEditor = () => {
         source,
         sourceRadii,
       );
+      setHover({ kind: "point", index: pointIndex, point: handle.point });
     }
     app.setAppState({
       editingRectangleOutline: {
@@ -428,6 +434,132 @@ export const RectangleOutlineEditor = () => {
           );
         })}
         {corners.map((corner, index) => {
+          const next = corners[(index + 1) % corners.length];
+          const middle = midpoint(index);
+          const plus = viewport(middle);
+          const arrowPoint: OutlinePoint = [
+            corner.outgoing[0] * 0.75 + next.incoming[0] * 0.25,
+            corner.outgoing[1] * 0.75 + next.incoming[1] * 0.25,
+          ];
+          const arrowActive = active?.kind === "edge" && active.index === index;
+          const dynamic = arrowActive && !active.control;
+          let position = viewport(
+            dynamic
+              ? projectOnOutlineEdge(
+                  active.point,
+                  corner.outgoing,
+                  next.incoming,
+                )
+              : arrowPoint,
+          );
+          const angle = edgeAngle(index);
+          // Short edges need separation between the point, corner, and arrow controls.
+          if (
+            !dynamic &&
+            Math.hypot(
+              next.incoming[0] - corner.outgoing[0],
+              next.incoming[1] - corner.outgoing[1],
+            ) *
+              zoom <
+              80
+          ) {
+            position = [
+              position[0] + Math.cos(angle) * 24,
+              position[1] + Math.sin(angle) * 24,
+            ];
+          }
+          const midActive =
+            active?.kind === "midpoint" && active.index === index;
+          const leave = () => {
+            if (!dragging) {
+              setHover(null);
+            }
+          };
+          const hoverControl = (
+            kind: "midpoint" | "edge",
+            point: OutlinePoint,
+          ) => {
+            if (!gesture.current) {
+              setHover({ kind, index, point, control: true });
+              setInvalid(false);
+            }
+          };
+          return (
+            <g key={`controls-${index}`}>
+              <g
+                data-testid={`sculpt-extrude-control-${index}`}
+                className={`sculpt-marker sculpt-affordance${
+                  arrowActive ? " is-active" : ""
+                }${dynamic ? " is-dynamic" : ""}`}
+                transform={`translate(${position[0]},${position[1]})`}
+                style={{ cursor: resizeCursor(angle) }}
+                onPointerEnter={() => hoverControl("edge", arrowPoint)}
+                onPointerMove={() => hoverControl("edge", arrowPoint)}
+                onPointerLeave={leave}
+                onPointerDown={(event) =>
+                  begin(event, {
+                    kind: "edge",
+                    index,
+                    point: arrowPoint,
+                    control: true,
+                  })
+                }
+              >
+                <title>{t("rectangleOutline.edge")}</title>
+                <g transform={`rotate(${(angle * 180) / Math.PI})`}>
+                  <rect
+                    className="sculpt-affordance-hit"
+                    x={-16}
+                    y={-9}
+                    width={32}
+                    height={18}
+                  />
+                  <path
+                    className="sculpt-arrow-halo"
+                    d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4"
+                  />
+                  <path d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4" />
+                </g>
+                {arrowActive && invalid && (
+                  <text className="sculpt-error" x={16} y={22}>
+                    {t("rectangleOutline.invalid")}
+                  </text>
+                )}
+              </g>
+              <g
+                data-testid={`sculpt-add-point-control-${index}`}
+                className={`sculpt-marker sculpt-affordance${
+                  midActive ? " is-active" : ""
+                }`}
+                transform={`translate(${plus[0]},${plus[1]})`}
+                style={{ cursor: "crosshair" }}
+                onPointerEnter={() => hoverControl("midpoint", middle)}
+                onPointerMove={() => hoverControl("midpoint", middle)}
+                onPointerLeave={leave}
+                onPointerDown={(event) =>
+                  begin(event, {
+                    kind: "midpoint",
+                    index,
+                    point: middle,
+                    control: true,
+                  })
+                }
+              >
+                <title>{t("rectangleOutline.midpoint")}</title>
+                <rect
+                  className="sculpt-affordance-hit"
+                  x={-11}
+                  y={-11}
+                  width={22}
+                  height={22}
+                />
+                <circle r={7} />
+                <path d="M-3 0H3M0-3V3" />
+              </g>
+            </g>
+          );
+        })}
+        {corners.map((corner, index) => {
           const a = viewport(corner.incoming);
           const p = viewport(corner.point);
           const b = viewport(corner.outgoing);
@@ -501,46 +633,31 @@ export const RectangleOutlineEditor = () => {
             </g>
           );
         })}
-        {active && marker && (
-          <g
-            className="sculpt-marker"
-            transform={`translate(${marker[0]},${marker[1]})`}
-          >
-            {active.kind === "midpoint" ? (
-              <>
-                <circle r={7} />
-                <path d="M-3 0H3M0-3V3" />
-              </>
-            ) : active.kind === "edge" ? (
-              <g
-                transform={`rotate(${
-                  (edgeAngle(active.index) * 180) / Math.PI
-                })`}
-              >
-                <path
-                  className="sculpt-arrow-halo"
-                  d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4"
-                />
-                <path d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4" />
-              </g>
-            ) : active.kind === "point" ? (
-              <circle r={5} />
-            ) : (
-              <>
-                <circle r={6} />
-                <path d="M-3 2V0a3 3 0 0 1 3-3h2" />
-                <text x={14} y={-10}>{`R ${
-                  Math.round(radii[active.index] * 10) / 10
-                }`}</text>
-              </>
-            )}
-            {invalid && (
-              <text className="sculpt-error" x={16} y={22}>
-                {t("rectangleOutline.invalid")}
-              </text>
-            )}
-          </g>
-        )}
+        {active &&
+          marker &&
+          (active.kind === "point" || active.kind === "corner") && (
+            <g
+              className="sculpt-marker"
+              transform={`translate(${marker[0]},${marker[1]})`}
+            >
+              {active.kind === "point" ? (
+                <circle r={5} />
+              ) : (
+                <>
+                  <circle r={6} />
+                  <path d="M-3 2V0a3 3 0 0 1 3-3h2" />
+                  <text x={14} y={-10}>{`R ${
+                    Math.round(radii[active.index] * 10) / 10
+                  }`}</text>
+                </>
+              )}
+              {invalid && (
+                <text className="sculpt-error" x={16} y={22}>
+                  {t("rectangleOutline.invalid")}
+                </text>
+              )}
+            </g>
+          )}
       </svg>
     </div>
   );
