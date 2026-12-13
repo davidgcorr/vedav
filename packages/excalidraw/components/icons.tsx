@@ -2910,3 +2910,20 @@ export const measurementIcon = createIcon(
   </>,
   { ...tablerIconProps, strokeWidth: 1.5 },
 );
+
+/** A stepped contour with one highlighted editable vertex. */
+export const sculptShapeIcon = createIcon(
+  <g strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M4 20V10h7V4h9v16H4Z" />
+    <rect
+      x="8.5"
+      y="7.5"
+      width="5"
+      height="5"
+      rx="1"
+      fill="currentColor"
+      stroke="none"
+    />
+  </g>,
+  tablerIconProps,
+);

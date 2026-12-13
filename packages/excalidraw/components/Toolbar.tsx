@@ -32,6 +32,7 @@ import {
 } from "./icons";
 import {
   TriangleToolButton,
+  SculptToolButton,
   ArrowToolButton,
   DiamondToolButton,
   EllipseToolButton,
@@ -321,6 +322,7 @@ export const Toolbar = ({
         <RectangleToolButton {...toolProps} />
         <DiamondToolButton {...toolProps} />
         <TriangleToolButton {...toolProps} />
+        <SculptToolButton {...toolProps} />
         <EllipseToolButton {...toolProps} />
         <ArrowToolButton {...toolProps} />
         <LineToolButton {...toolProps} />

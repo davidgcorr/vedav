@@ -11,6 +11,7 @@ import DropdownMenu from "./dropdownMenu/DropdownMenu";
 import { ToolPopover } from "./ToolPopover";
 import {
   TriangleToolButton,
+  SculptToolButton,
   EraserToolButton,
   FrameToolButton,
   FreedrawToolPopover,
@@ -250,6 +251,7 @@ export const MobileToolbar = ({
       {showFrameToolOutside && <FrameToolButton {...toolProps} hideShortcut />}
 
       <TriangleToolButton {...toolProps} />
+      <SculptToolButton {...toolProps} />
       {actionManager.renderAction("insertArray")}
       {actionManager.renderAction("insertMatrix")}
       {actionManager.renderAction("insertDataTable")}

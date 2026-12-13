@@ -187,7 +187,6 @@ export const SelectedShapeActions = ({
       {renderAction("editLoop")}
       {renderAction("editArray")}
       {renderAction("editMatrix")}
-      {renderAction("editRectangleOutline")}
       {predicates.diagramFeatures && (
         <div className="diagram-feature-colors">
           {predicates.strokeColor && (
@@ -340,7 +339,6 @@ const CombinedShapeProperties = ({
               {renderAction("editLoop")}
               {renderAction("editArray")}
               {renderAction("editMatrix")}
-              {renderAction("editRectangleOutline")}
               {predicates.diagramFeatures && (
                 <div className="diagram-feature-colors">
                   {predicates.strokeColor && (

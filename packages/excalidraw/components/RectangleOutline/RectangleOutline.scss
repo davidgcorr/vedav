@@ -1,154 +1,63 @@
 .excalidraw {
-  .rectangle-outline-layer {
+  .sculpt-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: var(--zIndex-canvasButtons);
   }
-  .rectangle-outline-handles {
+  .sculpt-handles {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    .outline-edge {
-      fill: none;
-      stroke: var(--color-primary);
-      stroke-width: 1;
-      pointer-events: none;
-    }
-    .outline-edge.is-selected {
-      stroke-width: 3;
-    }
-    .outline-edge-hit {
+    .sculpt-edge-hit {
       fill: none;
       stroke: transparent;
-      stroke-width: 18;
+      stroke-width: 20;
       pointer-events: stroke;
-      cursor: crosshair;
       touch-action: none;
     }
-    .outline-point {
-      fill: var(--island-bg-color);
-      stroke: var(--color-primary);
-      stroke-width: 2;
+    .sculpt-corner-hit {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 12;
       pointer-events: all;
-      cursor: move;
       touch-action: none;
     }
-    .outline-point.is-selected {
-      fill: var(--color-primary);
+    circle.sculpt-corner-hit {
+      stroke: none;
     }
-    .outline-extrude-grip {
-      pointer-events: all;
-      cursor: move;
-      touch-action: none;
-      rect {
+    .sculpt-marker {
+      pointer-events: none;
+      color: var(--color-primary);
+      circle {
         fill: var(--island-bg-color);
-        stroke: var(--color-primary);
+        stroke: currentColor;
+        stroke-width: 1.5;
       }
       path {
         fill: none;
-        stroke: var(--color-primary);
+        stroke: currentColor;
         stroke-width: 1.5;
-        pointer-events: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .sculpt-arrow-halo {
+        stroke: var(--island-bg-color);
+        stroke-width: 5;
+      }
+      text {
+        fill: var(--text-primary-color);
+        font: 12px var(--ui-font);
+        stroke: var(--island-bg-color);
+        stroke-width: 4;
+        paint-order: stroke;
+      }
+      .sculpt-error {
+        fill: var(--color-danger);
       }
     }
   }
-  .rectangle-outline-toolbar {
-    position: absolute;
-    top: 5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: calc(100% - 2rem);
-    width: max-content;
-    box-sizing: border-box;
-    padding: 0.65rem;
-    border: 1px solid var(--default-border-color);
-    border-radius: var(--border-radius-lg);
-    background: var(--island-bg-color);
-    color: var(--text-primary-color);
-    box-shadow: var(--shadow-island);
-    pointer-events: auto;
-    font-size: 0.75rem;
-    .outline-heading {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.5rem;
-    }
-    .outline-done {
-      margin-left: auto;
-    }
-    .outline-controls {
-      display: flex;
-      align-items: flex-end;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-    input,
-    select {
-      box-sizing: border-box;
-      height: 2rem;
-      width: 5rem;
-      padding: 0.25rem 0.4rem;
-      border: 1px solid var(--default-border-color);
-      border-radius: var(--border-radius-lg);
-      background: var(--color-surface-mid);
-      color: inherit;
-      font: inherit;
-    }
-    button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 2rem;
-      padding: 0.4rem 0.6rem;
-      border: 1px solid transparent;
-      border-radius: var(--border-radius-lg);
-      background: var(--color-surface-mid);
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-      &:hover {
-        background: var(--color-surface-high);
-      }
-      &:disabled {
-        opacity: 0.4;
-        cursor: default;
-      }
-      &:focus-visible {
-        outline: 2px solid var(--color-primary);
-      }
-      svg {
-        width: 1.2rem;
-        height: 1.2rem;
-      }
-    }
-    .diagram-help button {
-      background: transparent;
-      padding: 0;
-      height: 1.2rem;
-    }
-    .outline-presets {
-      display: flex;
-      gap: 0.25rem;
-      padding-left: 0.5rem;
-      border-left: 1px solid var(--default-border-color);
-      button {
-        width: 2rem;
-        padding: 0.3rem;
-      }
-    }
-    .outline-error {
-      color: var(--color-danger);
-      margin-top: 0.5rem;
-    }
-  }
-  .rectangle-outline-layer.is-invalid .outline-edge {
-    stroke: var(--color-danger);
+  .sculpt-layer.is-invalid .sculpt-marker {
+    color: var(--color-danger);
   }
 }

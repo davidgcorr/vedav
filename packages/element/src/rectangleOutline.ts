@@ -27,6 +27,45 @@ export const getRectangleOutline = (
   }
   return points.map((p) => [p[0] * element.width, p[1] * element.height]);
 };
+/** Sculpt is its own tool, stored as a native bindable shape with a custom contour. */
+export const isSculptShape = (element: ExcalidrawElement) =>
+  !!getRectangleOutline(element);
+
+export const getOutlineCornerRadii = (
+  element: ExcalidrawElement,
+  fallback = 0,
+): number[] => {
+  const points = getRectangleOutline(element);
+  if (!points) {
+    return [];
+  }
+  const radii = element.customData?.vedavRectangleOutline?.cornerRadii;
+  const scale = Math.min(element.width, element.height);
+  return points.map((_, i) =>
+    Array.isArray(radii) &&
+    typeof radii[i] === "number" &&
+    Number.isFinite(radii[i]) &&
+    radii[i] >= 0
+      ? radii[i] * scale
+      : fallback,
+  );
+};
+
+export const getOutlineCornerLimit = (
+  points: readonly OutlinePoint[],
+  index: number,
+) => {
+  const p = points[index];
+  const a = points[(index + points.length - 1) % points.length];
+  const b = points[(index + 1) % points.length];
+  return (
+    Math.min(
+      Math.hypot(a[0] - p[0], a[1] - p[1]),
+      Math.hypot(b[0] - p[0], b[1] - p[1]),
+    ) / 2
+  );
+};
+
 export const getEditableRectanglePoints = (
   element: ExcalidrawElement,
 ): OutlinePoint[] =>
@@ -129,6 +168,7 @@ export const rectangleOutlineToLocal = (
 export const rebaseRectangleOutline = (
   element: ExcalidrawElement,
   points: readonly OutlinePoint[],
+  cornerRadii?: readonly number[],
 ) => {
   if (!isValidRectangleOutline(points)) {
     return null;
@@ -144,6 +184,21 @@ export const rebaseRectangleOutline = (
     minX + width / 2,
     minY + height / 2,
   ]);
+  const previous = getEditableRectanglePoints(element);
+  const previousRadii = getOutlineCornerRadii(element);
+  const explicitRadii =
+    cornerRadii ??
+    (Array.isArray(element.customData?.vedavRectangleOutline?.cornerRadii)
+      ? points.map((p, i) => {
+          const oldIndex =
+            points.length === previous.length
+              ? i
+              : previous.findIndex(
+                  (q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6,
+                );
+          return previousRadii[oldIndex] ?? 0;
+        })
+      : undefined);
   return {
     x: center[0] - width / 2,
     y: center[1] - height / 2,
@@ -152,7 +207,17 @@ export const rebaseRectangleOutline = (
     customData: {
       ...element.customData,
       vedavRectangleOutline: {
+        ...element.customData?.vedavRectangleOutline,
         version: 1,
+        ...(explicitRadii
+          ? {
+              cornerRadii: explicitRadii.map(
+                (r, i) =>
+                  Math.min(Math.max(0, r), getOutlineCornerLimit(points, i)) /
+                  Math.min(width, height),
+              ),
+            }
+          : {}),
         points: points.map((p) => [
           (p[0] - minX) / width,
           (p[1] - minY) / height,
@@ -189,33 +254,6 @@ export const getOutlineEdgeNormal = (
   const sign = outlineArea(points) >= 0 ? 1 : -1;
   return [(dy / length) * sign, (-dx / length) * sign];
 };
-export const extrudeRectangleEdge = (
-  points: readonly OutlinePoint[],
-  index: number,
-  distance: number,
-  span = 0.6,
-): OutlinePoint[] => {
-  const a = points[index];
-  const b = points[(index + 1) % points.length];
-  const normal = getOutlineEdgeNormal(points, index);
-  const t = (1 - Math.max(0.1, Math.min(1, span))) / 2;
-  const c: OutlinePoint = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const d: OutlinePoint = [
-    a[0] + (b[0] - a[0]) * (1 - t),
-    a[1] + (b[1] - a[1]) * (1 - t),
-  ];
-  const shift = (p: OutlinePoint): OutlinePoint => [
-    p[0] + normal[0] * distance,
-    p[1] + normal[1] * distance,
-  ];
-  const inserted: OutlinePoint[] =
-    t < 1e-6 ? [shift(a), shift(b)] : [c, shift(c), shift(d), d];
-  return [
-    ...points.slice(0, index + 1),
-    ...inserted,
-    ...points.slice(index + 1),
-  ];
-};
 export const getRectangleOutlineGeometry = (
   element: ExcalidrawElement,
   radius: number,
@@ -224,12 +262,13 @@ export const getRectangleOutlineGeometry = (
   if (!points) {
     return null;
   }
+  const radii = getOutlineCornerRadii(element, radius);
   return points.map((point, index) => {
     const prev = points[(index + points.length - 1) % points.length];
     const next = points[(index + 1) % points.length];
     const a = Math.hypot(prev[0] - point[0], prev[1] - point[1]);
     const b = Math.hypot(next[0] - point[0], next[1] - point[1]);
-    const cut = Math.min(radius, a / 2, b / 2);
+    const cut = Math.min(radii[index], a / 2, b / 2);
     const incoming: OutlinePoint = [
       point[0] + ((prev[0] - point[0]) * cut) / (a || 1),
       point[1] + ((prev[1] - point[1]) * cut) / (a || 1),
@@ -271,13 +310,64 @@ export const mirrorRectangleOutline = (
         customData: {
           ...element.customData,
           vedavRectangleOutline: {
+            ...element.customData?.vedavRectangleOutline,
             version: 1,
-            points: points.map((p) => [
-              flipX ? 1 - p[0] / element.width : p[0] / element.width,
-              flipY ? 1 - p[1] / element.height : p[1] / element.height,
-            ]),
+            points: element.customData!.vedavRectangleOutline.points.map(
+              (p: OutlinePoint) => [
+                flipX ? 1 - p[0] : p[0],
+                flipY ? 1 - p[1] : p[1],
+              ],
+            ),
           },
         },
       }
     : {};
+};
+
+/** Offset an edge, preserving its neighbouring edge directions. Collinear joins form a step. */
+export const offsetOutlineEdge = (
+  points: readonly OutlinePoint[],
+  index: number,
+  distance: number,
+): OutlinePoint[] => {
+  const nextIndex = (index + 1) % points.length;
+  const a = points[index];
+  const b = points[nextIndex];
+  const prev = points[(index + points.length - 1) % points.length];
+  const next = points[(index + 2) % points.length];
+  const normal = getOutlineEdgeNormal(points, index);
+  const shiftedA: OutlinePoint = [
+    a[0] + normal[0] * distance,
+    a[1] + normal[1] * distance,
+  ];
+  const shiftedB: OutlinePoint = [
+    b[0] + normal[0] * distance,
+    b[1] + normal[1] * distance,
+  ];
+  const intersect = (p: OutlinePoint, q: OutlinePoint): OutlinePoint | null => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const ex = q[0] - p[0];
+    const ey = q[1] - p[1];
+    const denominator = dx * ey - dy * ex;
+    if (Math.abs(denominator) < 1e-8) {
+      return null;
+    }
+    const t =
+      ((p[0] - shiftedA[0]) * ey - (p[1] - shiftedA[1]) * ex) / denominator;
+    return [shiftedA[0] + t * dx, shiftedA[1] + t * dy];
+  };
+  const start = intersect(prev, a);
+  const end = intersect(b, next);
+  return points.flatMap((p, i) =>
+    i === index
+      ? start
+        ? [start]
+        : [p, shiftedA]
+      : i === nextIndex
+      ? end
+        ? [end]
+        : [shiftedB, p]
+      : [p],
+  );
 };

@@ -9000,7 +9000,8 @@ class App extends React.Component<AppProps, AppState> {
       | ExcalidrawGenericElement["type"]
       | "embeddable"
       | "stickynote"
-      | "triangle",
+      | "triangle"
+      | "sculpt",
     pointerDownState: PointerDownState,
   ): void => {
     const [gridX, gridY] = getGridPoint(
@@ -9032,7 +9033,11 @@ class App extends React.Component<AppProps, AppState> {
           : this.state.currentItemBackgroundColor,
       fillStyle: this.state.currentItemFillStyle,
       strokeWidth: this.getCurrentItemStrokeWidth(
-        elementType === "triangle" ? "line" : elementType,
+        elementType === "triangle"
+          ? "line"
+          : elementType === "sculpt"
+          ? "rectangle"
+          : elementType,
       ),
       strokeStyle: this.state.currentItemStrokeStyle,
       roughness: this.state.currentItemRoughness,
@@ -9040,7 +9045,9 @@ class App extends React.Component<AppProps, AppState> {
       roundness:
         elementType === "triangle"
           ? null
-          : this.getCurrentItemRoundness(elementType),
+          : this.getCurrentItemRoundness(
+              elementType === "sculpt" ? "rectangle" : elementType,
+            ),
       locked: false,
       frameId: topLayerFrame ? topLayerFrame.id : null,
     } as const;
@@ -9052,6 +9059,25 @@ class App extends React.Component<AppProps, AppState> {
         type: "line",
         polygon: true,
         points: Array.from({ length: 4 }, () => pointFrom<LocalPoint>(0, 0)),
+      });
+    } else if (elementType === "sculpt") {
+      element = newElement({
+        ...baseElementAttributes,
+        type: "rectangle",
+        roundness: null,
+        customData: {
+          vedavRectangleOutline: {
+            version: 1,
+            kind: "sculpt",
+            points: [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 1],
+            ],
+            cornerRadii: [0, 0, 0, 0],
+          },
+        },
       });
     } else if (elementType === "embeddable") {
       element = newEmbeddableElement({

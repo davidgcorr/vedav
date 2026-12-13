@@ -1,23 +1,11 @@
 {
   "rectangleOutline": {
-    "mode": "Mode",
-    "edit": "Edit outline",
-    "done": "Done",
-    "points": "Points",
-    "extrude": "Extrude",
-    "help": "Drag points to reshape. Click an edge to add a point. In Extrude mode, drag an edge outward or inward. Shift snaps movement. Delete removes the selected point. Escape finishes editing.",
-    "amount": "Distance",
-    "span": "Edge span",
-    "out": "Outward",
-    "in": "Inward",
-    "reset": "Reset rectangle",
-    "remove": "Remove point",
-    "invalid": "Edges cannot cross. Try a smaller movement.",
-    "presets": "Shapes",
-    "step": "Step",
-    "cross": "Cross",
-    "notch": "Notch",
-    "title": "Rectangle outline"
+    "midpoint": "Add point at midpoint · drag to move it",
+    "edge": "Drag to grow or shrink this edge",
+    "corner": "Drag to round this corner · Alt-drag to move the point",
+    "point": "Drag to move point",
+    "invalid": "This movement would make the edges cross.",
+    "help": "Hover an edge: its midpoint snaps to add a point; elsewhere, drag the arrow to grow or shrink the shape. Drag a corner to adjust its radius; Alt-drag moves the corner. Shift constrains point movement and snaps distances. Delete removes a selected point."
   },
   "measurement": {
     "tool": "Measurement",
@@ -651,7 +639,8 @@
     "hand": "Hand (panning tool)",
     "extraTools": "More tools",
     "mermaidToExcalidraw": "Mermaid to VeDav",
-    "convertElementType": "Toggle shape type"
+    "convertElementType": "Toggle shape type",
+    "sculpt": "Sculpt shape"
   },
   "bucketfill": {
     "noRegion": "Couldn't find an enclosed region to fill here.",

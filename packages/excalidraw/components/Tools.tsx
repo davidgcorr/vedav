@@ -16,6 +16,7 @@ import {
   RectangleIcon,
   DiamondIcon,
   triangleIcon,
+  sculptShapeIcon,
   EllipseIcon,
   ArrowIcon,
   LineIcon,
@@ -82,6 +83,10 @@ export const TOOLS = defineTools({
     icon: RectangleIcon,
     letterKey: KEYS.R,
     numericKey: KEYS["2"],
+    fillable: true,
+  },
+  sculpt: {
+    icon: sculptShapeIcon,
     fillable: true,
   },
   diamond: {
@@ -330,6 +335,7 @@ const createToolButton = (
 
 export const HandToolButton = createToolButton("hand");
 export const RectangleToolButton = createToolButton("rectangle");
+export const SculptToolButton = createToolButton("sculpt");
 export const DiamondToolButton = createToolButton("diamond");
 export const TriangleToolButton = createToolButton("triangle");
 export const EllipseToolButton = createToolButton("ellipse");

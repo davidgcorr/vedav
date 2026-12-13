@@ -4,6 +4,8 @@ import {
   rebaseRectangleOutline,
   updateBoundElements,
   handleBindTextResize,
+  isSculptShape,
+  outlineArea,
 } from "@excalidraw/element";
 
 import type { OutlinePoint } from "@excalidraw/element";
@@ -16,16 +18,24 @@ export const updateRectangleOutline = (
   element: NonDeletedExcalidrawElement,
   points: readonly OutlinePoint[],
   commit = true,
+  source: NonDeletedExcalidrawElement = element,
+  cornerRadii?: readonly number[],
 ) => {
   if (
     !app.isInteractionEnabled() ||
-    element.type !== "rectangle" ||
+    !isSculptShape(element) ||
     element.locked ||
     app.state.viewModeEnabled
   ) {
     return false;
   }
-  const updates = rebaseRectangleOutline(element, points);
+  if (
+    outlineArea(points) * outlineArea(getEditableRectanglePoints(source)) <=
+    0
+  ) {
+    return false;
+  }
+  const updates = rebaseRectangleOutline(source, points, cornerRadii);
   if (!updates) {
     return false;
   }

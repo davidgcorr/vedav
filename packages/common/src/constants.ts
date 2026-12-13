@@ -565,6 +565,7 @@ export const TOOL_TYPE = {
   rectangle: "rectangle",
   diamond: "diamond",
   triangle: "triangle",
+  sculpt: "sculpt",
   ellipse: "ellipse",
   arrow: "arrow",
   line: "line",

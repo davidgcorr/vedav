@@ -105,7 +105,7 @@ describe("triangle drawing", () => {
 
   it("activates with Z and draws to the requested size, with a live preview", async () => {
     await render(<Excalidraw />);
-    Keyboard.keyPress("t", GlobalTestState.interactiveCanvas);
+    Keyboard.keyPress("8", GlobalTestState.interactiveCanvas);
     expect(h.state.activeTool.type).toBe("text");
     expect(h.elements).toHaveLength(0);
     Keyboard.keyPress("z", GlobalTestState.interactiveCanvas);

@@ -8,6 +8,7 @@ export const hasBackground = (type: ElementOrToolType) =>
   type === "ellipse" ||
   type === "diamond" ||
   type === "triangle" ||
+  type === "sculpt" ||
   type === "line" ||
   type === "freedraw" ||
   type === "autoshape" ||
@@ -23,6 +24,7 @@ export const hasStrokeColor = (type: ElementOrToolType) =>
   type === "ellipse" ||
   type === "diamond" ||
   type === "triangle" ||
+  type === "sculpt" ||
   type === "freedraw" ||
   type === "arrow" ||
   type === "line" ||
@@ -38,6 +40,7 @@ export const hasStrokeWidth = (type: ElementOrToolType) =>
   type === "ellipse" ||
   type === "diamond" ||
   type === "triangle" ||
+  type === "sculpt" ||
   type === "freedraw" ||
   type === "arrow" ||
   type === "line" ||
@@ -50,6 +53,7 @@ export const hasStrokeStyle = (type: ElementOrToolType) =>
   type === "ellipse" ||
   type === "diamond" ||
   type === "triangle" ||
+  type === "sculpt" ||
   type === "arrow" ||
   type === "line" ||
   type === "autoshape";

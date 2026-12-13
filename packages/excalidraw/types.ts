@@ -155,6 +155,7 @@ export type ToolType =
   | "rectangle"
   | "diamond"
   | "triangle"
+  | "sculpt"
   | "ellipse"
   | "arrow"
   | "line"

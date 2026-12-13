@@ -302,7 +302,12 @@ export function deconstructRectanguloidElement(
         corners[(index + 1) % corners.length][0],
       ),
     );
-    const shape: ElementShape = [sides, radius ? corners : []];
+    const shape: ElementShape = [
+      sides,
+      corners.filter(
+        (c) => Math.hypot(c[3][0] - c[0][0], c[3][1] - c[0][1]) > 1e-8,
+      ),
+    ];
     setElementShapesCacheEntry(element, shape, offset);
     return shape;
   }

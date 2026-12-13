@@ -6,11 +6,15 @@ import {
 import {
   CaptureUpdateAction,
   deepCopyElement,
-  extrudeRectangleEdge,
+  getCornerRadius,
   getEditableRectanglePoints,
+  getOutlineCornerRadii,
+  getOutlineCornerLimit,
   getOutlineEdgeNormal,
-  isValidRectangleOutline,
+  getRectangleOutlineGeometry,
+  isSculptShape,
   MAX_OUTLINE_POINTS,
+  offsetOutlineEdge,
   projectOnOutlineEdge,
   rectangleOutlineToLocal,
   rectangleOutlineToWorld,
@@ -21,142 +25,146 @@ import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
 import { t } from "../../i18n";
 import { useApp, useExcalidrawAppState, useExcalidrawElements } from "../App";
-import { DiagramHelp } from "../DiagramHelp";
-import { DiagramOptionPicker } from "../DiagramOptionPicker";
-import { lineEditorIcon } from "../icons";
 
 import { updateRectangleOutline } from "./actions";
 import "./RectangleOutline.scss";
 
-const ExtrudeIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <path
-      d="M3 19V9h5m8 0h5v10H3M8 9V5h8v4M12 12V2m-3 3 3-3 3 3"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-const presetPaths = {
-  step: "M3 21V12h9V3h9v18Z",
-  cross: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z",
-  notch: "M3 3h6v8h6V3h6v18H3Z",
+type HandleKind = "midpoint" | "edge" | "corner" | "point";
+type Hover = { kind: HandleKind; index: number; point: OutlinePoint };
+const cornerDirection = (
+  points: readonly OutlinePoint[],
+  index: number,
+): OutlinePoint => {
+  const p = points[index];
+  const a = points[(index + points.length - 1) % points.length];
+  const b = points[(index + 1) % points.length];
+  const al = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1;
+  const bl = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+  return [
+    (a[0] - p[0]) / al + (b[0] - p[0]) / bl,
+    (a[1] - p[1]) / al + (b[1] - p[1]) / bl,
+  ];
 };
-const presets: Record<keyof typeof presetPaths, OutlinePoint[]> = {
-  step: [
-    [0, 0.5],
-    [0.5, 0.5],
-    [0.5, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ],
-  cross: [
-    [0.33, 0],
-    [0.67, 0],
-    [0.67, 0.33],
-    [1, 0.33],
-    [1, 0.67],
-    [0.67, 0.67],
-    [0.67, 1],
-    [0.33, 1],
-    [0.33, 0.67],
-    [0, 0.67],
-    [0, 0.33],
-    [0.33, 0.33],
-  ],
-  notch: [
-    [0, 0],
-    [0.33, 0],
-    [0.33, 0.5],
-    [0.67, 0.5],
-    [0.67, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ],
-};
+const resizeCursor = (angle: number) =>
+  ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"][
+    ((Math.round(angle / (Math.PI / 4)) % 4) + 4) % 4
+  ];
 
+/** Direct editing only appears on a selected Sculpt shape; ordinary rectangles keep native behaviour. */
 export const RectangleOutlineEditor = () => {
   const app = useApp();
   const state = useExcalidrawAppState();
   useExcalidrawElements();
-  const editing = state.editingRectangleOutline;
-  const target = editing && app.scene.getNonDeletedElement(editing.elementId);
+  const selected = app.scene.getSelectedElements(state);
+  const target = selected.length === 1 ? selected[0] : null;
   const element =
-    target?.type === "rectangle" &&
+    target &&
+    isSculptShape(target) &&
     !target.locked &&
     !state.viewModeEnabled &&
-    state.selectedElementIds[target.id] &&
+    state.activeTool.type === "selection" &&
+    !state.editingTextElement &&
     app.isInteractionEnabled()
       ? target
       : null;
-  const [mode, setMode] = useState<"points" | "extrude">("points");
-  const [edge, setEdge] = useState(0);
-  const [amount, setAmount] = useState("40");
-  const [span, setSpan] = useState("60");
+  const [hover, setHover] = useState<Hover | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const gesture = useRef<{ cancel: () => void } | null>(null);
-  const activeId = element?.id;
-  const pointCount = element ? getEditableRectanglePoints(element).length : 0;
-  useEffect(() => () => gesture.current?.cancel(), [activeId]);
+  const elementId = element?.id;
   useEffect(() => {
-    if (editing && !element) {
-      app.setAppState({ editingRectangleOutline: null });
-    }
-  }, [app, editing, element]);
+    setHover(null);
+    return () => gesture.current?.cancel();
+  }, [elementId]);
   useEffect(() => {
+    const editing = state.editingRectangleOutline;
     if (
       editing &&
-      editing.pointIndex !== null &&
-      editing.pointIndex >= pointCount
+      (!element ||
+        editing.elementId !== element.id ||
+        (editing.pointIndex !== null &&
+          editing.pointIndex >= getEditableRectanglePoints(element).length))
     ) {
-      app.setAppState({
-        editingRectangleOutline: { ...editing, pointIndex: null },
-      });
+      app.setAppState({ editingRectangleOutline: null });
     }
-    if (edge >= pointCount) {
-      setEdge(0);
-    }
-  }, [app, editing, pointCount, edge]);
-  if (!element || !editing) {
+  }, [app, element, state.editingRectangleOutline]);
+  if (!element) {
     return null;
   }
   const points = getEditableRectanglePoints(element);
-  const selectPoint = (pointIndex: number | null) =>
-    app.setAppState({
-      editingRectangleOutline: { elementId: element.id, pointIndex },
-    });
-  const viewport = (p: OutlinePoint) => {
+  const fallback = getCornerRadius(
+    Math.min(element.width, element.height),
+    element,
+  );
+  const corners = getRectangleOutlineGeometry(element, fallback)!;
+  const radii = getOutlineCornerRadii(element, fallback);
+  const zoom = state.zoom.value;
+  const viewport = (p: OutlinePoint): OutlinePoint => {
     const world = rectangleOutlineToWorld(element, p);
     const v = sceneCoordsToViewportCoords(
       { sceneX: world[0], sceneY: world[1] },
       state,
     );
-    return [v.x - state.offsetLeft, v.y - state.offsetTop] as const;
+    return [v.x - state.offsetLeft, v.y - state.offsetTop];
   };
-  const apply = (next: OutlinePoint[]) => {
-    const ok = updateRectangleOutline(app, element, next);
-    setInvalid(!ok);
-    if (ok) {
-      selectPoint(null);
+  const pointerLocal = (event: { clientX: number; clientY: number }) => {
+    const p = viewportCoordsToSceneCoords(event, state);
+    return rectangleOutlineToLocal(element, [p.x, p.y]);
+  };
+  const midpoint = (index: number): OutlinePoint => {
+    const a = corners[index].outgoing;
+    const b = corners[(index + 1) % corners.length].incoming;
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  };
+  const onEdgeHover = (event: React.PointerEvent, index: number) => {
+    if (gesture.current) {
+      return;
     }
+    const p = pointerLocal(event);
+    const mid = midpoint(index);
+    const snap = Math.hypot(p[0] - mid[0], p[1] - mid[1]) * zoom <= 12;
+    setHover({
+      kind: snap ? "midpoint" : "edge",
+      index,
+      point: snap
+        ? mid
+        : projectOnOutlineEdge(
+            p,
+            points[index],
+            points[(index + 1) % points.length],
+          ),
+    });
+    setInvalid(false);
   };
-  const begin = (
-    event: React.PointerEvent<SVGElement>,
-    index: number,
-    isEdge = false,
-  ) => {
-    if (event.button > 0 || event.isPrimary === false) {
+  const onCornerHover = (index: number, alt = false) => {
+    if (gesture.current) {
+      return;
+    }
+    const direction = cornerDirection(points, index);
+    const collinear = Math.hypot(...direction) < 1e-5;
+    setHover({
+      kind: alt || collinear ? "point" : "corner",
+      index,
+      point: points[index],
+    });
+    setInvalid(false);
+  };
+  const begin = (event: React.PointerEvent<SVGElement>, handle: Hover) => {
+    if (
+      event.button !== 0 ||
+      event.isPrimary === false ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     gesture.current?.cancel();
-    const original = deepCopyElement(element);
-    const originalPoints = getEditableRectanglePoints(original);
-    const originals: NonDeletedExcalidrawElement[] = [original];
-    const captured = new Set([original.id]);
+    const source = deepCopyElement(element);
+    const sourcePoints = getEditableRectanglePoints(source);
+    const originals: NonDeletedExcalidrawElement[] = [source];
+    const captured = new Set([source.id]);
     for (let i = 0; i < originals.length; i++) {
       originals[i].boundElements?.forEach((bound) => {
         const attached = app.scene.getNonDeletedElement(bound.id);
@@ -166,52 +174,56 @@ export const RectangleOutlineEditor = () => {
         }
       });
     }
-    const local = (clientX: number, clientY: number): OutlinePoint => {
-      const p = viewportCoordsToSceneCoords({ clientX, clientY }, app.state);
-      return rectangleOutlineToLocal(original, [p.x, p.y]);
+    const local = (event: {
+      clientX: number;
+      clientY: number;
+    }): OutlinePoint => {
+      const p = viewportCoordsToSceneCoords(event, app.state);
+      return rectangleOutlineToLocal(source, [p.x, p.y]);
     };
-    const start = local(event.clientX, event.clientY);
-    const extruding = isEdge && mode === "extrude";
-    const base = originalPoints.slice();
-    let pointIndex = index;
+    const start = local(event);
+    const kind =
+      event.altKey && handle.kind === "corner" ? "point" : handle.kind;
+    const index = handle.index;
+    const base = sourcePoints.slice();
+    const sourceRadii = getOutlineCornerRadii(source, fallback);
+    const direction = cornerDirection(sourcePoints, index);
+    const directionLength = Math.hypot(...direction) || 1;
+    const unit = [
+      direction[0] / directionLength,
+      direction[1] / directionLength,
+    ];
     let changed = false;
     let valid = true;
     let finished = false;
-    if (isEdge) {
-      setEdge(index);
-      if (!extruding) {
-        if (base.length >= MAX_OUTLINE_POINTS) {
-          return;
-        }
-        const projected = projectOnOutlineEdge(
-          start,
-          base[index],
-          base[(index + 1) % base.length],
-        );
-        if (
-          Math.hypot(
-            projected[0] - base[index][0],
-            projected[1] - base[index][1],
-          ) *
-            state.zoom.value <
-            8 ||
-          Math.hypot(
-            projected[0] - base[(index + 1) % base.length][0],
-            projected[1] - base[(index + 1) % base.length][1],
-          ) *
-            state.zoom.value <
-            8
-        ) {
-          return;
-        }
-        pointIndex = index + 1;
-        base.splice(pointIndex, 0, projected);
-        changed = updateRectangleOutline(app, element, base, false);
+    let pointIndex = index;
+    if (kind === "midpoint") {
+      if (base.length >= MAX_OUTLINE_POINTS) {
+        return;
       }
+      pointIndex = index + 1;
+      base.splice(pointIndex, 0, handle.point);
+      sourceRadii.splice(pointIndex, 0, 0);
+      changed = updateRectangleOutline(
+        app,
+        element,
+        base,
+        false,
+        source,
+        sourceRadii,
+      );
     }
-    selectPoint(extruding ? null : pointIndex);
+    app.setAppState({
+      editingRectangleOutline: {
+        elementId: element.id,
+        pointIndex: kind === "edge" ? null : pointIndex,
+      },
+      selectedMeasurement: null,
+      openPopup: null,
+    });
+    setDragging(true);
     setInvalid(false);
-    const restorePreview = () => {
+    const restore = () =>
       originals.forEach((saved) => {
         const current = app.scene.getNonDeletedElement(saved.id);
         if (current) {
@@ -222,7 +234,6 @@ export const RectangleOutlineEditor = () => {
           });
         }
       });
-    };
     const move = (next: PointerEvent) => {
       if (next.pointerId !== event.pointerId) {
         return;
@@ -231,31 +242,43 @@ export const RectangleOutlineEditor = () => {
       if (!current) {
         return;
       }
-      const p = local(next.clientX, next.clientY);
+      const p = local(next);
       let dx = p[0] - start[0];
       let dy = p[1] - start[1];
-      if (!changed && Math.hypot(dx, dy) * state.zoom.value < 3) {
+      if (!changed && Math.hypot(dx, dy) * zoom < 2) {
         return;
       }
-      let updated: OutlinePoint[];
-      if (extruding) {
-        const normal = getOutlineEdgeNormal(originalPoints, index);
-        let distance = dx * normal[0] + dy * normal[1];
+      let updated: OutlinePoint[] = base;
+      let nextRadii: readonly number[] | undefined = sourceRadii;
+      if (kind === "edge") {
+        const normal = getOutlineEdgeNormal(sourcePoints, index);
+        let amount = dx * normal[0] + dy * normal[1];
         if (next.shiftKey) {
-          distance = Math.round(distance / 10) * 10;
+          amount = Math.round(amount / 10) * 10;
         }
-        if (Math.abs(distance) < 0.1) {
-          restorePreview();
+        if (Math.abs(amount) < 0.01) {
+          restore();
           changed = false;
           valid = true;
           setInvalid(false);
           return;
         }
-        updated = extrudeRectangleEdge(
-          originalPoints,
-          index,
-          distance,
-          Number(span) / 100,
+        updated = offsetOutlineEdge(sourcePoints, index, amount);
+        nextRadii = undefined;
+      } else if (kind === "corner") {
+        let radius =
+          sourceRadii[index] +
+          (dx * unit[0] + dy * unit[1]) / Math.max(0.1, directionLength / 4);
+        if (next.shiftKey) {
+          radius = Math.round(radius / 10) * 10;
+        }
+        nextRadii = sourceRadii.map((r, i) =>
+          i === index
+            ? Math.max(
+                0,
+                Math.min(getOutlineCornerLimit(sourcePoints, index), radius),
+              )
+            : r,
         );
       } else {
         if (next.shiftKey) {
@@ -269,23 +292,17 @@ export const RectangleOutlineEditor = () => {
           i === pointIndex ? [point[0] + dx, point[1] + dy] : point,
         );
       }
-      valid = isValidRectangleOutline(updated);
+      valid = updateRectangleOutline(
+        app,
+        current,
+        updated,
+        false,
+        source,
+        nextRadii,
+      );
       setInvalid(!valid);
-      if (!valid) {
-        return;
-      }
-      // Always rebase from the gesture's original coordinate system.
-      const rebased = app.scene.getNonDeletedElement(element.id);
-      if (rebased) {
-        app.scene.mutateElement(rebased, {
-          x: original.x,
-          y: original.y,
-          width: original.width,
-          height: original.height,
-          angle: original.angle,
-        });
-        changed =
-          updateRectangleOutline(app, rebased, updated, false) || changed;
+      if (valid) {
+        changed = true;
       }
     };
     const end = (cancel: boolean) => {
@@ -299,14 +316,15 @@ export const RectangleOutlineEditor = () => {
       app.ownerWindow.removeEventListener("keydown", key, true);
       gesture.current = null;
       if (changed && (cancel || !valid)) {
-        restorePreview();
-        selectPoint(null);
+        restore();
       } else if (changed) {
         app.syncActionResult({
           captureUpdate: CaptureUpdateAction.IMMEDIATELY,
         });
       }
-      setInvalid(!valid);
+      setDragging(false);
+      setHover(null);
+      setInvalid(false);
     };
     const up = (next: PointerEvent) => {
       if (next.pointerId === event.pointerId) {
@@ -331,239 +349,199 @@ export const RectangleOutlineEditor = () => {
     app.ownerWindow.addEventListener("pointercancel", cancelPointer);
     app.ownerWindow.addEventListener("keydown", key, true);
   };
-  const extrude = (direction: number) => {
-    const distance = Number(amount);
-    if (Number.isFinite(distance) && distance > 0 && distance <= 1e5) {
-      apply(
-        extrudeRectangleEdge(
-          points,
-          Math.min(edge, points.length - 1),
-          direction * distance,
-          Number(span) / 100,
-        ),
+  const edgeAngle = (index: number) => {
+    const normal = getOutlineEdgeNormal(points, index);
+    return Math.atan2(normal[1], normal[0]) + element.angle;
+  };
+  const active = hover && hover.index < points.length ? hover : null;
+  let marker: OutlinePoint | null = null;
+  if (active) {
+    if (active.kind === "corner") {
+      const c = corners[active.index];
+      marker = viewport([
+        (c.incoming[0] + 2 * c.point[0] + c.outgoing[0]) / 4,
+        (c.incoming[1] + 2 * c.point[1] + c.outgoing[1]) / 4,
+      ]);
+    } else {
+      marker = viewport(
+        active.kind === "point" ? points[active.index] : active.point,
       );
     }
-  };
+  }
   return (
-    <div className={`rectangle-outline-layer${invalid ? " is-invalid" : ""}`}>
+    <div className={`sculpt-layer${invalid ? " is-invalid" : ""}`}>
       <svg
-        className="rectangle-outline-handles"
+        className="sculpt-handles"
         width={state.width}
         height={state.height}
+        aria-label={t("toolBar.sculpt")}
       >
-        {points.map((point, index) => {
-          const a = viewport(point);
-          const b = viewport(points[(index + 1) % points.length]);
+        {corners.map((corner, index) => {
+          const next = corners[(index + 1) % corners.length];
+          const a = viewport(corner.outgoing);
+          const b = viewport(next.incoming);
+          const angle = edgeAngle(index);
           return (
-            <g key={`edge-${index}`}>
+            <path
+              key={`edge-${index}`}
+              data-testid={`sculpt-edge-${index}`}
+              className={`sculpt-edge-hit${
+                active?.index === index &&
+                (active.kind === "edge" || active.kind === "midpoint")
+                  ? " is-hovered"
+                  : ""
+              }`}
+              d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`}
+              style={{
+                cursor:
+                  active?.index === index && active.kind === "midpoint"
+                    ? "crosshair"
+                    : resizeCursor(angle),
+              }}
+              onPointerMove={(event) => onEdgeHover(event, index)}
+              onPointerLeave={() => {
+                if (!dragging) {
+                  setHover(null);
+                }
+              }}
+              onPointerDown={(event) => {
+                const p = pointerLocal(event);
+                const mid = midpoint(index);
+                begin(event, {
+                  kind:
+                    Math.hypot(p[0] - mid[0], p[1] - mid[1]) * zoom <= 12
+                      ? "midpoint"
+                      : "edge",
+                  index,
+                  point: mid,
+                });
+              }}
+            >
+              <title>
+                {t(
+                  active?.index === index && active.kind === "midpoint"
+                    ? "rectangleOutline.midpoint"
+                    : "rectangleOutline.edge",
+                )}
+              </title>
+            </path>
+          );
+        })}
+        {corners.map((corner, index) => {
+          const a = viewport(corner.incoming);
+          const p = viewport(corner.point);
+          const b = viewport(corner.outgoing);
+          const direction = cornerDirection(points, index);
+          const isPoint = Math.hypot(...direction) < 1e-5;
+          const midpoint: OutlinePoint = [
+            (a[0] + 2 * p[0] + b[0]) / 4,
+            (a[1] + 2 * p[1] + b[1]) / 4,
+          ];
+          return (
+            <g key={`corner-${index}`}>
               <path
-                className={`outline-edge${
-                  mode === "extrude" && edge === index ? " is-selected" : ""
-                }`}
-                d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`}
+                className="sculpt-corner-hit"
+                d={`M${a[0]} ${a[1]}Q${p[0]} ${p[1]} ${b[0]} ${b[1]}`}
+                style={{
+                  cursor: isPoint
+                    ? "move"
+                    : resizeCursor(
+                        Math.atan2(direction[1], direction[0]) + element.angle,
+                      ),
+                }}
+                onPointerMove={(event) => onCornerHover(index, event.altKey)}
+                onPointerLeave={() => {
+                  if (!dragging) {
+                    setHover(null);
+                  }
+                }}
+                onPointerDown={(event) =>
+                  begin(event, {
+                    kind: isPoint ? "point" : "corner",
+                    index,
+                    point: points[index],
+                  })
+                }
               />
-              <path
-                className="outline-edge-hit"
-                data-testid={`outline-edge-${index}`}
-                d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`}
-                onPointerDown={(event) => begin(event, index, true)}
-              />
-              {mode === "extrude" && (
-                <g
-                  className="outline-extrude-grip"
-                  onPointerDown={(event) => begin(event, index, true)}
-                  transform={`translate(${(a[0] + b[0]) / 2},${
-                    (a[1] + b[1]) / 2
-                  })`}
-                >
-                  <rect x={-10} y={-10} width={20} height={20} rx={4} />
-                  <path d="M-5 0H5M0-5V5" />
-                </g>
-              )}
+              <circle
+                data-testid={`sculpt-corner-${index}`}
+                className="sculpt-corner-hit"
+                cx={midpoint[0]}
+                cy={midpoint[1]}
+                r={8}
+                style={{
+                  cursor: isPoint
+                    ? "move"
+                    : resizeCursor(
+                        Math.atan2(direction[1], direction[0]) + element.angle,
+                      ),
+                }}
+                onPointerMove={(event) => onCornerHover(index, event.altKey)}
+                onPointerLeave={() => {
+                  if (!dragging) {
+                    setHover(null);
+                  }
+                }}
+                onPointerDown={(event) =>
+                  begin(event, {
+                    kind: isPoint ? "point" : "corner",
+                    index,
+                    point: points[index],
+                  })
+                }
+              >
+                <title>
+                  {t(
+                    isPoint
+                      ? "rectangleOutline.point"
+                      : "rectangleOutline.corner",
+                  )}
+                </title>
+              </circle>
             </g>
           );
         })}
-        {mode === "points" &&
-          points.map((point, index) => {
-            const v = viewport(point);
-            return (
-              <circle
-                key={`point-${index}`}
-                data-testid={`outline-point-${index}`}
-                className={`outline-point${
-                  editing.pointIndex === index ? " is-selected" : ""
-                }`}
-                cx={v[0]}
-                cy={v[1]}
-                r={6}
-                onPointerDown={(event) => begin(event, index)}
-              />
-            );
-          })}
-      </svg>
-      <section
-        className="rectangle-outline-toolbar"
-        aria-label={t("rectangleOutline.title")}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div className="outline-heading">
-          <strong>{t("rectangleOutline.title")}</strong>
-          <DiagramHelp
-            label={t("rectangleOutline.title")}
-            text={t("rectangleOutline.help")}
-          />
-          <button
-            type="button"
-            className="outline-done"
-            onClick={() => app.setAppState({ editingRectangleOutline: null })}
+        {active && marker && (
+          <g
+            className="sculpt-marker"
+            transform={`translate(${marker[0]},${marker[1]})`}
           >
-            {t("rectangleOutline.done")}
-          </button>
-        </div>
-        <div className="outline-controls">
-          <DiagramOptionPicker
-            label={t("rectangleOutline.mode")}
-            name={`${app.id}-outline-mode`}
-            value={mode}
-            options={[
-              {
-                value: "points",
-                label: t("rectangleOutline.points"),
-                icon: lineEditorIcon,
-              },
-              {
-                value: "extrude",
-                label: t("rectangleOutline.extrude"),
-                icon: <ExtrudeIcon />,
-              },
-            ]}
-            onChange={(value) => {
-              setMode(value);
-              selectPoint(null);
-              setInvalid(false);
-            }}
-          />
-          {mode === "extrude" ? (
-            <>
-              <label>
-                {t("rectangleOutline.amount")}
-                <input
-                  type="number"
-                  min="0.1"
-                  max="100000"
-                  step="1"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
+            {active.kind === "midpoint" ? (
+              <>
+                <circle r={7} />
+                <path d="M-3 0H3M0-3V3" />
+              </>
+            ) : active.kind === "edge" ? (
+              <g
+                transform={`rotate(${
+                  (edgeAngle(active.index) * 180) / Math.PI
+                })`}
+              >
+                <path
+                  className="sculpt-arrow-halo"
+                  d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4"
                 />
-              </label>
-              <label>
-                {t("rectangleOutline.span")}
-                <select
-                  value={span}
-                  onChange={(event) => setSpan(event.target.value)}
-                >
-                  <option value="40">40%</option>
-                  <option value="60">60%</option>
-                  <option value="80">80%</option>
-                  <option value="100">100%</option>
-                </select>
-              </label>
-              <button type="button" onClick={() => extrude(1)}>
-                {t("rectangleOutline.out")}
-              </button>
-              <button type="button" onClick={() => extrude(-1)}>
-                {t("rectangleOutline.in")}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              disabled={editing.pointIndex === null || points.length <= 3}
-              onClick={() => {
-                if (editing.pointIndex !== null) {
-                  apply(
-                    points.filter((_, index) => index !== editing.pointIndex),
-                  );
-                }
-              }}
-            >
-              {t("rectangleOutline.remove")}
-            </button>
-          )}
-          <div
-            className="outline-presets"
-            aria-label={t("rectangleOutline.presets")}
-          >
-            {(Object.keys(presetPaths) as (keyof typeof presetPaths)[]).map(
-              (name) => (
-                <button
-                  type="button"
-                  key={name}
-                  title={t(`rectangleOutline.${name}`)}
-                  aria-label={t(`rectangleOutline.${name}`)}
-                  onClick={() =>
-                    apply(
-                      presets[name].map((p) => [
-                        p[0] * element.width,
-                        p[1] * element.height,
-                      ]),
-                    )
-                  }
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  >
-                    <path d={presetPaths[name]} />
-                  </svg>
-                </button>
-              ),
+                <path d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4" />
+              </g>
+            ) : active.kind === "point" ? (
+              <circle r={5} />
+            ) : (
+              <>
+                <circle r={6} />
+                <path d="M-3 2V0a3 3 0 0 1 3-3h2" />
+                <text x={14} y={-10}>{`R ${
+                  Math.round(radii[active.index] * 10) / 10
+                }`}</text>
+              </>
             )}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              app.scene.mutateElement(element, {
-                customData: {
-                  ...element.customData,
-                  vedavRectangleOutline: undefined,
-                },
-              });
-              handleReset();
-            }}
-          >
-            {t("rectangleOutline.reset")}
-          </button>
-        </div>
-        {invalid && (
-          <div role="status" className="outline-error">
-            {t("rectangleOutline.invalid")}
-          </div>
+            {invalid && (
+              <text className="sculpt-error" x={16} y={22}>
+                {t("rectangleOutline.invalid")}
+              </text>
+            )}
+          </g>
         )}
-      </section>
+      </svg>
     </div>
   );
-  function handleReset() {
-    // Use the same geometry path to refresh bound labels and arrows.
-    updateRectangleOutline(
-      app,
-      element!,
-      [
-        [0, 0],
-        [element!.width, 0],
-        [element!.width, element!.height],
-        [0, element!.height],
-      ],
-      false,
-    );
-    app.scene.mutateElement(element!, {
-      customData: { ...element!.customData, vedavRectangleOutline: undefined },
-    });
-    app.syncActionResult({ captureUpdate: CaptureUpdateAction.IMMEDIATELY });
-    selectPoint(null);
-    setEdge(0);
-    setInvalid(false);
-  }
 };

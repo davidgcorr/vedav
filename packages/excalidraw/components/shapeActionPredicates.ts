@@ -10,6 +10,7 @@ import {
   isLinearElement,
   isTextElement,
   hasStrokeColor,
+  isSculptShape,
   toolIsArrow,
 } from "@excalidraw/element";
 
@@ -151,7 +152,10 @@ export const getShapeActionPredicates = (
     roundness:
       canChangeRoundness(activeToolType) ||
       targetElements.some(
-        (element) => !getTableData(element) && canChangeRoundness(element.type),
+        (element) =>
+          !getTableData(element) &&
+          !isSculptShape(element) &&
+          canChangeRoundness(element.type),
       ),
     arrowType: forToolOrSelection(toolIsArrow),
     arrowheads: forToolOrSelection(canHaveArrowheads),
