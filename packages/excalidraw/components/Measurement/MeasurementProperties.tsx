@@ -6,6 +6,7 @@ import {
   getMeasurementValue,
   isAngleMeasurement,
   isTriangleMeasurementElement,
+  getRectangleOutline,
 } from "@excalidraw/element";
 
 import type {
@@ -156,7 +157,8 @@ export const MeasurementProperties = ({
   const fixed =
     angle &&
     !isTriangleMeasurementElement(element) &&
-    element.type !== "diamond";
+    element.type !== "diamond" &&
+    !getRectangleOutline(element);
   const valueLabel = style.sketch
     ? t("measurement.sketchLabel")
     : angle

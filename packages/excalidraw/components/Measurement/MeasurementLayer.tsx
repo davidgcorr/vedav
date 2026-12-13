@@ -15,7 +15,12 @@ import type { MeasurementSide } from "@excalidraw/element";
 import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
 import { t } from "../../i18n";
-import { useApp, useExcalidrawAppState, useExcalidrawElements } from "../App";
+import {
+  useApp,
+  useExcalidrawAppState,
+  useExcalidrawElements,
+  useExcalidrawActionManager,
+} from "../App";
 import { DiagramHelp } from "../DiagramHelp";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 
@@ -32,6 +37,7 @@ const parsePositive = (value: string) => {
 
 const ScaleControl = () => {
   const app = useApp();
+  const actionManager = useExcalidrawActionManager();
   const [value, setValue] = useState(String(app.state.measurementScale));
   const cancelBlur = useRef(false);
   const save = () => {
@@ -75,6 +81,7 @@ const ScaleControl = () => {
           text={t("measurement.instructions")}
         />
       </div>
+      {actionManager.renderAction("autoDimension")}
       <DiagramOptionPicker
         label={t("measurement.kind")}
         name="measurement-kind"

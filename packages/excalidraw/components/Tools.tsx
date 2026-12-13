@@ -87,6 +87,7 @@ export const TOOLS = defineTools({
   },
   sculpt: {
     icon: sculptShapeIcon,
+    letterKey: KEYS.S,
     fillable: true,
   },
   diamond: {

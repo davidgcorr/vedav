@@ -114,3 +114,8 @@ export { actionChangeNoteShadow } from "./actionNoteShadow";
 export { actionChangeNoteFooter } from "./actionNoteFooter";
 
 export { actionChangeNoteOutlineColor } from "./actionNoteOutline";
+
+export {
+  actionAutoDimension,
+  actionClearDimensions,
+} from "./actionAutoDimension";

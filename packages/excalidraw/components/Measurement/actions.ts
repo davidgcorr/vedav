@@ -13,6 +13,11 @@ import {
   newElementWith,
   resizeSingleElement,
   supportsMeasurement,
+  getRectangleOutline,
+  getOutlineCornerRadii,
+  getOutlineCornerLimit,
+  outlineArea,
+  isValidRectangleOutline,
 } from "@excalidraw/element";
 import { CaptureUpdateAction } from "@excalidraw/element/store";
 
@@ -20,6 +25,7 @@ import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 import type { MeasurementSide, MeasurementStyle } from "@excalidraw/element";
 
 import { t } from "../../i18n";
+import { updateRectangleOutline } from "../RectangleOutline/actions";
 
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
@@ -166,6 +172,7 @@ export const removeMeasurement = (
               ...item.customData,
               vedavMeasurements: {
                 ...data,
+                auto: false,
                 sides: data.sides.filter((value) => value !== side),
               },
             },
@@ -198,7 +205,9 @@ export const resizeFromMeasurement = (
   if (style.sketch) {
     updateMeasurementStyle(app, element.id, side, {
       sketchValue: `${
-        side === "radius" || side.startsWith("corner-radius-") ? "R " : ""
+        side.startsWith("radius") || side.startsWith("corner-radius-")
+          ? "R "
+          : ""
       }${value}${isAngleMeasurement(side) ? "°" : " mm"}`,
     });
     return true;
@@ -206,6 +215,65 @@ export const resizeFromMeasurement = (
   const target = isAngleMeasurement(side) ? value : value / data.mmPerUnit;
   if (!Number.isFinite(target) || target < 0.01 || target > 1e7) {
     return false;
+  }
+  const outline = getRectangleOutline(element);
+  if (
+    outline &&
+    (side.startsWith("edge-") ||
+      side.startsWith("corner-radius-") ||
+      isAngleMeasurement(side))
+  ) {
+    const index = Number(side.slice(side.lastIndexOf("-") + 1));
+    const points = outline.slice();
+    if (side.startsWith("corner-radius-")) {
+      if (target > getOutlineCornerLimit(points, index)) {
+        return false;
+      }
+      const radii = getOutlineCornerRadii(element);
+      radii[index] = target;
+      return updateRectangleOutline(app, element, points, true, element, radii);
+    }
+    const next = (index + 1) % points.length;
+    const v = points[index];
+    const b = points[next];
+    if (isAngleMeasurement(side)) {
+      if (target >= 359.9) {
+        return false;
+      }
+      const prev = points[(index + points.length - 1) % points.length];
+      const theta =
+        Math.atan2(prev[1] - v[1], prev[0] - v[0]) -
+        ((outlineArea(points) >= 0 ? 1 : -1) * target * Math.PI) / 180;
+      const length = Math.hypot(b[0] - v[0], b[1] - v[1]);
+      // Shorten the adjacent edge when the full rotation would cross another side.
+      let valid = false;
+      for (const factor of [1, 0.9, 0.75, 0.5, 0.25, 0.1]) {
+        points[next] = [
+          v[0] + Math.cos(theta) * length * factor,
+          v[1] + Math.sin(theta) * length * factor,
+        ];
+        if (
+          isValidRectangleOutline(points) &&
+          outlineArea(points) * outlineArea(outline) > 0
+        ) {
+          valid = true;
+          break;
+        }
+      }
+      if (!valid) {
+        return false;
+      }
+    } else {
+      const length = Math.hypot(b[0] - v[0], b[1] - v[1]);
+      if (!length) {
+        return false;
+      }
+      points[next] = [
+        v[0] + ((b[0] - v[0]) * target) / length,
+        v[1] + ((b[1] - v[1]) * target) / length,
+      ];
+    }
+    return updateRectangleOutline(app, element, points);
   }
   if (side.startsWith("corner-radius-")) {
     if (target > Math.min(element.width, element.height) / 4) {
@@ -225,11 +293,22 @@ export const resizeFromMeasurement = (
   }
   let width = element.width;
   let height = element.height;
-  if (isAngleMeasurement(side)) {
+  if (side.startsWith("edge-")) {
+    const current = getMeasurementValue(element, side) / data.mmPerUnit;
+    if (!current) {
+      return false;
+    }
+    width *= target / current;
+    height *= target / current;
+  } else if (side === "radius-x") {
+    width = target * 2;
+  } else if (side === "radius-y") {
+    height = target * 2;
+  } else if (isAngleMeasurement(side)) {
     if (target >= 179.9) {
       return false;
     }
-    const index = Number(side.slice(-1));
+    const index = Number(side.slice(side.lastIndexOf("-") + 1));
     if (element.type === "diamond") {
       width =
         index % 2 === 0

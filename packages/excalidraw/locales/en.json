@@ -8,6 +8,8 @@
     "help": "Hover an edge: its midpoint snaps to add a point; elsewhere, drag the arrow to grow or shrink the shape. Drag a corner to adjust its radius; Alt-drag moves the corner. Shift constrains point movement and snaps distances. Delete removes a selected point."
   },
   "measurement": {
+    "auto": "Auto-dimension",
+    "clearAll": "Remove dimensions",
     "tool": "Measurement",
     "help": "Measurement help",
     "instructions": "Click a side or corner to add the selected measurement type. Select a dimension to drag it, move it with arrow keys, or customize it. Linked values resize the shape; Sketch values change only the label. Scale changes all millimetre labels without resizing geometry.",

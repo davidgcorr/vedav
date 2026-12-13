@@ -4,7 +4,13 @@ import {
   applyDarkModeFilter,
 } from "@excalidraw/common";
 
-import { getRectangleOutline } from "./rectangleOutline";
+import {
+  getRectangleOutline,
+  getOutlineCornerRadii,
+  getOutlineEdgeNormal,
+  outlineArea,
+  projectOnOutlineEdge,
+} from "./rectangleOutline";
 
 import { getCornerRadius } from "./utils";
 
@@ -17,8 +23,11 @@ export type MeasurementSide =
   | "left"
   | "length"
   | "radius"
-  | `angle-${0 | 1 | 2 | 3}`
-  | `corner-radius-${0 | 1 | 2 | 3}`;
+  | "radius-x"
+  | "radius-y"
+  | `edge-${number}`
+  | `angle-${number}`
+  | `corner-radius-${number}`;
 export type MeasurementMode = "linear" | "radius" | "angle" | "cornerRadius";
 export type MeasurementEnd = "none" | "tick" | "arrow" | "triangle" | "dot";
 export type MeasurementStyle = {
@@ -38,6 +47,8 @@ export type MeasurementStyle = {
 };
 export type MeasurementData = {
   mmPerUnit: number;
+  auto?: boolean;
+  autoSides?: MeasurementSide[];
   sides: MeasurementSide[];
   styles?: Partial<Record<MeasurementSide, Partial<MeasurementStyle>>>;
 };
@@ -101,13 +112,13 @@ export const isAngleMeasurement = (side: MeasurementSide) =>
 export const getMeasurementMode = (side: MeasurementSide): MeasurementMode =>
   isAngleMeasurement(side)
     ? "angle"
-    : side === "radius"
+    : side.startsWith("radius")
     ? "radius"
     : side.startsWith("corner-radius-")
     ? "cornerRadius"
     : "linear";
 export const isRadiusMeasurement = (side: MeasurementSide) =>
-  side === "radius" || side.startsWith("corner-radius-");
+  side.startsWith("radius") || side.startsWith("corner-radius-");
 const linear = (element: ExcalidrawElement) =>
   (element.type === "line" || element.type === "arrow") &&
   !isTriangleMeasurementElement(element);
@@ -118,34 +129,48 @@ export const supportsMeasurement = (
   if (!isMeasurableElement(element)) {
     return false;
   }
-  if (
-    getRectangleOutline(element) &&
-    (isAngleMeasurement(side) || side.startsWith("corner-radius-"))
-  ) {
-    return false;
+  const vertices = getMeasurementVertices(element);
+  const index = Number(side.slice(side.lastIndexOf("-") + 1));
+  const validIndex =
+    Number.isInteger(index) && index >= 0 && index < vertices.length;
+  if (side.startsWith("edge-")) {
+    return (
+      validIndex &&
+      (element.type === "diamond" ||
+        !!getRectangleOutline(element) ||
+        isTriangleMeasurementElement(element))
+    );
   }
-  if (side === "radius") {
-    return element.type === "ellipse";
+  if (side.startsWith("radius")) {
+    return (
+      element.type === "ellipse" &&
+      ["radius", "radius-x", "radius-y"].includes(side)
+    );
   }
   if (side.startsWith("corner-radius-")) {
-    return element.type === "rectangle";
+    return validIndex && element.type === "rectangle";
   }
   if (isAngleMeasurement(side)) {
-    return (
-      !linear(element) &&
-      element.type !== "ellipse" &&
-      !(isTriangleMeasurementElement(element) && side === "angle-3")
-    );
+    return validIndex && !linear(element) && element.type !== "ellipse";
   }
   if (isTriangleMeasurementElement(element)) {
     return false;
   }
   return linear(element) ? side === "length" : side !== "length";
 };
+// Contoured shapes may carry hundreds of dimensions; share their validated plan per version.
+const measurementCache = new WeakMap<
+  ExcalidrawElement,
+  { version: number; source: unknown; value: MeasurementData }
+>();
 export const getMeasurements = (
   element: ExcalidrawElement,
 ): MeasurementData | null => {
   const data = element.customData?.vedavMeasurements;
+  const cached = measurementCache.get(element);
+  if (cached?.version === element.version && cached.source === data) {
+    return cached.value;
+  }
   if (
     !isMeasurableElement(element) ||
     !data ||
@@ -156,11 +181,33 @@ export const getMeasurements = (
   ) {
     return null;
   }
-  const sides = SIDES.filter(
-    (side) => data.sides.includes(side) && supportsMeasurement(element, side),
-  );
-  return {
+  let sides = [
+    ...new Set(
+      data.sides.filter(
+        (side: unknown): side is MeasurementSide =>
+          typeof side === "string" &&
+          (SIDES.includes(side as MeasurementSide) ||
+            /^(?:edge|angle|corner-radius)-(?:0|[1-9]\d{0,2})$/.test(side) ||
+            side === "radius-x" ||
+            side === "radius-y") &&
+          supportsMeasurement(element, side as MeasurementSide),
+      ),
+    ),
+  ].slice(0, 400) as MeasurementSide[];
+  const automatic =
+    data.auto === true ? getAutoMeasurementSides(element) : undefined;
+  if (automatic) {
+    const managed = Array.isArray(data.autoSides) ? data.autoSides : [];
+    sides = [
+      ...new Set([
+        ...sides.filter((side) => !managed.includes(side)),
+        ...automatic,
+      ]),
+    ].slice(0, 400);
+  }
+  const value: MeasurementData = {
     mmPerUnit: data.mmPerUnit,
+    ...(automatic ? { auto: true, autoSides: automatic } : {}),
     sides,
     styles:
       data.styles &&
@@ -169,6 +216,12 @@ export const getMeasurements = (
         ? data.styles
         : undefined,
   };
+  measurementCache.set(element, {
+    version: element.version,
+    source: data,
+    value,
+  });
+  return value;
 };
 export const getMeasurementStyle = (
   element: ExcalidrawElement,
@@ -222,6 +275,10 @@ export const getMeasurementStyle = (
 export const getMeasurementVertices = (element: ExcalidrawElement): Point[] => {
   const w = element.width;
   const h = element.height;
+  const outline = getRectangleOutline(element);
+  if (outline) {
+    return outline;
+  }
   if (isTriangleMeasurementElement(element) && element.type === "line") {
     return element.points.slice(0, 3);
   }
@@ -268,7 +325,7 @@ export const getNearestMeasurementSide = (
   }
   if (mode === "angle" || mode === "cornerRadius") {
     const vertices =
-      mode === "cornerRadius"
+      mode === "cornerRadius" && !getRectangleOutline(element)
         ? [
             [0, 0],
             [element.width, 0],
@@ -292,6 +349,29 @@ export const getNearestMeasurementSide = (
   if (linear(element)) {
     return "length";
   }
+  if (
+    getRectangleOutline(element) ||
+    element.type === "diamond" ||
+    isTriangleMeasurementElement(element)
+  ) {
+    const vertices = getMeasurementVertices(element);
+    let nearest = 0;
+    let distance = Infinity;
+    vertices.forEach((v, i) => {
+      const p = projectOnOutlineEdge(
+        [lx, ly],
+        v,
+        vertices[(i + 1) % vertices.length],
+      );
+      const d = Math.hypot(lx - p[0], ly - p[1]);
+      if (d < distance) {
+        distance = d;
+        nearest = i;
+      }
+    });
+    return `edge-${nearest}`;
+  }
+
   return (
     [
       ["top", Math.abs(ly)],
@@ -327,16 +407,20 @@ export const getMeasurementGeometry = (
   let endDirection: Point = [-1, 0];
   if (isAngleMeasurement(side)) {
     const vertices = getMeasurementVertices(element);
-    const index = Number(side.slice(-1));
+    const index = Number(side.slice(side.lastIndexOf("-") + 1));
     const v = vertices[index % vertices.length];
     const prev = vertices[(index + vertices.length - 1) % vertices.length];
     const next = vertices[(index + 1) % vertices.length];
     const u = direction(v, prev);
     const z = direction(v, next);
-    length =
-      (Math.acos(Math.max(-1, Math.min(1, u[0] * z[0] + u[1] * z[1]))) * 180) /
-      Math.PI;
-    const radius = Math.max(16, Math.min(42, w / 3, h / 3));
+    const radius = Math.max(
+      8,
+      Math.min(
+        42,
+        Math.hypot(prev[0] - v[0], prev[1] - v[1]) / 3,
+        Math.hypot(next[0] - v[0], next[1] - v[1]) / 3,
+      ),
+    );
     const from = Math.atan2(u[1], u[0]);
     let sweep = Math.atan2(z[1], z[0]) - from;
     if (sweep > Math.PI) {
@@ -345,6 +429,11 @@ export const getMeasurementGeometry = (
     if (sweep < -Math.PI) {
       sweep += 2 * Math.PI;
     }
+    const winding = outlineArea(vertices) >= 0 ? 1 : -1;
+    if (winding * sweep > 0) {
+      sweep -= winding * 2 * Math.PI;
+    }
+    length = (Math.abs(sweep) * 180) / Math.PI;
     const points = Array.from(
       { length: 25 },
       (_, i): Point =>
@@ -372,44 +461,63 @@ export const getMeasurementGeometry = (
     if (Math.hypot(...shift) > 1) {
       lines.push([points[12], label]);
     }
-  } else if (side === "radius" || side.startsWith("corner-radius-")) {
+  } else if (isRadiusMeasurement(side)) {
     let c: Point;
     let edge: Point;
-    if (side === "radius") {
+    if (side.startsWith("radius")) {
+      const theta =
+        side === "radius-x"
+          ? 0
+          : side === "radius-y"
+          ? Math.PI / 2
+          : style.radiusAngle;
       c = [w / 2, h / 2];
-      edge = add(c, [
-        (Math.cos(style.radiusAngle) * w) / 2,
-        (Math.sin(style.radiusAngle) * h) / 2,
-      ]);
+      edge = add(c, [(Math.cos(theta) * w) / 2, (Math.sin(theta) * h) / 2]);
       length = Math.hypot(edge[0] - c[0], edge[1] - c[1]);
     } else {
-      const index = Number(side.slice(-1));
-      const r = getCornerRadius(Math.min(w, h), element);
+      const index = Number(side.slice(side.lastIndexOf("-") + 1));
+      const fallback = getCornerRadius(Math.min(w, h), element);
+      const r = getRectangleOutline(element)
+        ? getOutlineCornerRadii(element, fallback)[index]
+        : fallback;
       length = r;
-      c =
-        index === 0
-          ? [r, r]
-          : index === 1
-          ? [w - r, r]
-          : index === 2
-          ? [w - r, h - r]
-          : [r, h - r];
-      const theta = [
-        (-3 * Math.PI) / 4,
-        -Math.PI / 4,
-        Math.PI / 4,
-        (3 * Math.PI) / 4,
-      ][index];
-      edge = add(c, [Math.cos(theta) * r, Math.sin(theta) * r]);
+      const outline = getRectangleOutline(element);
+      if (outline) {
+        const v = outline[index];
+        const prev = outline[(index + outline.length - 1) % outline.length];
+        const next = outline[(index + 1) % outline.length];
+        const u = direction(v, prev);
+        const z = direction(v, next);
+        c = add(v, mul(add(u, z), r));
+        // RoughJS uses a quadratic fillet; point the radius leader at that visible curve.
+        edge = add(v, mul(add(u, z), r / 4));
+      } else {
+        c =
+          index === 0
+            ? [r, r]
+            : index === 1
+            ? [w - r, r]
+            : index === 2
+            ? [w - r, h - r]
+            : [r, h - r];
+        const theta = [
+          (-3 * Math.PI) / 4,
+          -Math.PI / 4,
+          Math.PI / 4,
+          (3 * Math.PI) / 4,
+        ][index];
+        edge = add(c, [Math.cos(theta) * r, Math.sin(theta) * r]);
+      }
     }
     a = add(c, shift);
     b = add(edge, shift);
-    const theta =
-      side === "radius"
-        ? style.radiusAngle
-        : [(-3 * Math.PI) / 4, -Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4][
-            Number(side.slice(-1))
-          ];
+    const theta = side.startsWith("radius")
+      ? side === "radius-x"
+        ? 0
+        : side === "radius-y"
+        ? Math.PI / 2
+        : style.radiusAngle
+      : Math.atan2(edge[1] - c[1], edge[0] - c[0]);
     const u = length
       ? direction(c, edge)
       : ([Math.cos(theta), Math.sin(theta)] as Point);
@@ -421,7 +529,13 @@ export const getMeasurementGeometry = (
     let start: Point;
     let end: Point;
     let normal: Point;
-    if (
+    if (side.startsWith("edge-")) {
+      const vertices = getMeasurementVertices(element);
+      const index = Number(side.slice(5));
+      start = vertices[index];
+      end = vertices[(index + 1) % vertices.length];
+      normal = getOutlineEdgeNormal(vertices, index);
+    } else if (
       side === "length" &&
       (element.type === "line" || element.type === "arrow")
     ) {
@@ -709,4 +823,140 @@ export const renderMeasurementsToSvg = (
   }
   root.appendChild(group);
   return group;
+};
+
+/** All supported dimensions, based on the real contour rather than a bounding box. */
+export const getAutoMeasurementSides = (
+  element: ExcalidrawElement,
+): MeasurementSide[] => {
+  if (!isMeasurableElement(element)) {
+    return [];
+  }
+  if (linear(element)) {
+    return ["length"];
+  }
+  if (element.type === "ellipse") {
+    return ["top", "right", "bottom", "left", "radius-x", "radius-y"];
+  }
+  const vertices = getMeasurementVertices(element);
+  const outline = getRectangleOutline(element);
+  const contour =
+    !!outline ||
+    element.type === "diamond" ||
+    isTriangleMeasurementElement(element);
+  const sides: MeasurementSide[] = contour
+    ? vertices.map((_, i): MeasurementSide => `edge-${i}`)
+    : ["top", "right", "bottom", "left"];
+  vertices.forEach((_, i) => {
+    const prev = vertices[(i + vertices.length - 1) % vertices.length];
+    const v = vertices[i];
+    const next = vertices[(i + 1) % vertices.length];
+    const cross =
+      (prev[0] - v[0]) * (next[1] - v[1]) - (prev[1] - v[1]) * (next[0] - v[0]);
+    if (Math.abs(cross) > 1e-6) {
+      sides.push(`angle-${i}`);
+    }
+  });
+  const radii = outline
+    ? getOutlineCornerRadii(
+        element,
+        getCornerRadius(Math.min(element.width, element.height), element),
+      )
+    : vertices.map(() =>
+        getCornerRadius(Math.min(element.width, element.height), element),
+      );
+  radii.forEach((radius, i) => {
+    if (radius > 0 && supportsMeasurement(element, `corner-radius-${i}`)) {
+      sides.push(`corner-radius-${i}`);
+    }
+  });
+  return sides.filter((side) => supportsMeasurement(element, side));
+};
+
+/** Add missing dimensions while preserving existing annotations and their styling. */
+export const autoDimensionElement = (
+  element: ExcalidrawElement,
+  mmPerUnit: number,
+): MeasurementData => {
+  const previous = getMeasurements(element);
+  const sides = [
+    ...new Set([
+      ...(previous?.sides ?? []),
+      ...getAutoMeasurementSides(element),
+    ]),
+  ];
+  const styles: NonNullable<MeasurementData["styles"]> = {
+    ...previous?.styles,
+  };
+  const data: MeasurementData = {
+    mmPerUnit: previous?.mmPerUnit ?? mmPerUnit,
+    auto: true,
+    autoSides: getAutoMeasurementSides(element),
+    sides,
+    styles,
+  };
+  const staged = {
+    ...element,
+    customData: { ...element.customData, vedavMeasurements: data },
+  };
+  const occupied: { x: number; y: number; w: number; h: number }[] = [];
+  const bounds = (side: MeasurementSide) => {
+    const geometry = getMeasurementGeometry(staged, side);
+    const style = getMeasurementStyle(staged, side);
+    const width =
+      getMeasurementLabel(staged, side).length * style.fontSize * 0.6 + 10;
+    const height = style.fontSize + 8;
+    return {
+      x: geometry.label[0],
+      y: geometry.label[1],
+      w:
+        Math.abs(Math.cos(geometry.textAngle)) * width +
+        Math.abs(Math.sin(geometry.textAngle)) * height,
+      h:
+        Math.abs(Math.sin(geometry.textAngle)) * width +
+        Math.abs(Math.cos(geometry.textAngle)) * height,
+    };
+  };
+  const overlaps = (box: { x: number; y: number; w: number; h: number }) =>
+    occupied.some(
+      (other) =>
+        Math.abs(box.x - other.x) < (box.w + other.w) / 2 + 4 &&
+        Math.abs(box.y - other.y) < (box.h + other.h) / 2 + 4,
+    );
+  // Existing manually positioned annotations have priority in the layout.
+  previous?.sides.forEach((side) => occupied.push(bounds(side)));
+  for (const side of sides) {
+    if (previous?.sides.includes(side)) {
+      continue;
+    }
+    styles[side] = {
+      ...styles[side],
+      orientation: side.startsWith("edge-") ? "aligned" : "horizontal",
+      ...(isAngleMeasurement(side) ? { fontSize: 10 } : {}),
+    };
+    let box = bounds(side);
+    const geometry = getMeasurementGeometry(staged, side);
+    const worldCenter = [
+      element.x + element.width / 2,
+      element.y + element.height / 2,
+    ];
+    const dx = geometry.label[0] - worldCenter[0];
+    const dy = geometry.label[1] - worldCenter[1];
+    const length = Math.hypot(dx, dy) || 1;
+    const localX =
+      (dx * Math.cos(element.angle) + dy * Math.sin(element.angle)) / length;
+    const localY =
+      (-dx * Math.sin(element.angle) + dy * Math.cos(element.angle)) / length;
+    for (let attempt = 0; attempt < 12 && overlaps(box); attempt++) {
+      styles[side] = {
+        ...styles[side],
+        offsetX:
+          (styles[side]?.offsetX ?? 0) + (localX || (!localY ? 1 : 0)) * 16,
+        offsetY: (styles[side]?.offsetY ?? 0) + localY * 16,
+      };
+      box = bounds(side);
+    }
+    occupied.push(box);
+  }
+  return data;
 };
