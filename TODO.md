@@ -1,3 +1,14 @@
+
+----
+
+create a submenu of maths, add axis xy rough, add functions to plot in rough mode
+
+create a submenu of architecture, add walls, doors, windows
+
+---
+
+
+
 - Maths Post: Linkedin, X, Reddit Maths? Reddit Manim
 
 I have been asked many times how Attention works, its not that intuitive, with VeDav I am able to show the maths easily, want more?  😊 
