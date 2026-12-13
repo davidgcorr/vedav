@@ -1,9 +1,15 @@
 {
   "rectangleOutline": {
-    "midpoint": "Add point at midpoint · drag to move it",
+    "constraints": "Drag constraints",
+    "constraint_free": "Free movement",
+    "constraint_parallel": "Keep parallel to highlighted edge",
+    "constraint_collinear": "Keep segments collinear (180°)",
+    "constraint_rightAngle": "Keep a right angle (90°)",
+    "collinearHint": "Split an edge first to move its collinear segments together",
+    "midpoint": "Click to split this edge · drag the new point on a later click",
     "edge": "Drag to grow or shrink this edge",
     "corner": "Drag to round this corner · Alt-drag to move the point",
-    "point": "Drag to move point",
+    "point": "Drag to move point · Alt-drag to round its corner",
     "invalid": "This movement would make the edges cross.",
     "help": "Hover an edge: its midpoint snaps to add a point; elsewhere, drag the arrow to grow or shrink the shape. Drag a corner to adjust its radius; Alt-drag moves the corner. Shift constrains point movement and snaps distances. Delete removes a selected point."
   },

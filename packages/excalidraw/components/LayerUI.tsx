@@ -37,6 +37,8 @@ import {
   type ColorDefaultKey,
 } from "../actions/colorTargets";
 
+import { CanvasClearButton } from "./CanvasClearButton";
+
 import { RectangleOutlineEditor } from "./RectangleOutline/RectangleOutlineEditor";
 
 import { MeasurementLayer } from "./Measurement/MeasurementLayer";
@@ -679,6 +681,7 @@ const LayerUI = ({
       )}
       <MeasurementLayer />
       <RectangleOutlineEditor />
+      {defaultUIEnabled && <CanvasClearButton />}
       <ActiveConfirmDialog />
       {defaultUIEnabled && appState.openDialog?.name === "elementLinkSelector" && (
         <ElementLinkDialog

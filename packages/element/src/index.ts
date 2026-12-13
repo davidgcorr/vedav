@@ -112,3 +112,5 @@ export * from "./convertToShape";
 export { createStickyNoteShadow } from "./stickyNoteShadow";
 export * from "./measurements";
 export * from "./rectangleOutline";
+
+export * from "./sculptConstraints";

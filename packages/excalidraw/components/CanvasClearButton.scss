@@ -1,0 +1,16 @@
+.excalidraw .canvas-clear-button {
+  position: absolute;
+  bottom: 1rem;
+  left: 15.5rem;
+  z-index: var(--zIndex-layerUI);
+  pointer-events: auto;
+  border-radius: var(--border-radius-lg);
+  background: var(--island-bg-color);
+  box-shadow: var(--shadow-island);
+  &.is-mobile {
+    left: auto;
+    right: 3.75rem;
+    top: 0.75rem;
+    bottom: auto;
+  }
+}

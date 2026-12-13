@@ -77,3 +77,125 @@
     color: var(--color-danger);
   }
 }
+
+.excalidraw {
+  &.sculpt-edge-dragging,
+  &.sculpt-edge-dragging * {
+    cursor: none !important;
+  }
+  .sculpt-constraint-toolbar {
+    position: absolute;
+    display: flex;
+    gap: 0.2rem;
+    padding: 0.25rem;
+    pointer-events: auto;
+    border: 1px solid var(--default-border-color);
+    border-radius: var(--border-radius-lg);
+    background: var(--island-bg-color);
+    box-shadow: var(--shadow-island);
+    button {
+      width: 1.8rem;
+      height: 1.8rem;
+      padding: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: var(--border-radius-lg);
+      background: var(--color-surface-mid);
+      color: var(--text-primary-color);
+      cursor: pointer;
+      &:hover,
+      &[aria-pressed="true"] {
+        background: var(--color-surface-primary-container);
+        border-color: var(--color-primary);
+      }
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+      }
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+  }
+  .sculpt-handles {
+    .sculpt-constraint-guide {
+      pointer-events: none;
+      fill: none;
+      stroke: #6965db;
+      stroke-width: 1.5;
+      stroke-dasharray: 5 4;
+      opacity: 0.65;
+    }
+    .sculpt-split-feedback {
+      pointer-events: none;
+      fill: none;
+      stroke: var(--color-primary);
+      stroke-width: 3;
+      animation: sculpt-split-highlight 0.9s ease-out both;
+    }
+    .sculpt-affordance.is-split-cue {
+      animation: sculpt-split-hint 0.9s ease-out both;
+    }
+    .sculpt-split-nudge {
+      animation: sculpt-split-nudge 0.45s ease-in-out 2;
+    }
+  }
+}
+@keyframes sculpt-split-highlight {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  65% {
+    opacity: 0.4;
+  }
+  45% {
+    opacity: 0.15;
+  }
+}
+@keyframes sculpt-split-hint {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  25%,
+  65% {
+    opacity: 0.85;
+  }
+  45% {
+    opacity: 0.4;
+  }
+}
+@keyframes sculpt-split-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  33% {
+    transform: translateX(-3px);
+  }
+  66% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .excalidraw .sculpt-handles .sculpt-split-feedback {
+    animation: none;
+    opacity: 0.3;
+  }
+  .excalidraw .sculpt-handles .sculpt-affordance.is-split-cue {
+    animation: none;
+    opacity: 0.8;
+  }
+  .excalidraw .sculpt-handles .sculpt-split-nudge {
+    animation: none;
+  }
+}

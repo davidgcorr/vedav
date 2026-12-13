@@ -14,18 +14,27 @@ import {
   getRectangleOutlineGeometry,
   isSculptShape,
   MAX_OUTLINE_POINTS,
-  offsetOutlineEdge,
+  alignSculptEdge,
+  offsetConstrainedSculptEdge,
+  constrainSculptPoint,
+  getOutlinePointModes,
+  getSculptConstraintGuide,
   projectOnOutlineEdge,
   rectangleOutlineToLocal,
   rectangleOutlineToWorld,
 } from "@excalidraw/element";
 
-import type { OutlinePoint } from "@excalidraw/element";
+import type {
+  OutlinePoint,
+  SculptConstraint,
+  SculptConstraintTarget,
+} from "@excalidraw/element";
 import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
 import { t } from "../../i18n";
 import { useApp, useExcalidrawAppState, useExcalidrawElements } from "../App";
 
+import { SculptConstraintToolbar } from "./SculptConstraintToolbar";
 import { updateRectangleOutline } from "./actions";
 import "./RectangleOutline.scss";
 
@@ -75,12 +84,50 @@ export const RectangleOutlineEditor = () => {
   const [hover, setHover] = useState<Hover | null>(null);
   const [dragging, setDragging] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const hoverTimer = useRef<number | null>(null);
+  const cueSerial = useRef(0);
+  const [splitCue, setSplitCue] = useState<{
+    elementId: string;
+    pointIndex: number;
+    serial: number;
+  } | null>(null);
+  const [previewConstraint, setPreviewConstraint] =
+    useState<SculptConstraint | null>(null);
+  const [guideSource, setGuideSource] = useState<{
+    element: NonDeletedExcalidrawElement;
+    index: number;
+    target: SculptConstraintTarget;
+    mode: SculptConstraint;
+  } | null>(null);
+  const keepHover = () => {
+    if (hoverTimer.current !== null) {
+      app.ownerWindow.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  };
+  const leaveHover = () => {
+    if (!gesture.current) {
+      keepHover();
+      hoverTimer.current = app.ownerWindow.setTimeout(() => {
+        setHover(null);
+        setPreviewConstraint(null);
+      }, 220);
+    }
+  };
   const gesture = useRef<{ cancel: () => void } | null>(null);
   const elementId = element?.id;
   useEffect(() => {
     setHover(null);
-    return () => gesture.current?.cancel();
-  }, [elementId]);
+    setSplitCue(null);
+    setPreviewConstraint(null);
+    return () => {
+      if (hoverTimer.current !== null) {
+        app.ownerWindow.clearTimeout(hoverTimer.current);
+      }
+      gesture.current?.cancel();
+    };
+  }, [app, elementId]);
   useEffect(() => {
     const editing = state.editingRectangleOutline;
     if (
@@ -93,10 +140,37 @@ export const RectangleOutlineEditor = () => {
       app.setAppState({ editingRectangleOutline: null });
     }
   }, [app, element, state.editingRectangleOutline]);
+  useEffect(() => {
+    if (!splitCue) {
+      return;
+    }
+    const timer = app.ownerWindow.setTimeout(() => setSplitCue(null), 900);
+    return () => app.ownerWindow.clearTimeout(timer);
+  }, [app, splitCue]);
   if (!element) {
     return null;
   }
   const points = getEditableRectanglePoints(element);
+  const pointModes = getOutlinePointModes(element);
+  const editing = state.editingRectangleOutline;
+  const modeFor = (
+    target: SculptConstraintTarget,
+    index: number,
+  ): SculptConstraint =>
+    editing?.elementId === element.id &&
+    (target === "point"
+      ? editing.pointIndex === index
+      : editing.edgeIndex === index)
+      ? editing.constraint ?? "free"
+      : "free";
+  const vertexKind = (index: number, alt = false): "point" | "corner" => {
+    const collinear = Math.hypot(...cornerDirection(points, index)) < 1e-5;
+    const movable = pointModes[index] === "point" || collinear;
+    if (alt) {
+      return movable && !collinear ? "corner" : "point";
+    }
+    return movable || modeFor("point", index) !== "free" ? "point" : "corner";
+  };
   const fallback = getCornerRadius(
     Math.min(element.width, element.height),
     element,
@@ -125,6 +199,7 @@ export const RectangleOutlineEditor = () => {
     if (gesture.current) {
       return;
     }
+    keepHover();
     const p = pointerLocal(event);
     const mid = midpoint(index);
     const snap = Math.hypot(p[0] - mid[0], p[1] - mid[1]) * zoom <= 12;
@@ -145,13 +220,8 @@ export const RectangleOutlineEditor = () => {
     if (gesture.current) {
       return;
     }
-    const direction = cornerDirection(points, index);
-    const collinear = Math.hypot(...direction) < 1e-5;
-    setHover({
-      kind: alt || collinear ? "point" : "corner",
-      index,
-      point: points[index],
-    });
+    keepHover();
+    setHover({ kind: vertexKind(index, alt), index, point: points[index] });
     setInvalid(false);
   };
   const begin = (event: React.PointerEvent<SVGElement>, handle: Hover) => {
@@ -166,6 +236,10 @@ export const RectangleOutlineEditor = () => {
     event.preventDefault();
     event.stopPropagation();
     gesture.current?.cancel();
+    keepHover();
+    setSplitCue(null);
+    setPreviewConstraint(null);
+    const cursorRoot = layerRef.current?.closest(".excalidraw");
     const source = deepCopyElement(element);
     const sourcePoints = getEditableRectanglePoints(source);
     const originals: NonDeletedExcalidrawElement[] = [source];
@@ -187,10 +261,18 @@ export const RectangleOutlineEditor = () => {
       return rectangleOutlineToLocal(source, [p.x, p.y]);
     };
     const start = local(event);
-    const kind =
-      event.altKey && handle.kind === "corner" ? "point" : handle.kind;
+    const kind = handle.kind;
     const index = handle.index;
+    const constraint =
+      kind === "midpoint"
+        ? "free"
+        : modeFor(kind === "edge" ? "edge" : "point", index);
+    const constrainedBase =
+      kind === "edge"
+        ? alignSculptEdge(sourcePoints, index, constraint)
+        : sourcePoints;
     const base = sourcePoints.slice();
+    const sourceModes = getOutlinePointModes(source);
     const sourceRadii = getOutlineCornerRadii(source, fallback);
     const direction = cornerDirection(sourcePoints, index);
     const directionLength = Math.hypot(...direction) || 1;
@@ -209,6 +291,7 @@ export const RectangleOutlineEditor = () => {
       pointIndex = index + 1;
       base.splice(pointIndex, 0, handle.point);
       sourceRadii.splice(pointIndex, 0, 0);
+      sourceModes.splice(pointIndex, 0, "point");
       changed = updateRectangleOutline(
         app,
         element,
@@ -216,6 +299,7 @@ export const RectangleOutlineEditor = () => {
         false,
         source,
         sourceRadii,
+        sourceModes,
       );
       setHover({ kind: "point", index: pointIndex, point: handle.point });
     }
@@ -223,11 +307,21 @@ export const RectangleOutlineEditor = () => {
       editingRectangleOutline: {
         elementId: element.id,
         pointIndex: kind === "edge" ? null : pointIndex,
+        edgeIndex: kind === "edge" ? index : undefined,
+        constraint,
       },
       selectedMeasurement: null,
       openPopup: null,
     });
     setDragging(true);
+    if (constraint !== "free") {
+      setGuideSource({
+        element: source,
+        index,
+        target: kind === "edge" ? "edge" : "point",
+        mode: constraint,
+      });
+    }
     setInvalid(false);
     const restore = () =>
       originals.forEach((saved) => {
@@ -244,6 +338,9 @@ export const RectangleOutlineEditor = () => {
       if (next.pointerId !== event.pointerId) {
         return;
       }
+      if (kind === "midpoint") {
+        return;
+      } // A split never becomes a point drag in the same gesture.
       const current = app.scene.getNonDeletedElement(element.id);
       if (!current) {
         return;
@@ -257,7 +354,8 @@ export const RectangleOutlineEditor = () => {
       let updated: OutlinePoint[] = base;
       let nextRadii: readonly number[] | undefined = sourceRadii;
       if (kind === "edge") {
-        const normal = getOutlineEdgeNormal(sourcePoints, index);
+        cursorRoot?.classList.add("sculpt-edge-dragging");
+        const normal = getOutlineEdgeNormal(constrainedBase, index);
         let amount = dx * normal[0] + dy * normal[1];
         if (next.shiftKey) {
           amount = Math.round(amount / 10) * 10;
@@ -269,7 +367,12 @@ export const RectangleOutlineEditor = () => {
           setInvalid(false);
           return;
         }
-        updated = offsetOutlineEdge(sourcePoints, index, amount);
+        updated = offsetConstrainedSculptEdge(
+          sourcePoints,
+          index,
+          amount,
+          constraint,
+        );
         nextRadii = undefined;
       } else if (kind === "corner") {
         let radius =
@@ -295,7 +398,14 @@ export const RectangleOutlineEditor = () => {
           }
         }
         updated = base.map((point, i) =>
-          i === pointIndex ? [point[0] + dx, point[1] + dy] : point,
+          i === pointIndex
+            ? constrainSculptPoint(
+                base,
+                pointIndex,
+                [point[0] + dx, point[1] + dy],
+                constraint,
+              )
+            : point,
         );
       }
       valid = updateRectangleOutline(
@@ -321,6 +431,8 @@ export const RectangleOutlineEditor = () => {
       app.ownerWindow.removeEventListener("pointercancel", cancelPointer);
       app.ownerWindow.removeEventListener("keydown", key, true);
       gesture.current = null;
+      cursorRoot?.classList.remove("sculpt-edge-dragging");
+      setGuideSource(null);
       if (changed && (cancel || !valid)) {
         restore();
       } else if (changed) {
@@ -329,12 +441,30 @@ export const RectangleOutlineEditor = () => {
         });
       }
       setDragging(false);
-      setHover(null);
+      if (kind === "midpoint" && changed && !cancel && valid) {
+        setSplitCue({
+          elementId: element.id,
+          pointIndex,
+          serial: ++cueSerial.current,
+        });
+        setHover({ kind: "point", index: pointIndex, point: handle.point });
+      } else {
+        setHover(null);
+      }
       setInvalid(false);
     };
     const up = (next: PointerEvent) => {
       if (next.pointerId === event.pointerId) {
         end(false);
+        if (
+          kind === "midpoint" &&
+          Math.hypot(
+            next.clientX - event.clientX,
+            next.clientY - event.clientY,
+          ) > 16
+        ) {
+          leaveHover();
+        }
       }
     };
     const cancelPointer = (next: PointerEvent) => {
@@ -374,14 +504,65 @@ export const RectangleOutlineEditor = () => {
       );
     }
   }
+  const toolbarTarget = active?.kind === "edge" ? "edge" : "point";
+  const toolbarMode = active ? modeFor(toolbarTarget, active.index) : "free";
+  const toolbarPoint = marker;
+  const guideContext =
+    guideSource ??
+    (active && active.kind !== "midpoint"
+      ? {
+          element,
+          index: active.index,
+          target: toolbarTarget,
+          mode: previewConstraint ?? toolbarMode,
+        }
+      : null);
+  const guide = guideContext
+    ? getSculptConstraintGuide(
+        getEditableRectanglePoints(guideContext.element),
+        guideContext.index,
+        guideContext.target,
+        guideContext.mode,
+      )
+    : null;
+  const guideViewport = (p: OutlinePoint) => {
+    const world = rectangleOutlineToWorld(guideContext!.element, p);
+    const v = sceneCoordsToViewportCoords(
+      { sceneX: world[0], sceneY: world[1] },
+      state,
+    );
+    return [v.x - state.offsetLeft, v.y - state.offsetTop] as const;
+  };
   return (
-    <div className={`sculpt-layer${invalid ? " is-invalid" : ""}`}>
+    <div
+      ref={layerRef}
+      className={`sculpt-layer${invalid ? " is-invalid" : ""}`}
+    >
       <svg
         className="sculpt-handles"
         width={state.width}
         height={state.height}
         aria-label={t("toolBar.sculpt")}
       >
+        {guide && (
+          <g
+            className="sculpt-constraint-guide"
+            data-testid="sculpt-constraint-guide"
+          >
+            {guide.lines.map(([a, b], i) => {
+              const p = guideViewport(a);
+              const q = guideViewport(b);
+              return <path key={i} d={`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`} />;
+            })}
+            {guide.circle && (
+              <circle
+                cx={guideViewport(guide.circle.center)[0]}
+                cy={guideViewport(guide.circle.center)[1]}
+                r={guide.circle.radius * zoom}
+              />
+            )}
+          </g>
+        )}
         {corners.map((corner, index) => {
           const next = corners[(index + 1) % corners.length];
           const a = viewport(corner.outgoing);
@@ -405,11 +586,7 @@ export const RectangleOutlineEditor = () => {
                     : resizeCursor(angle),
               }}
               onPointerMove={(event) => onEdgeHover(event, index)}
-              onPointerLeave={() => {
-                if (!dragging) {
-                  setHover(null);
-                }
-              }}
+              onPointerLeave={leaveHover}
               onPointerDown={(event) => {
                 const p = pointerLocal(event);
                 const mid = midpoint(index);
@@ -433,6 +610,26 @@ export const RectangleOutlineEditor = () => {
             </path>
           );
         })}
+        {splitCue?.elementId === element.id && (
+          <g
+            className="sculpt-split-feedback"
+            key={splitCue.serial}
+            data-testid="sculpt-split-feedback"
+          >
+            {[splitCue.pointIndex - 1, splitCue.pointIndex].map((index) => {
+              if (!corners[index]) {
+                return null;
+              }
+              const a = viewport(corners[index].outgoing);
+              const b = viewport(
+                corners[(index + 1) % corners.length].incoming,
+              );
+              return (
+                <path key={index} d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`} />
+              );
+            })}
+          </g>
+        )}
         {corners.map((corner, index) => {
           const next = corners[(index + 1) % corners.length];
           const middle = midpoint(index);
@@ -468,18 +665,19 @@ export const RectangleOutlineEditor = () => {
               position[1] + Math.sin(angle) * 24,
             ];
           }
+          const cue =
+            splitCue?.elementId === element.id &&
+            (index === splitCue.pointIndex - 1 ||
+              index === splitCue.pointIndex);
           const midActive =
             active?.kind === "midpoint" && active.index === index;
-          const leave = () => {
-            if (!dragging) {
-              setHover(null);
-            }
-          };
+          const leave = leaveHover;
           const hoverControl = (
             kind: "midpoint" | "edge",
             point: OutlinePoint,
           ) => {
             if (!gesture.current) {
+              keepHover();
               setHover({ kind, index, point, control: true });
               setInvalid(false);
             }
@@ -490,7 +688,7 @@ export const RectangleOutlineEditor = () => {
                 data-testid={`sculpt-extrude-control-${index}`}
                 className={`sculpt-marker sculpt-affordance${
                   arrowActive ? " is-active" : ""
-                }${dynamic ? " is-dynamic" : ""}`}
+                }${dynamic ? " is-dynamic" : ""}${cue ? " is-split-cue" : ""}`}
                 transform={`translate(${position[0]},${position[1]})`}
                 style={{ cursor: resizeCursor(angle) }}
                 onPointerEnter={() => hoverControl("edge", arrowPoint)}
@@ -514,11 +712,16 @@ export const RectangleOutlineEditor = () => {
                     width={32}
                     height={18}
                   />
-                  <path
-                    className="sculpt-arrow-halo"
-                    d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4"
-                  />
-                  <path d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4" />
+                  <g
+                    key={cue ? splitCue.serial : "idle"}
+                    className={cue ? "sculpt-split-nudge" : undefined}
+                  >
+                    <path
+                      className="sculpt-arrow-halo"
+                      d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4"
+                    />
+                    <path d="M-13 0H13M-9-4-13 0l4 4M9-4l4 4-4 4" />
+                  </g>
                 </g>
                 {arrowActive && invalid && (
                   <text className="sculpt-error" x={16} y={22}>
@@ -564,7 +767,7 @@ export const RectangleOutlineEditor = () => {
           const p = viewport(corner.point);
           const b = viewport(corner.outgoing);
           const direction = cornerDirection(points, index);
-          const isPoint = Math.hypot(...direction) < 1e-5;
+          const isPoint = vertexKind(index) === "point";
           const midpoint: OutlinePoint = [
             (a[0] + 2 * p[0] + b[0]) / 4,
             (a[1] + 2 * p[1] + b[1]) / 4,
@@ -582,14 +785,10 @@ export const RectangleOutlineEditor = () => {
                       ),
                 }}
                 onPointerMove={(event) => onCornerHover(index, event.altKey)}
-                onPointerLeave={() => {
-                  if (!dragging) {
-                    setHover(null);
-                  }
-                }}
+                onPointerLeave={leaveHover}
                 onPointerDown={(event) =>
                   begin(event, {
-                    kind: isPoint ? "point" : "corner",
+                    kind: vertexKind(index, event.altKey),
                     index,
                     point: points[index],
                   })
@@ -609,14 +808,10 @@ export const RectangleOutlineEditor = () => {
                       ),
                 }}
                 onPointerMove={(event) => onCornerHover(index, event.altKey)}
-                onPointerLeave={() => {
-                  if (!dragging) {
-                    setHover(null);
-                  }
-                }}
+                onPointerLeave={leaveHover}
                 onPointerDown={(event) =>
                   begin(event, {
-                    kind: isPoint ? "point" : "corner",
+                    kind: vertexKind(index, event.altKey),
                     index,
                     point: points[index],
                   })
@@ -659,6 +854,32 @@ export const RectangleOutlineEditor = () => {
             </g>
           )}
       </svg>
+      {active && active.kind !== "midpoint" && toolbarPoint && !dragging && (
+        <SculptConstraintToolbar
+          points={points}
+          index={active.index}
+          target={toolbarTarget}
+          mode={toolbarMode}
+          left={Math.max(8, Math.min(state.width - 148, toolbarPoint[0] - 68))}
+          top={
+            toolbarPoint[1] < 118 ? toolbarPoint[1] + 24 : toolbarPoint[1] - 48
+          }
+          onEnter={keepHover}
+          onLeave={leaveHover}
+          onPreview={setPreviewConstraint}
+          onChange={(constraint) => {
+            keepHover();
+            app.setAppState({
+              editingRectangleOutline: {
+                elementId: element.id,
+                pointIndex: toolbarTarget === "point" ? active.index : null,
+                edgeIndex: toolbarTarget === "edge" ? active.index : undefined,
+                constraint,
+              },
+            });
+          }}
+        />
+      )}
     </div>
   );
 };

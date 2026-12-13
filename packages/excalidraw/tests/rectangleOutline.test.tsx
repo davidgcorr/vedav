@@ -147,9 +147,15 @@ describe("hover editing Sculpt shapes", () => {
     const edge = screen.getByTestId("sculpt-edge-0");
     fireEvent.pointerMove(edge, { clientX: 207, clientY: 200 });
     expect(edge.querySelector("title")).toHaveTextContent(
-      "Add point at midpoint",
+      "Click to split this edge",
     );
     drag(edge, [207, 200], [207, 170]);
+    expect(h.elements[0].y).toBe(200);
+    expect(getRectangleOutline(h.elements[0])).toHaveLength(5);
+    expect(
+      screen.getByTestId("sculpt-split-feedback").querySelectorAll("path"),
+    ).toHaveLength(2);
+    drag(screen.getByTestId("sculpt-corner-1"), [200, 200], [200, 170]);
     const outline = getRectangleOutline(h.elements[0])!;
     expect(outline).toHaveLength(5);
     const world = rectangleOutlineToWorld(h.elements[0], outline[1]);
@@ -165,8 +171,10 @@ describe("hover editing Sculpt shapes", () => {
     Keyboard.undo();
     expect(h.elements[0].y).toBe(170);
     Keyboard.undo();
-    expect(getRectangleOutline(h.elements[0])).toHaveLength(4);
+    expect(getRectangleOutline(h.elements[0])).toHaveLength(5);
     expect(h.elements[0].y).toBe(200);
+    Keyboard.undo();
+    expect(getRectangleOutline(h.elements[0])).toHaveLength(4);
   });
   it("shows a drag arrow away from the midpoint and grows or shrinks the edge", () => {
     enter();

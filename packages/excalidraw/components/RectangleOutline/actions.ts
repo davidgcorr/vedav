@@ -6,9 +6,10 @@ import {
   handleBindTextResize,
   isSculptShape,
   outlineArea,
+  constrainSculptPoint,
 } from "@excalidraw/element";
 
-import type { OutlinePoint } from "@excalidraw/element";
+import type { OutlinePoint, OutlinePointMode } from "@excalidraw/element";
 import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
 import type { AppClassProperties } from "../../types";
@@ -20,6 +21,7 @@ export const updateRectangleOutline = (
   commit = true,
   source: NonDeletedExcalidrawElement = element,
   cornerRadii?: readonly number[],
+  pointModes?: readonly OutlinePointMode[],
 ) => {
   if (
     !app.isInteractionEnabled() ||
@@ -35,7 +37,12 @@ export const updateRectangleOutline = (
   ) {
     return false;
   }
-  const updates = rebaseRectangleOutline(source, points, cornerRadii);
+  const updates = rebaseRectangleOutline(
+    source,
+    points,
+    cornerRadii,
+    pointModes,
+  );
   if (!updates) {
     return false;
   }
@@ -113,11 +120,18 @@ export const handleRectangleOutlineKeyDown = (
         ? distance
         : 0;
     const p = points[index];
-    points[index] = [
-      p[0] + dx * Math.cos(element.angle) + dy * Math.sin(element.angle),
-      p[1] - dx * Math.sin(element.angle) + dy * Math.cos(element.angle),
-    ];
-    updateRectangleOutline(app, element, points);
+    points[index] = constrainSculptPoint(
+      points,
+      index,
+      [
+        p[0] + dx * Math.cos(element.angle) + dy * Math.sin(element.angle),
+        p[1] - dx * Math.sin(element.angle) + dy * Math.cos(element.angle),
+      ],
+      editing.constraint ?? "free",
+    );
+    if (Math.hypot(points[index][0] - p[0], points[index][1] - p[1]) > 1e-8) {
+      updateRectangleOutline(app, element, points);
+    }
   } else {
     return false;
   }

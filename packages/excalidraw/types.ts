@@ -557,6 +557,8 @@ export interface AppState {
   editingRectangleOutline: {
     elementId: string;
     pointIndex: number | null;
+    edgeIndex?: number;
+    constraint?: import("@excalidraw/element").SculptConstraint;
   } | null;
   selectedMeasurement: {
     elementId: string;

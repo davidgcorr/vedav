@@ -31,6 +31,16 @@ export const getRectangleOutline = (
 export const isSculptShape = (element: ExcalidrawElement) =>
   !!getRectangleOutline(element);
 
+export type OutlinePointMode = "corner" | "point";
+export const getOutlinePointModes = (
+  element: ExcalidrawElement,
+): OutlinePointMode[] =>
+  getEditableRectanglePoints(element).map((_, i) =>
+    element.customData?.vedavRectangleOutline?.pointModes?.[i] === "point"
+      ? "point"
+      : "corner",
+  );
+
 export const getOutlineCornerRadii = (
   element: ExcalidrawElement,
   fallback = 0,
@@ -169,6 +179,7 @@ export const rebaseRectangleOutline = (
   element: ExcalidrawElement,
   points: readonly OutlinePoint[],
   cornerRadii?: readonly number[],
+  pointModes?: readonly OutlinePointMode[],
 ) => {
   if (!isValidRectangleOutline(points)) {
     return null;
@@ -186,6 +197,7 @@ export const rebaseRectangleOutline = (
   ]);
   const previous = getEditableRectanglePoints(element);
   const previousRadii = getOutlineCornerRadii(element);
+  const previousModes = getOutlinePointModes(element);
   const explicitRadii =
     cornerRadii ??
     (Array.isArray(element.customData?.vedavRectangleOutline?.cornerRadii)
@@ -209,6 +221,17 @@ export const rebaseRectangleOutline = (
       vedavRectangleOutline: {
         ...element.customData?.vedavRectangleOutline,
         version: 1,
+        pointModes:
+          pointModes ??
+          points.map((p, i) => {
+            const old =
+              points.length === previous.length
+                ? i
+                : previous.findIndex(
+                    (q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6,
+                  );
+            return previousModes[old] ?? "corner";
+          }),
         ...(explicitRadii
           ? {
               cornerRadii: explicitRadii.map(
