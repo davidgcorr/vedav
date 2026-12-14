@@ -9,6 +9,10 @@ import {
 import { useApp, useExcalidrawAppState } from "../App";
 
 import { commitWalls } from "./walls";
+import { getWallSnapTargets, snapWallPoint } from "./wallSnapping";
+import { WallSnapGuides } from "./WallSnapGuides";
+
+import type { WallSnapResult } from "./wallSnapping";
 
 import type { WallPoint } from "./walls";
 
@@ -21,6 +25,7 @@ export const WallDrawingLayer = () => {
     !state.viewModeEnabled &&
     app.isInteractionEnabled();
   const [points, setPoints] = useState<WallPoint[]>([]);
+  const [snap, setSnap] = useState<WallSnapResult | null>(null);
   const [pointer, setPointer] = useState<WallPoint | null>(null);
   const current = useRef<WallPoint[]>([]);
   const group = useRef(randomId());
@@ -42,6 +47,7 @@ export const WallDrawingLayer = () => {
     current.current = [];
     setPoints([]);
     setPointer(null);
+    setSnap(null);
     group.current = randomId();
     const canvas = app.interactiveCanvas;
     if (!active || !canvas) {
@@ -49,33 +55,24 @@ export const WallDrawingLayer = () => {
     }
     const previousCursor = canvas.style.cursor;
     canvas.style.cursor = "crosshair";
-    const position = (event: PointerEvent): WallPoint => {
+    const position = (event: PointerEvent) => {
       const p = viewportCoordsToSceneCoords(event, app.state);
-      let x = p.x;
-      let y = p.y;
-      const last = current.current.at(-1);
-      if (last) {
-        const tolerance = 8 / app.state.zoom.value;
-        if (
-          event.shiftKey ||
-          Math.abs(x - last[0]) < tolerance ||
-          Math.abs(y - last[1]) < tolerance
-        ) {
-          if (Math.abs(x - last[0]) < Math.abs(y - last[1])) {
-            x = last[0];
-          } else {
-            y = last[1];
-          }
-        }
-        const first = current.current[0];
-        if (
-          current.current.length > 2 &&
-          Math.hypot(x - first[0], y - first[1]) < tolerance
-        ) {
-          return first;
-        }
-      }
-      return [x, y];
+      const excluded = new Set(
+        app.scene
+          .getNonDeletedElements()
+          .filter((e) => e.groupIds.includes(group.current))
+          .map((e) => e.id),
+      );
+      const targets = [
+        ...current.current.slice(0, -1),
+        ...getWallSnapTargets(app, excluded),
+      ];
+      return snapWallPoint([p.x, p.y], targets, {
+        zoom: app.state.zoom.value,
+        from: current.current.at(-1),
+        forceAxis: event.shiftKey,
+        disabled: event.altKey,
+      });
     };
     const finish = (closed = false) => {
       if (closed && current.current.length >= 3) {
@@ -103,7 +100,9 @@ export const WallDrawingLayer = () => {
       }
       event.preventDefault();
       event.stopImmediatePropagation();
-      const point = position(event);
+      const result = position(event);
+      const point = result.point;
+      setSnap(result);
       const previous = current.current.at(-1);
       if (
         previous &&
@@ -112,7 +111,13 @@ export const WallDrawingLayer = () => {
       ) {
         return;
       }
-      if (current.current.length > 2 && point === current.current[0]) {
+      if (
+        current.current.length > 2 &&
+        Math.hypot(
+          point[0] - current.current[0][0],
+          point[1] - current.current[0][1],
+        ) < 1e-5
+      ) {
         finish(true);
         return;
       }
@@ -133,7 +138,9 @@ export const WallDrawingLayer = () => {
         return;
       }
       event.stopImmediatePropagation();
-      setPointer(position(event));
+      const result = position(event);
+      setPointer(result.point);
+      setSnap(result);
     };
     const double = (event: MouseEvent) => {
       event.preventDefault();
@@ -162,7 +169,7 @@ export const WallDrawingLayer = () => {
       app.ownerWindow.removeEventListener("keydown", key, true);
     };
   }, [active, app]);
-  if (!active || !points.length) {
+  if (!active) {
     return null;
   }
   const viewport = (p: WallPoint) => {
@@ -172,9 +179,9 @@ export const WallDrawingLayer = () => {
     );
     return [v.x - state.offsetLeft, v.y - state.offsetTop];
   };
-  const last = viewport(points.at(-1)!);
+  const last = points.length ? viewport(points.at(-1)!) : null;
   const next = pointer && viewport(pointer);
-  const first = viewport(points[0]);
+  const first = points.length ? viewport(points[0]) : null;
   return (
     <svg
       className="wall-drawing-preview"
@@ -182,7 +189,7 @@ export const WallDrawingLayer = () => {
       height={state.height}
       aria-hidden="true"
     >
-      {next && (
+      {last && next && (
         <line
           x1={last[0]}
           y1={last[1]}
@@ -193,15 +200,20 @@ export const WallDrawingLayer = () => {
           opacity={0.25}
         />
       )}
-      <circle
-        cx={first[0]}
-        cy={first[1]}
-        r={6}
-        fill="var(--island-bg-color)"
-        stroke="var(--color-primary)"
-        strokeWidth={2}
-      />
-      <circle cx={last[0]} cy={last[1]} r={3} fill="var(--color-primary)" />
+      {first && (
+        <circle
+          cx={first[0]}
+          cy={first[1]}
+          r={6}
+          fill="var(--island-bg-color)"
+          stroke="var(--color-primary)"
+          strokeWidth={2}
+        />
+      )}
+      {last && (
+        <circle cx={last[0]} cy={last[1]} r={3} fill="var(--color-primary)" />
+      )}
+      <WallSnapGuides snap={snap} />
     </svg>
   );
 };

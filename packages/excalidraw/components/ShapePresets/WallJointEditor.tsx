@@ -21,6 +21,11 @@ import {
   updateWallRun,
 } from "./wallEditing";
 
+import { WallSnapGuides } from "./WallSnapGuides";
+import { getWallSnapTargets, snapWallPoint } from "./wallSnapping";
+
+import type { WallSnapResult } from "./wallSnapping";
+
 import type { WallRun } from "./wallEditing";
 import type { WallPoint } from "./walls";
 
@@ -28,6 +33,7 @@ const WallRunHandles = ({ run }: { run: WallRun }) => {
   const app = useApp();
   const state = useExcalidrawAppState();
   const gesture = useRef<{ cancel: () => void } | null>(null);
+  const [snap, setSnap] = useState<WallSnapResult | null>(null);
   const [active, setActive] = useState<number | null>(null);
   useEffect(() => () => gesture.current?.cancel(), []);
   const begin = (event: React.PointerEvent, index: number) => {
@@ -58,6 +64,27 @@ const WallRunHandles = ({ run }: { run: WallRun }) => {
       });
     }
     const start = viewportCoordsToSceneCoords(event, app.state);
+    const excluded = new Set(source.members.map((e) => e.id));
+    const external = getWallSnapTargets(app, excluded);
+    const alignments = [
+      ...source.points.filter((_, i) => i !== index),
+      ...external,
+    ];
+    const targets = [
+      ...source.points.filter(
+        (point, i) =>
+          i !== index &&
+          Math.abs(i - index) !== 1 &&
+          !(
+            source.closed && Math.abs(i - index) === source.points.length - 1
+          ) &&
+          Math.hypot(
+            point[0] - source.points[index][0],
+            point[1] - source.points[index][1],
+          ) > 1e-5,
+      ),
+      ...external,
+    ];
     let changed = false;
     let valid = true;
     let finished = false;
@@ -86,6 +113,7 @@ const WallRunHandles = ({ run }: { run: WallRun }) => {
           restore();
           changed = false;
           valid = true;
+          setSnap(null);
         }
         return;
       }
@@ -100,14 +128,22 @@ const WallRunHandles = ({ run }: { run: WallRun }) => {
         source.points[index][0] + dx,
         source.points[index][1] + dy,
       ];
+      const result = snapWallPoint(point, targets, {
+        zoom: app.state.zoom.value,
+        from: next.shiftKey ? source.points[index] : undefined,
+        forceAxis: next.shiftKey,
+        disabled: next.altKey,
+        alignments,
+      });
       const points = moveWallJoint(
         source.points,
         index,
-        point,
+        result.point,
         source.closed,
         next.altKey,
       );
       valid = updateWallRun(app, source, points, source.thickness, false);
+      setSnap(valid ? result : null);
       if (valid) {
         changed = true;
       }
@@ -130,6 +166,7 @@ const WallRunHandles = ({ run }: { run: WallRun }) => {
         });
       }
       setActive(null);
+      setSnap(null);
     };
     const up = (next: PointerEvent) => {
       if (next.pointerId === event.pointerId) {
@@ -156,6 +193,7 @@ const WallRunHandles = ({ run }: { run: WallRun }) => {
   };
   return (
     <g>
+      <WallSnapGuides snap={snap} />
       {run.points.map((point, index) => {
         const p = sceneCoordsToViewportCoords(
           { sceneX: point[0], sceneY: point[1] },

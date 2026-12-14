@@ -4,6 +4,13 @@ import { Popover } from "radix-ui";
 import { t } from "../../i18n";
 import { useExcalidrawActionManager } from "../App";
 
+import {
+  furnitureKinds,
+  FurnitureIcon,
+  insertFurniture,
+  isFurnitureKind,
+} from "./furniture";
+
 import { insertFlowchart } from "./flowchart";
 
 import { defaultPresetSettings, insertShapePreset } from "./data";
@@ -11,6 +18,7 @@ import { defaultPresetSettings, insertShapePreset } from "./data";
 import "./ShapePresets.scss";
 
 import type { PresetKind } from "./data";
+import type { FurnitureKind } from "./furniture";
 import type { AppClassProperties } from "../../types";
 
 const icon = (path: React.ReactNode) => (
@@ -59,11 +67,11 @@ export const ShapePresets = ({
   const [open, setOpen] = useState(false);
   const inserted = useRef(false);
   useEffect(() => app.onPointerDownEmitter.on(() => setOpen(false)), [app]);
-  const options: PresetKind[] = maths
+  const options: (PresetKind | FurnitureKind)[] = maths
     ? ["axes", "function"]
     : flows
     ? []
-    : ["wall", "door", "window"];
+    : ["wall", "door", "window", ...furnitureKinds];
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
@@ -85,7 +93,7 @@ export const ShapePresets = ({
         </div>
       </Popover.Trigger>
       <Popover.Content
-        className="shape-presets shape-presets--picker"
+        className={`shape-presets shape-presets--picker shape-presets--${category}`}
         sideOffset={12}
         collisionPadding={12}
         onCloseAutoFocus={(event) => {
@@ -121,7 +129,9 @@ export const ShapePresets = ({
               aria-label={t(`shapePresets.${kind}`)}
               onClick={() => {
                 inserted.current = true;
-                if (kind === "wall") {
+                if (isFurnitureKind(kind)) {
+                  insertFurniture(app, kind);
+                } else if (kind === "wall") {
                   app.setActiveTool({ type: "custom", customType: "wall" });
                   app.setAppState({
                     selectedElementIds: {},
@@ -142,7 +152,11 @@ export const ShapePresets = ({
                 setOpen(false);
               }}
             >
-              {icons[kind]}
+              {isFurnitureKind(kind) ? (
+                <FurnitureIcon kind={kind} />
+              ) : (
+                icons[kind]
+              )}
               <span>{t(`shapePresets.${kind}`)}</span>
             </button>
           ))}

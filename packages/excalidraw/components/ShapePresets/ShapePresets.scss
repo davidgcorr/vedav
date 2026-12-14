@@ -136,6 +136,29 @@
       }
     }
   }
+  .shape-presets--architecture .shape-presets__elements {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 16rem;
+    button {
+      min-width: 0;
+      width: 4.75rem;
+    }
+  }
+  .wall-snap-guides {
+    pointer-events: none;
+    stroke: #6965db;
+    fill: none;
+    line {
+      stroke-width: 1;
+      stroke-dasharray: 4 3;
+      opacity: 0.7;
+    }
+    circle {
+      stroke-width: 1.5;
+      fill: var(--island-bg-color);
+    }
+  }
   .shape-preset-properties {
     display: grid;
     gap: 0.65rem;

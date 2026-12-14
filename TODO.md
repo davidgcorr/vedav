@@ -1,11 +1,10 @@
-
-----
-
-create a submenu of maths, add axis xy rough, add functions to plot in rough mode
-
-create a submenu of architecture, add walls, doors, windows
-
----
+Improve Loops titles of side bar shall be the same size as all the rest
+put the logic of the loop at the top
+substitute dropdowns by icons like excalidraw grey with rounded corners
+number of elements logic is nice put the elements icons and at the end of the row a field to put the number the user wants and bellow just the slider
+shape shall be the first field on top of the side bar
+group, selection, clockwise options shall be icon based 
+delete all unnecesary text like "Change the count to arranage..."
 
 
 
