@@ -161,8 +161,8 @@ describe("Loop diagrams", () => {
     fireEvent.click(screen.getByTestId("toolbar-loop"));
     expect(nodes()).toHaveLength(4);
     expect(screen.getByTestId("loop-properties")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add one element" }));
-    expect(nodes()).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "6 elements" }));
+    expect(nodes()).toHaveLength(6);
     fireEvent.change(
       screen.getByLabelText("Number of elements", {
         selector: 'input[type="number"]',
@@ -176,7 +176,37 @@ describe("Loop diagrams", () => {
     );
     expect(nodes()).toHaveLength(12);
     Keyboard.undo();
-    expect(nodes()).toHaveLength(5);
+    expect(nodes()).toHaveLength(6);
+  });
+
+  it("uses icon controls for shape and direction and validates custom counts", async () => {
+    await render(<Excalidraw />);
+    act(() => {
+      saveLoop(h.app, defaultLoopSettings);
+    });
+    const panel = screen.getByTestId("loop-properties");
+    expect(panel.firstElementChild).toBe(screen.getByTestId("loop-shape"));
+    expect(panel.querySelector("select")).toBeNull();
+    expect(panel.querySelector('input[type="checkbox"]')).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Ellipse" }));
+    expect(nodes().every((element) => element.type === "ellipse")).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Counterclockwise" }));
+    expect(getLoopGroup(h.elements, nodes())?.settings.clockwise).toBe(false);
+    const count = screen.getByRole("spinbutton", {
+      name: "Number of elements",
+    });
+    fireEvent.change(count, { target: { value: "0" } });
+    fireEvent.blur(count);
+    expect(nodes()).toHaveLength(4);
+    expect((count as HTMLInputElement).value).toBe("4");
+    fireEvent.change(
+      screen.getByRole("slider", { name: "Number of elements" }),
+      {
+        target: { value: "8" },
+      },
+    );
+    expect(nodes()).toHaveLength(8);
+    expect((count as HTMLInputElement).value).toBe("8");
   });
 
   it("keeps labels, IDs and styling when adding items and changing shape", async () => {

@@ -685,7 +685,9 @@ const LayerUI = ({
       <RectangleOutlineEditor />
       <WallDrawingLayer />
       <WallJointEditor />
-      {defaultUIEnabled && <CanvasClearButton />}
+      {defaultUIEnabled && editorInterface.formFactor === "phone" && (
+        <CanvasClearButton />
+      )}
       <ActiveConfirmDialog />
       {defaultUIEnabled && appState.openDialog?.name === "elementLinkSelector" && (
         <ElementLinkDialog

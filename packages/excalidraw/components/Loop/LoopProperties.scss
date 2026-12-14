@@ -1,55 +1,115 @@
+@import "../../css/variables.module.scss";
+
 .excalidraw .loop-properties {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
   min-width: 0;
-  label {
-    display: grid;
-    gap: 0.25rem;
+  font-size: 0.75rem;
+
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
   }
-  input,
-  select {
+  legend,
+  label,
+  .diagram-options > legend {
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  legend {
+    padding: 0;
+    margin: 0 0 0.4rem;
+  }
+  input {
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
   }
-  input[type="checkbox"] {
-    width: auto;
-    justify-self: start;
+  input[type="range"] {
+    margin: 0;
   }
-  button,
-  select,
   input[type="number"] {
-    padding: 0.4rem;
+    height: 1.6rem;
+    padding: 0.2rem 0.25rem;
     border: 1px solid var(--default-border-color);
-    border-radius: 0.4rem;
-    background: var(--island-bg-color);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-surface-mid);
     color: var(--text-primary-color);
-  }
-  button {
-    cursor: pointer;
-  }
-  button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  button[aria-pressed="true"] {
-    background: var(--button-hover-bg);
-  }
-  &__count {
-    display: grid;
-    grid-template-columns: 2rem 1fr 2rem;
-    gap: 0.25rem;
-  }
-  &__presets {
-    display: flex;
-    gap: 0.25rem;
-    button {
-      flex: 1;
+    font: inherit;
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
     }
   }
-  p {
+  .loop-properties__icon-button {
+    @include outlineButtonIconStyles;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--border-radius-lg);
+    background: var(--color-surface-mid);
+    color: var(--text-primary-color);
+    cursor: pointer;
+    &:hover {
+      background: var(--button-hover-bg);
+    }
+    &[aria-pressed="true"] {
+      background: var(--color-surface-primary-container);
+      border-color: var(--color-surface-primary-container);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+  &__counter {
+    display: grid;
+    gap: 0.45rem;
+  }
+  &__count-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 2.75rem;
+    align-items: center;
+    gap: 0.2rem;
+    .loop-properties__icon-button {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      padding: 0.15rem;
+    }
+  }
+  &__logic {
+    display: flex;
+    align-items: start;
+    gap: 0.65rem;
+  }
+  &__selection {
+    border-inline-start: 1px solid var(--default-border-color) !important;
+    padding-inline-start: 0.65rem !important;
+    > div {
+      display: flex;
+      gap: 0.25rem;
+    }
+  }
+  &__slider {
+    display: grid;
+    gap: 0.4rem;
     margin: 0;
-    font-size: 0.75rem;
-    color: var(--text-secondary-color);
+    min-width: 0;
+  }
+  &__sizes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 }

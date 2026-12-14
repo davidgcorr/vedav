@@ -182,6 +182,7 @@ export const SelectedShapeActions = ({
 
   return (
     <div className="selected-shape-actions">
+      {renderAction("editLoop")}
       <div>
         {!predicates.diagramFeatures &&
           predicates.strokeColor &&
@@ -198,7 +199,6 @@ export const SelectedShapeActions = ({
       {renderAction("editDataTable")}
       {renderAction("editLatex")}
       {renderAction("editMindMap")}
-      {renderAction("editLoop")}
       {renderAction("editArray")}
       {renderAction("editMatrix")}
       <DimensionsActions renderAction={renderAction} />
@@ -333,6 +333,7 @@ const CombinedShapeProperties = ({
             onClose={() => {}}
           >
             <div className="selected-shape-actions">
+              {renderAction("editLoop")}
               {predicates.fill && renderAction("changeFillStyle")}
               {predicates.strokeWidth && renderAction("changeStrokeWidth")}
               {
@@ -352,7 +353,6 @@ const CombinedShapeProperties = ({
               {renderAction("editDataTable")}
               {renderAction("editLatex")}
               {renderAction("editMindMap")}
-              {renderAction("editLoop")}
               {renderAction("editArray")}
               {renderAction("editMatrix")}
               <DimensionsActions renderAction={renderAction} />

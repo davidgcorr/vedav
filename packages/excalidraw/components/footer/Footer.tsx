@@ -6,6 +6,7 @@ import { ExitZenModeButton, UndoRedoActions, ZoomActions } from "../Actions";
 import { useApp } from "../App";
 import { HelpButton } from "../HelpButton";
 import { Minimap } from "../Minimap/Minimap";
+import { CanvasClearButton } from "../CanvasClearButton";
 import { Section } from "../Section";
 import Stack from "../Stack";
 
@@ -63,13 +64,16 @@ const Footer = ({
                 )}
 
               {defaultUIEnabled && !appState.viewModeEnabled && (
-                <UndoRedoActions
-                  renderAction={actionManager.renderAction}
-                  className={clsx("zen-mode-transition", {
-                    "layer-ui__wrapper__footer-left--transition-bottom":
-                      appState.zenModeEnabled,
-                  })}
-                />
+                <>
+                  <UndoRedoActions
+                    renderAction={actionManager.renderAction}
+                    className={clsx("zen-mode-transition", {
+                      "layer-ui__wrapper__footer-left--transition-bottom":
+                        appState.zenModeEnabled,
+                    })}
+                  />
+                  <CanvasClearButton />
+                </>
               )}
             </Section>
           </Stack.Col>
