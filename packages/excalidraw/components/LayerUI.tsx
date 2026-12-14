@@ -39,6 +39,7 @@ import {
 
 import { CanvasClearButton } from "./CanvasClearButton";
 
+import { WallJointEditor } from "./ShapePresets/WallJointEditor";
 import { WallDrawingLayer } from "./ShapePresets/WallDrawingLayer";
 import { RectangleOutlineEditor } from "./RectangleOutline/RectangleOutlineEditor";
 
@@ -683,6 +684,7 @@ const LayerUI = ({
       <MeasurementLayer />
       <RectangleOutlineEditor />
       <WallDrawingLayer />
+      <WallJointEditor />
       {defaultUIEnabled && <CanvasClearButton />}
       <ActiveConfirmDialog />
       {defaultUIEnabled && appState.openDialog?.name === "elementLinkSelector" && (

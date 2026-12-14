@@ -10,6 +10,7 @@ import {
   newElementWith,
   LinearElementEditor,
   getCommonBounds,
+  getWallSegmentIndex,
 } from "@excalidraw/element";
 import {
   newArrowElement,
@@ -72,6 +73,7 @@ export type PresetData = {
   reference?: Point[];
   wallPoints?: Point[];
   closed?: boolean;
+  segmentIndex?: number;
 };
 
 export const getPresetData = (
@@ -157,6 +159,9 @@ export const presetTransform = (members: readonly ExcalidrawElement[]) => {
     const target = referencePoints(element);
     return source.flatMap((p, i) => (target[i] ? [{ p, q: target[i] }] : []));
   });
+  if (pairs.every(({ p, q }) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-8)) {
+    return (p: Point): Point => p;
+  }
   const a = pairs[0];
   const b =
     a && pairs.find(({ p }) => Math.hypot(p[0] - a.p[0], p[1] - a.p[1]) > 1e-6);
@@ -511,6 +516,11 @@ export const saveShapePreset = (
     return;
   }
   const data = getPresetData(members[0])!;
+  if (data.wallPoints) {
+    members.sort(
+      (a, b) => (getWallSegmentIndex(a) ?? 0) - (getWallSegmentIndex(b) ?? 0),
+    );
+  }
   const bounds = getCommonBounds(members);
   const center = data.center ?? {
     x: (bounds[0] + bounds[2]) / 2,
@@ -591,6 +601,7 @@ export const saveShapePreset = (
       } = result;
       return newElementWith(members[index], {
         ...updates,
+        customData: { ...members[index].customData, ...updates.customData },
         seed: members[index].seed,
         index: members[index].index,
         boundElements: members[index].boundElements,

@@ -12,6 +12,8 @@ import {
   projectOnOutlineEdge,
 } from "./rectangleOutline";
 
+import { isWallElement, getWallGeometry } from "./wallGeometry";
+
 import { getCornerRadius } from "./utils";
 
 import type { ExcalidrawElement } from "./types";
@@ -22,6 +24,7 @@ export type MeasurementSide =
   | "bottom"
   | "left"
   | "length"
+  | "wall-thickness"
   | "radius"
   | "radius-x"
   | "radius-y"
@@ -61,6 +64,7 @@ const SIDES: readonly MeasurementSide[] = [
   "bottom",
   "left",
   "length",
+  "wall-thickness",
   "radius",
   "angle-0",
   "angle-1",
@@ -88,7 +92,10 @@ export const isTriangleMeasurementElement = (element: ExcalidrawElement) =>
   element.polygon === true &&
   element.points.length === 4;
 const localCenter = (element: ExcalidrawElement): Point => {
-  if (isTriangleMeasurementElement(element) && element.type === "line") {
+  if (
+    (isTriangleMeasurementElement(element) || isWallElement(element)) &&
+    element.type === "line"
+  ) {
     return [
       (Math.min(...element.points.map((p) => p[0])) +
         Math.max(...element.points.map((p) => p[0]))) /
@@ -105,6 +112,7 @@ export const isMeasurableElement = (element: ExcalidrawElement) =>
   !["text", "freedraw", "frame", "magicframe"].includes(element.type) &&
   (!(element.type === "line" || element.type === "arrow") ||
     isTriangleMeasurementElement(element) ||
+    isWallElement(element) ||
     (element.points.length === 2 &&
       (!("elbowed" in element) || !element.elbowed)));
 export const isAngleMeasurement = (side: MeasurementSide) =>
@@ -128,6 +136,9 @@ export const supportsMeasurement = (
 ) => {
   if (!isMeasurableElement(element)) {
     return false;
+  }
+  if (side === "wall-thickness") {
+    return isWallElement(element);
   }
   const vertices = getMeasurementVertices(element);
   const index = Number(side.slice(side.lastIndexOf("-") + 1));
@@ -255,6 +266,10 @@ export const getMeasurementStyle = (
     orientation:
       value.orientation === "aligned" || value.orientation === "vertical"
         ? value.orientation
+        : value.orientation === "horizontal"
+        ? "horizontal"
+        : isWallElement(element)
+        ? "aligned"
         : "horizontal",
     rotation: finite(value.rotation, 0, -360, 360),
     color:
@@ -347,6 +362,17 @@ export const getNearestMeasurementSide = (
     return `${
       mode === "angle" ? "angle" : "corner-radius"
     }-${index}` as MeasurementSide;
+  }
+  if (isWallElement(element)) {
+    const [a, b, c, d] = element.points;
+    const distance = (p: Point, q: Point) => {
+      const v = projectOnOutlineEdge([lx, ly], p, q);
+      return Math.hypot(lx - v[0], ly - v[1]);
+    };
+    return Math.min(distance(a, d), distance(b, c)) <
+      Math.min(distance(a, b), distance(c, d))
+      ? "wall-thickness"
+      : "length";
   }
   if (linear(element)) {
     return "length";
@@ -533,7 +559,18 @@ export const getMeasurementGeometry = (
     let start: Point;
     let end: Point;
     let normal: Point;
-    if (side.startsWith("edge-")) {
+    const wall = getWallGeometry(element);
+    if (wall && (side === "length" || side === "wall-thickness")) {
+      if (side === "length") {
+        start = wall.start;
+        end = wall.end;
+        normal = wall.outward;
+      } else {
+        start = add(wall.midpoint, mul(wall.normal, wall.thickness / 2));
+        end = add(wall.midpoint, mul(wall.normal, -wall.thickness / 2));
+        normal = direction(wall.start, wall.end);
+      }
+    } else if (side.startsWith("edge-")) {
       const vertices = getMeasurementVertices(element);
       const index = Number(side.slice(5));
       start = vertices[index];
@@ -567,8 +604,9 @@ export const getMeasurementGeometry = (
           : [1, 0];
     }
     length = Math.hypot(end[0] - start[0], end[1] - start[1]);
-    a = add(add(start, mul(normal, 28)), shift);
-    b = add(add(end, mul(normal, 28)), shift);
+    const offset = wall && side === "length" ? wall.thickness / 2 + 28 : 28;
+    a = add(add(start, mul(normal, offset)), shift);
+    b = add(add(end, mul(normal, offset)), shift);
     lines.push(
       [add(start, mul(normal, 5)), add(a, mul(normal, 6))],
       [add(end, mul(normal, 5)), add(b, mul(normal, 6))],
@@ -858,6 +896,9 @@ export const getAutoMeasurementSides = (
   if (!isMeasurableElement(element)) {
     return [];
   }
+  if (isWallElement(element)) {
+    return ["length", "wall-thickness"];
+  }
   if (linear(element)) {
     return ["length"];
   }
@@ -957,7 +998,10 @@ export const autoDimensionElement = (
     }
     styles[side] = {
       ...styles[side],
-      orientation: side.startsWith("edge-") ? "aligned" : "horizontal",
+      orientation:
+        side.startsWith("edge-") || isWallElement(element)
+          ? "aligned"
+          : "horizontal",
       ...(isAngleMeasurement(side) ? { fontSize: 10 } : {}),
     };
     let box = bounds(side);

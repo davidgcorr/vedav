@@ -21,6 +21,8 @@
     "includeAxes": "Include axes",
     "ticks": "Ticks",
     "axisLabels": "Axis labels",
+    "wallJoint": "Wall joint",
+    "wallJointHelp": "Drag to reshape connected walls. Alt: move this joint freely. Shift: constrain movement. Escape: cancel.",
     "wallHelp": "Click to start, then click each corner to draw connected walls. Corners snap horizontally and vertically; hold Shift to constrain. Click the first corner to close the outline. Double-click, Enter, or Escape finishes the wall run.",
     "orientation": "Orientation",
     "horizontal": "Horizontal",

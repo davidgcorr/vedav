@@ -19,6 +19,7 @@ import {
   getOutlineCornerLimit,
   outlineArea,
   isValidRectangleOutline,
+  isWallElement,
 } from "@excalidraw/element";
 import { CaptureUpdateAction } from "@excalidraw/element/store";
 
@@ -27,6 +28,7 @@ import type { MeasurementSide, MeasurementStyle } from "@excalidraw/element";
 
 import { t } from "../../i18n";
 import { updateRectangleOutline } from "../RectangleOutline/actions";
+import { resizeWallFromMeasurement } from "../ShapePresets/wallEditing";
 
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
@@ -216,6 +218,12 @@ export const resizeFromMeasurement = (
   const target = isAngleMeasurement(side) ? value : value / data.mmPerUnit;
   if (!Number.isFinite(target) || target < 0.01 || target > 1e7) {
     return false;
+  }
+  if (
+    isWallElement(element) &&
+    (side === "length" || side === "wall-thickness")
+  ) {
+    return resizeWallFromMeasurement(app, element, side, target);
   }
   const outline = getRectangleOutline(element);
   if (

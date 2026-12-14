@@ -114,3 +114,9 @@ export * from "./measurements";
 export * from "./rectangleOutline";
 
 export * from "./sculptConstraints";
+
+export {
+  isWallElement,
+  getWallGeometry,
+  getWallSegmentIndex,
+} from "./wallGeometry";

@@ -116,6 +116,7 @@ export const createWalls = (
             center: { x: 0, y: 0 },
             wallPoints: points,
             closed,
+            segmentIndex: index,
             reference: [vertices[0], vertices[1], vertices[2]],
           },
         },
@@ -158,6 +159,7 @@ export const commitWalls = (
     } = e;
     return newElementWith(members[i], {
       ...updates,
+      customData: { ...members[i].customData, ...updates.customData },
       seed: members[i].seed,
       index: members[i].index,
       boundElements: members[i].boundElements,
