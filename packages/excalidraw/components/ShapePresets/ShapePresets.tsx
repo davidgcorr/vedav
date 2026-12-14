@@ -4,6 +4,8 @@ import { Popover } from "radix-ui";
 import { t } from "../../i18n";
 import { useExcalidrawActionManager } from "../App";
 
+import { insertFlowchart } from "./flowchart";
+
 import { defaultPresetSettings, insertShapePreset } from "./data";
 
 import "./ShapePresets.scss";
@@ -37,6 +39,9 @@ const icons = {
   door: icon(<path d="M4 21V4h3v17m13 0V4h-3M7 4a13 13 0 0 1 13 13H7" />),
   window: icon(<path d="M3 5h18v14H3zM3 10h18M3 14h18M12 5v14" />),
 };
+const flowIcon = icon(
+  <path d="M4 3h7v5H4zM13 16h7v5h-7zM7 8v10h6m-3-3 3 3-3 3M17 3v9m-3-3 3 3 3-3" />,
+);
 const architectureIcon = icon(
   <path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7" />,
 );
@@ -46,20 +51,23 @@ export const ShapePresets = ({
   category,
 }: {
   app: AppClassProperties;
-  category: "maths" | "architecture";
+  category: "maths" | "architecture" | "flows";
 }) => {
   const maths = category === "maths";
+  const flows = category === "flows";
   const actionManager = useExcalidrawActionManager();
   const [open, setOpen] = useState(false);
   const inserted = useRef(false);
   useEffect(() => app.onPointerDownEmitter.on(() => setOpen(false)), [app]);
   const options: PresetKind[] = maths
     ? ["axes", "function"]
+    : flows
+    ? []
     : ["wall", "door", "window"];
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className={`ToolIcon ToolIcon_type_button ToolIcon_size_medium${
+        className={`ToolIcon ToolIcon_type_button ToolIcon_size_medium shape-presets-trigger${
           open ? " ToolIcon--checked" : ""
         }`}
         aria-label={t(`shapePresets.${category}`)}
@@ -72,7 +80,8 @@ export const ShapePresets = ({
         }
       >
         <div className="ToolIcon__icon">
-          {maths ? icons.function : architectureIcon}
+          {maths ? icons.function : flows ? flowIcon : architectureIcon}
+          <span className="shape-presets__chevron" aria-hidden="true" />
         </div>
       </Popover.Trigger>
       <Popover.Content
@@ -89,6 +98,21 @@ export const ShapePresets = ({
       >
         <h3>{t(`shapePresets.${category}`)}</h3>
         <div className="shape-presets__elements">
+          {flows && (
+            <button
+              type="button"
+              title={t("shapePresets.flowchart")}
+              aria-label={t("shapePresets.flowchart")}
+              onClick={() => {
+                inserted.current = true;
+                insertFlowchart(app);
+                setOpen(false);
+              }}
+            >
+              {flowIcon}
+              <span>{t("shapePresets.flowchart")}</span>
+            </button>
+          )}
           {options.map((kind) => (
             <button
               key={kind}
@@ -123,7 +147,7 @@ export const ShapePresets = ({
             </button>
           ))}
         </div>
-        {maths && (
+        {(maths || flows) && (
           <div
             className="shape-presets__existing"
             onClick={() => {
@@ -131,11 +155,20 @@ export const ShapePresets = ({
               setOpen(false);
             }}
           >
-            {actionManager.renderAction("insertArray")}
-            {actionManager.renderAction("insertMatrix")}
-            {actionManager.renderAction("insertLatex")}
-            {app.props.onOpenDataChart &&
-              actionManager.renderAction("insertDataChart")}
+            {maths ? (
+              <>
+                {actionManager.renderAction("insertArray")}
+                {actionManager.renderAction("insertMatrix")}
+                {actionManager.renderAction("insertLatex")}
+              </>
+            ) : (
+              <>
+                {app.props.onOpenDataChart &&
+                  actionManager.renderAction("insertDataChart")}
+                {actionManager.renderAction("insertMindMap")}
+                {actionManager.renderAction("insertLoop")}
+              </>
+            )}
           </div>
         )}
       </Popover.Content>

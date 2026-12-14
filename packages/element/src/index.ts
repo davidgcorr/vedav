@@ -120,3 +120,5 @@ export {
   getWallGeometry,
   getWallSegmentIndex,
 } from "./wallGeometry";
+
+export * from "./equationAnimation";

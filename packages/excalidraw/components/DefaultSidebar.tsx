@@ -15,6 +15,7 @@ import { useUIAppState } from "../context/ui-appState";
 import "../components/dropdownMenu/DropdownMenu.scss";
 
 import { useExcalidrawSetAppState } from "./App";
+import { SelectedLatexSourceEditor } from "./Latex/LatexSourceEditor";
 import { LibraryMenu } from "./LibraryMenu";
 import { SearchMenu } from "./SearchMenu";
 import { Sidebar } from "./Sidebar/Sidebar";
@@ -98,6 +99,7 @@ export const DefaultSidebar = Object.assign(
                 })
           }
         >
+          <SelectedLatexSourceEditor />
           <Sidebar.Tabs>
             <Sidebar.Header>
               <Sidebar.TabTriggers>

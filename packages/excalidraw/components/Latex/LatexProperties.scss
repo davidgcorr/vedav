@@ -7,6 +7,7 @@
     font-size: 0.75rem;
   }
   select,
+  textarea,
   input[type="number"],
   > button {
     box-sizing: border-box;
@@ -39,4 +40,37 @@
     font-size: 0.75rem;
     color: var(--color-danger);
   }
+}
+
+.excalidraw .latex-source-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  textarea {
+    min-height: 4rem;
+    max-height: 12rem;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.45rem;
+    border: 1px solid var(--default-border-color);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-surface-mid);
+    color: var(--text-primary-color);
+    font: inherit;
+    resize: vertical;
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+    }
+  }
+  [role="alert"] {
+    color: var(--color-danger);
+  }
+}
+.excalidraw .sidebar-latex-source {
+  flex: 0 0 auto;
+  padding: 0.8rem;
+  border-bottom: 1px solid var(--default-border-color);
+}
+.excalidraw .sidebar-latex-source + .sidebar-tabs-root {
+  min-height: 0;
 }

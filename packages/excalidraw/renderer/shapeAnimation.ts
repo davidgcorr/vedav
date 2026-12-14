@@ -1,3 +1,5 @@
+import { getEquationAnimation } from "@excalidraw/element";
+
 import { SVG_NS } from "@excalidraw/common";
 
 import type {
@@ -21,6 +23,7 @@ export const isAnimatedShapeElement = <T extends ExcalidrawElement>(
   element.type === "ellipse" ||
   element.type === "diamond";
 export const hasElementAnimation = (element: ExcalidrawElement) =>
+  !!getEquationAnimation(element) ||
   (isAnimatedPathElement(element) && !!element.animation) ||
   (isAnimatedShapeElement(element) && !!element.shapeAnimation);
 

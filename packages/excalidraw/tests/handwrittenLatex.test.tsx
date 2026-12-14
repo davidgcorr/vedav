@@ -108,7 +108,8 @@ describe("handwritten LaTeX", () => {
     });
     const id = h.elements[0].id;
     const panel = within(screen.getByTestId("latex-properties"));
-    expect(panel.queryByLabelText("LaTeX source")).toBeNull();
+    expect(panel.getByLabelText("LaTeX source")).toHaveValue("E = mc^2");
+    expect(panel.queryByLabelText("Font size")).toBeNull();
     expect(panel.getByRole("radio", { name: "LaTeX" })).toBeChecked();
     expect(panel.getByRole("radio", { name: "Patrick Hand" })).toBeTruthy();
     expect(panel.getByText("Formula color")).toHaveClass("control-label");
@@ -116,16 +117,13 @@ describe("handwritten LaTeX", () => {
     fireEvent.change(panel.getByLabelText("Handwritten variation"), {
       target: { value: "1.5" },
     });
-    fireEvent.change(panel.getByLabelText("Font size"), {
-      target: { value: "48" },
-    });
     fireEvent.click(panel.getByTestId("color-top-pick-#e03131"));
     await waitFor(() =>
       expect(getLatexData(h.elements[0])).toMatchObject({
         style: "handdrawn",
         handFont: "Caveat",
         variation: 1.5,
-        fontSize: 48,
+        fontSize: 32,
         color: "#e03131",
       }),
     );
@@ -139,12 +137,13 @@ describe("handwritten LaTeX", () => {
       expect(panel.getByRole("radio", { name: "Caveat" })).toBeChecked(),
     );
     fireEvent.click(panel.getByRole("button", { name: "Edit formula" }));
+    const modal = await screen.findByRole("dialog", {
+      name: "Insert LaTeX formula",
+    });
+    const dialog = modal.querySelector(".latex-editor")!;
     await waitFor(() =>
-      expect(screen.getByLabelText("LaTeX source")).toHaveValue("E = mc^2"),
+      expect(dialog.querySelector("textarea")).toHaveValue("E = mc^2"),
     );
-    const dialog = screen
-      .getByLabelText("LaTeX source")
-      .closest(".latex-editor")!;
     expect(
       dialog.querySelector(
         "select, input[type=number], .color-picker-container",
@@ -157,7 +156,7 @@ describe("handwritten LaTeX", () => {
           .querySelector('[data-handwriting-font="Caveat"]'),
       ).not.toBeNull(),
     );
-    fireEvent.change(screen.getByLabelText("LaTeX source"), {
+    fireEvent.change(dialog.querySelector("textarea")!, {
       target: { value: String.raw`\frac{1}{2}` },
     });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
@@ -166,7 +165,7 @@ describe("handwritten LaTeX", () => {
         source: String.raw`\frac{1}{2}`,
         style: "handdrawn",
         color: "#e03131",
-        fontSize: 48,
+        fontSize: 32,
       }),
     );
   });
@@ -177,14 +176,12 @@ describe("handwritten LaTeX", () => {
       await saveLatex(h.app, sampleLatex());
     });
     const id = h.elements[0].id;
-    fireEvent.change(screen.getByLabelText("Font size"), {
-      target: { value: "64" },
-    });
+    fireEvent.click(screen.getByRole("radio", { name: "Caveat" }));
     API.setSelectedElements([]);
     await waitFor(() =>
       expect(
-        getLatexData(h.elements.find((element) => element.id === id))?.fontSize,
-      ).toBe(64),
+        getLatexData(h.elements.find((element) => element.id === id))?.handFont,
+      ).toBe("Caveat"),
     );
     expect(h.state.selectedElementIds[id]).not.toBe(true);
     expect(screen.queryByTestId("latex-properties")).toBeNull();

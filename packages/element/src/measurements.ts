@@ -107,7 +107,20 @@ const localCenter = (element: ExcalidrawElement): Point => {
   }
   return [element.width / 2, element.height / 2];
 };
+export const isMathElement = (element: ExcalidrawElement) => {
+  const data = element.customData;
+  return !!(
+    data?.latex?.version === 1 ||
+    data?.matrix?.version === 1 ||
+    data?.arrayCell?.version === 1 ||
+    data?.arrayDecoration !== undefined ||
+    data?.arrayIndex !== undefined ||
+    (data?.vedavPreset?.version === 1 &&
+      ["axes", "function"].includes(data.vedavPreset.kind))
+  );
+};
 export const isMeasurableElement = (element: ExcalidrawElement) =>
+  !isMathElement(element) &&
   !element.isDeleted &&
   !["text", "freedraw", "frame", "magicframe"].includes(element.type) &&
   (!(element.type === "line" || element.type === "arrow") ||

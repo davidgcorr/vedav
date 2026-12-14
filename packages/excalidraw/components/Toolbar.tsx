@@ -339,11 +339,9 @@ export const Toolbar = ({
         <EraserToolButton {...toolProps} />
         <ShapePresets app={app} category="maths" />
         <ShapePresets app={app} category="architecture" />
+        <ShapePresets app={app} category="flows" />
 
         {actionManager.renderAction("insertDataTable")}
-
-        {actionManager.renderAction("insertMindMap")}
-        {actionManager.renderAction("insertLoop")}
 
         <div
           className="App-toolbar__divider"

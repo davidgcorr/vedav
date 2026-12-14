@@ -81,6 +81,21 @@
 }
 
 .excalidraw {
+  .shape-presets-trigger {
+    position: relative;
+  }
+  .shape-presets-trigger .shape-presets__chevron {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: 0;
+    height: 0;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+    border-top: 6px solid currentColor;
+    opacity: 0.3;
+    pointer-events: none;
+  }
   .shape-presets--picker {
     width: max-content;
     min-width: 10rem;

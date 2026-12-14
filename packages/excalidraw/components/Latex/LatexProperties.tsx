@@ -11,21 +11,20 @@ import { ColorPicker } from "../ColorPicker/ColorPicker";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 import { latexIcon } from "../icons";
 
+import { LatexSourceEditor } from "./LatexSourceEditor";
+import { LatexAnimationControls } from "./LatexAnimationControls";
+
 import { getLatexData, saveLatex } from "./data";
 
 import "./LatexProperties.scss";
 
 import type { LatexData } from "./data";
 
-type Style = Pick<
-  LatexData,
-  "style" | "handFont" | "variation" | "fontSize" | "color"
->;
+type Style = Pick<LatexData, "style" | "handFont" | "variation" | "color">;
 const styleOf = (data: LatexData): Style => ({
   style: data.style ?? "normal",
   handFont: data.handFont ?? "Patrick Hand",
   variation: data.variation ?? 1,
-  fontSize: data.fontSize,
   color: data.color,
 });
 
@@ -202,6 +201,7 @@ export const LatexProperties = ({
   return (
     <fieldset className="latex-properties" data-testid="latex-properties">
       <legend>{t("labels.latexProperties")}</legend>
+      <LatexSourceEditor key={element.id} element={element} />
       <LatexFontPicker style={draft} onChange={change} />
       {draft.style === "handdrawn" && (
         <label>
@@ -219,19 +219,6 @@ export const LatexProperties = ({
           />
         </label>
       )}
-      <label>
-        {t("labels.fontSize")}
-        <input
-          type="number"
-          aria-label={t("labels.fontSize")}
-          min="12"
-          max="128"
-          value={draft.fontSize}
-          onChange={(event) =>
-            change({ fontSize: Number(event.currentTarget.value) })
-          }
-        />
-      </label>
       <div>
         <h3 className="control-label">{t("labels.latexColor")}</h3>
         <ColorPicker
@@ -244,6 +231,7 @@ export const LatexProperties = ({
           onChange={(color) => change({ color })}
         />
       </div>
+      <LatexAnimationControls element={element} />
       {!!error && <div role="alert">{error}</div>}
       <button
         type="button"

@@ -1,6 +1,32 @@
 import type { ReactNode } from "react";
 
 const symbols: Record<string, ReactNode> = {
+  "type-in": (
+    <>
+      <path d="M3 5h10M8 5v14M17 7v10M14 14l3 3 3-3" />
+      <path d="M14 20h7" strokeDasharray="1 2" />
+    </>
+  ),
+  "type-out": (
+    <>
+      <path d="M3 5h10M8 5v14M17 17V7M14 10l3-3 3 3" />
+      <path d="M14 20h7" strokeDasharray="1 2" />
+    </>
+  ),
+  "fade-in": (
+    <>
+      <rect x="3" y="4" width="13" height="16" rx="2" opacity=".4" />
+      <path d="M4 5h5v14H4" fill="currentColor" opacity=".2" />
+      <path d="M12 12h10m-3-3 3 3-3 3" />
+    </>
+  ),
+  "fade-out": (
+    <>
+      <rect x="3" y="4" width="13" height="16" rx="2" opacity=".4" />
+      <path d="M4 5h5v14H4" fill="currentColor" opacity=".2" />
+      <path d="M22 12H12m3-3-3 3 3 3" />
+    </>
+  ),
   none: (
     <>
       <circle cx="12" cy="12" r="8" />

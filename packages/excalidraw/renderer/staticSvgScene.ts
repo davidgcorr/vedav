@@ -57,6 +57,8 @@ import type {
   NonDeletedExcalidrawElement,
 } from "@excalidraw/element/types";
 
+import { createEquationAnimationSvg } from "./equationAnimation";
+
 import {
   isAnimatedShapeElement,
   getAnimationColoredShape,
@@ -790,7 +792,17 @@ const renderElementToSvg = (
           g.setAttribute("mask", `url(#${mask.id})`);
         }
 
-        g.appendChild(use);
+        g.appendChild(
+          renderConfig.animate
+            ? createEquationAnimationSvg(
+                element,
+                svgRoot.ownerDocument,
+                use,
+                normalizedCropX,
+                normalizedCropY,
+              )
+            : use,
+        );
         g.setAttribute(
           "transform",
           `translate(${offsetX - normalizedCropX} ${

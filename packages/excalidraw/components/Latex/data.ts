@@ -19,6 +19,7 @@ export type LatexData = {
   style?: "normal" | "handdrawn";
   handFont?: "Caveat" | "Patrick Hand";
   variation?: number;
+  glyphCount?: number;
   naturalWidth?: number;
   naturalHeight?: number;
 };
@@ -128,7 +129,12 @@ const getEngine = () =>
 export const renderLatex = async (
   draft: LatexData,
   ownerDocument: Document,
-) => {
+): Promise<{
+  svg: SVGSVGElement;
+  width: number;
+  height: number;
+  glyphCount?: number;
+}> => {
   const data = validateLatex(draft);
   const engine = await getEngine();
   const holder = ownerDocument.createElement("div");
@@ -137,6 +143,10 @@ export const renderLatex = async (
   if (!svg || svg.querySelector("[data-mml-node='merror']")) {
     throw new Error("Invalid LaTeX formula.");
   }
+  const glyphCount = Math.max(
+    1,
+    svg.querySelectorAll("path[data-c], use[data-c]").length,
+  );
   const viewBox = svg.getAttribute("viewBox")!.split(/\s+/).map(Number);
   const width = Math.max(1, (viewBox[2] * data.fontSize) / 1000);
   const height = Math.max(1, (viewBox[3] * data.fontSize) / 1000);
@@ -170,6 +180,7 @@ export const renderLatex = async (
   svg.setAttribute("aria-label", data.source);
   return {
     svg,
+    glyphCount,
     width: width + paddingPixels * 2,
     height: height + paddingPixels * 2,
   };
@@ -182,7 +193,10 @@ export const saveLatex = async (
   options: { preserveSelection?: boolean; isCurrent?: () => boolean } = {},
 ) => {
   const data = validateLatex(draft);
-  const { svg, width, height } = await renderLatex(data, app.ownerDocument);
+  const { svg, width, height, glyphCount } = await renderLatex(
+    data,
+    app.ownerDocument,
+  );
   const file = new app.ownerWindow.File(
     [new app.ownerWindow.XMLSerializer().serializeToString(svg)],
     "formula.svg",
@@ -222,7 +236,12 @@ export const saveLatex = async (
     target && previous?.naturalHeight
       ? target.height / previous.naturalHeight
       : scaleX;
-  const metadata = { ...data, naturalWidth: width, naturalHeight: height };
+  const metadata = {
+    ...data,
+    glyphCount,
+    naturalWidth: width,
+    naturalHeight: height,
+  };
   const element =
     target?.type === "image"
       ? newElementWith(target, {

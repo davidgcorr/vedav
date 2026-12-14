@@ -157,6 +157,7 @@ describe("Loop diagrams", () => {
 
   it("creates from the toolbar and changes count through the properties panel", async () => {
     await render(<Excalidraw handleKeyboardGlobally />);
+    fireEvent.click(screen.getByTestId("toolbar-flows"));
     fireEvent.click(screen.getByTestId("toolbar-loop"));
     expect(nodes()).toHaveLength(4);
     expect(screen.getByTestId("loop-properties")).toBeTruthy();

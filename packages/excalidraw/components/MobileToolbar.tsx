@@ -256,11 +256,9 @@ export const MobileToolbar = ({
       <SculptToolButton {...toolProps} />
       <ShapePresets app={app} category="maths" />
       <ShapePresets app={app} category="architecture" />
+      <ShapePresets app={app} category="flows" />
 
       {actionManager.renderAction("insertDataTable")}
-
-      {actionManager.renderAction("insertMindMap")}
-      {actionManager.renderAction("insertLoop")}
 
       {/* Other Shapes */}
       <DropdownMenu open={isOtherShapesMenuOpen}>

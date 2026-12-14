@@ -1,5 +1,18 @@
 {
+  "equationAnimation": {
+    "title": "Equation animation",
+    "type-in": "Type in",
+    "type-out": "Type out",
+    "fade-in": "Fade in",
+    "fade-out": "Fade out"
+  },
   "shapePresets": {
+    "flows": "Flows",
+    "flowchart": "Flowchart",
+    "flowStart": "Start",
+    "flowProcess": "Process",
+    "flowDecision": "Decision",
+    "flowEnd": "End",
     "maths": "Maths",
     "architecture": "Architecture",
     "element": "Element",

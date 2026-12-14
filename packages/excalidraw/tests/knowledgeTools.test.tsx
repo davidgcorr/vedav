@@ -110,6 +110,7 @@ describe("LaTeX formulas", () => {
   });
   it("opens the formula editor from its toolbar icon", async () => {
     await render(<Excalidraw handleKeyboardGlobally />);
+    fireEvent.click(screen.getByTestId("toolbar-maths"));
     fireEvent.click(screen.getByTestId("toolbar-latex"));
     expect(screen.getByLabelText("LaTeX source")).toHaveValue("E = mc^2");
     expect(
@@ -121,6 +122,7 @@ describe("LaTeX formulas", () => {
 describe("native mind maps", () => {
   it("creates two-sided topics, editable labels, and curved bound branches", async () => {
     await render(<Excalidraw handleKeyboardGlobally />);
+    fireEvent.click(screen.getByTestId("toolbar-flows"));
     fireEvent.click(screen.getByTestId("toolbar-mind-map"));
     const nodes = h.elements.filter((element) => getMindMapNode(element));
     expect(nodes).toHaveLength(5);

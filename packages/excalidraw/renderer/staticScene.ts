@@ -49,6 +49,8 @@ import {
   getLinkHandleFromCoords,
 } from "../components/hyperlink/helpers";
 
+import { applyEquationAnimationToCanvas } from "./equationAnimation";
+
 import {
   isAnimatedPathElement,
   isAnimatedShapeElement,
@@ -512,6 +514,16 @@ const _renderStaticScene = ({
                   appState.zoom.value,
                 )
               : 1;
+          const equationOpacity =
+            animationTime !== undefined
+              ? applyEquationAnimationToCanvas(
+                  context,
+                  element,
+                  animationTime,
+                  appState.scrollX + renderState.offset.x,
+                  appState.scrollY + renderState.offset.y,
+                )
+              : 1;
           const renderedElement =
             animationTime !== undefined && isAnimatedShapeElement(element)
               ? getAnimationColoredShape(element)
@@ -524,7 +536,10 @@ const _renderStaticScene = ({
             context,
             renderConfig,
             appState,
-            { ...renderState, opacity: renderState.opacity * shapeOpacity },
+            {
+              ...renderState,
+              opacity: renderState.opacity * shapeOpacity * equationOpacity,
+            },
           );
 
           if (
