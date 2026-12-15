@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 
+import {
+  actionInsertCode,
+  actionInsertTerminal,
+} from "../../actions/actionCode";
+import { codeIcon } from "../icons";
+
 import { t } from "../../i18n";
 import { useExcalidrawActionManager } from "../App";
 
@@ -59,8 +65,9 @@ export const ShapePresets = ({
   category,
 }: {
   app: AppClassProperties;
-  category: "maths" | "architecture" | "flows";
+  category: "maths" | "architecture" | "flows" | "code";
 }) => {
+  const code = category === "code";
   const maths = category === "maths";
   const flows = category === "flows";
   const actionManager = useExcalidrawActionManager();
@@ -69,7 +76,7 @@ export const ShapePresets = ({
   useEffect(() => app.onPointerDownEmitter.on(() => setOpen(false)), [app]);
   const options: (PresetKind | FurnitureKind)[] = maths
     ? ["axes", "function"]
-    : flows
+    : flows || code
     ? []
     : ["wall", "door", "window", ...furnitureKinds];
   return (
@@ -88,7 +95,13 @@ export const ShapePresets = ({
         }
       >
         <div className="ToolIcon__icon">
-          {maths ? icons.function : flows ? flowIcon : architectureIcon}
+          {code
+            ? codeIcon
+            : maths
+            ? icons.function
+            : flows
+            ? flowIcon
+            : architectureIcon}
           <span className="shape-presets__chevron" aria-hidden="true" />
         </div>
       </Popover.Trigger>
@@ -106,6 +119,34 @@ export const ShapePresets = ({
       >
         <h3>{t(`shapePresets.${category}`)}</h3>
         <div className="shape-presets__elements">
+          {code && (
+            <>
+              <button
+                type="button"
+                aria-label={t("code.block")}
+                onClick={() => {
+                  inserted.current = true;
+                  void actionManager.executeAction(actionInsertCode);
+                  setOpen(false);
+                }}
+              >
+                {codeIcon}
+                <span>{t("code.block")}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={t("code.terminal")}
+                onClick={() => {
+                  inserted.current = true;
+                  void actionManager.executeAction(actionInsertTerminal);
+                  setOpen(false);
+                }}
+              >
+                {icon(<path d="m4 6 6 6-6 6m9 0h7" />)}
+                <span>{t("code.terminal")}</span>
+              </button>
+            </>
+          )}
           {flows && (
             <button
               type="button"

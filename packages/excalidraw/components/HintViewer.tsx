@@ -25,6 +25,8 @@ import { getShortcutKey } from "../shortcut";
 import { isEraserActive } from "../appState";
 import { isGridModeEnabled } from "../snapping";
 
+import { getCodeData } from "./Code/data";
+
 import { getTableData } from "./DataTable/data";
 
 import "./HintViewer.scss";
@@ -222,6 +224,10 @@ const getHints = ({
 
   if (selectedElements.length === 1 && getTableData(selectedElements[0])) {
     return t("labels.tableEditHint");
+  }
+
+  if (selectedElements.length === 1 && getCodeData(selectedElements[0])) {
+    return t("code.editHint");
   }
 
   if (selectedElements.length === 1 && isImageElement(selectedElements[0])) {

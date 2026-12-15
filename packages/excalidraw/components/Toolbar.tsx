@@ -340,6 +340,7 @@ export const Toolbar = ({
         <ShapePresets app={app} category="maths" />
         <ShapePresets app={app} category="architecture" />
         <ShapePresets app={app} category="flows" />
+        <ShapePresets app={app} category="code" />
 
         {actionManager.renderAction("insertDataTable")}
 

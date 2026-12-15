@@ -182,6 +182,7 @@ export const SelectedShapeActions = ({
 
   return (
     <div className="selected-shape-actions">
+      {renderAction("editCode")}
       {renderAction("editLoop")}
       <div>
         {!predicates.diagramFeatures &&
@@ -333,6 +334,7 @@ const CombinedShapeProperties = ({
             onClose={() => {}}
           >
             <div className="selected-shape-actions">
+              {renderAction("editCode")}
               {renderAction("editLoop")}
               {predicates.fill && renderAction("changeFillStyle")}
               {predicates.strokeWidth && renderAction("changeStrokeWidth")}

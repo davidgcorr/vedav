@@ -4,6 +4,8 @@ import { CaptureUpdateAction } from "@excalidraw/element";
 
 import type { ExcalidrawImageElement } from "@excalidraw/element/types";
 
+import { getCodeData } from "../components/Code/data";
+
 import { getTableData } from "../components/DataTable/data";
 import { IconButton } from "../components/IconButton";
 import { cropIcon } from "../components/icons";
@@ -24,7 +26,11 @@ export const actionToggleCropEditor = register({
       includeBoundTextElement: true,
     })[0] as ExcalidrawImageElement;
 
-    if (!selectedElement || getTableData(selectedElement)) {
+    if (
+      !selectedElement ||
+      getTableData(selectedElement) ||
+      getCodeData(selectedElement)
+    ) {
       return false;
     }
 
@@ -43,7 +49,8 @@ export const actionToggleCropEditor = register({
       !appState.croppingElementId &&
       selectedElements.length === 1 &&
       isImageElement(selectedElements[0]) &&
-      !getTableData(selectedElements[0])
+      !getTableData(selectedElements[0]) &&
+      !getCodeData(selectedElements[0])
     ) {
       return true;
     }

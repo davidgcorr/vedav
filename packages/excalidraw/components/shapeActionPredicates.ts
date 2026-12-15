@@ -37,6 +37,8 @@ import {
   hasStrokeWidth,
 } from "../scene";
 
+import { getCodeData } from "./Code/data";
+
 import { getTableData } from "./DataTable/data";
 
 import type { ElementOrToolType } from "../types";
@@ -193,7 +195,8 @@ export const getShapeActionPredicates = (
       !appState.croppingElementId &&
       singleSelected &&
       isImageElement(targetElements[0]) &&
-      !getTableData(targetElements[0]),
+      !getTableData(targetElements[0]) &&
+      !getCodeData(targetElements[0]),
     lineEditor:
       !appState.selectedLinearElement?.isEditing &&
       singleSelected &&

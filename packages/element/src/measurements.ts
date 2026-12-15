@@ -121,6 +121,7 @@ export const isMathElement = (element: ExcalidrawElement) => {
 };
 export const isMeasurableElement = (element: ExcalidrawElement) =>
   !isMathElement(element) &&
+  element.customData?.code?.version !== 1 &&
   !element.isDeleted &&
   !["text", "freedraw", "frame", "magicframe"].includes(element.type) &&
   (!(element.type === "line" || element.type === "arrow") ||

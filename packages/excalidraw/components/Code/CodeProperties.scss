@@ -1,0 +1,48 @@
+.excalidraw .code-properties {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  legend,
+  label {
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  &__field {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  textarea,
+  select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.45rem;
+    border: 1px solid var(--default-border-color);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-surface-mid);
+    color: var(--text-primary-color);
+    font: inherit;
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+    }
+  }
+  textarea {
+    min-height: 7rem;
+    max-height: 24rem;
+    resize: vertical;
+    white-space: pre;
+    overflow: auto;
+    font-family: Cascadia, monospace;
+    line-height: 1.5;
+    tab-size: 4;
+  }
+  &__row {
+    display: flex;
+    gap: 0.75rem;
+  }
+  [role="alert"] {
+    color: var(--color-danger);
+  }
+}

@@ -397,6 +397,7 @@ import {
 } from "./Measurement/actions";
 
 import { getLatexData } from "./Latex/data";
+import { getCodeData } from "./Code/data";
 import { getArrayGroup } from "./Array/data";
 
 import { getTableData } from "./DataTable/data";
@@ -5240,7 +5241,18 @@ class App extends React.Component<AppProps, AppState> {
           isImageElement(selectedElements[0]) &&
           event.key === KEYS.ENTER
         ) {
-          this.startImageCropping(selectedElements[0]);
+          if (getCodeData(selectedElements[0])) {
+            if (!selectedElements[0].locked && !this.state.viewModeEnabled) {
+              this.excalidrawContainerRef.current
+                ?.querySelector<HTMLTextAreaElement>(
+                  '[data-testid="code-properties"] textarea',
+                )
+                ?.focus();
+            }
+            event.preventDefault();
+          } else {
+            this.startImageCropping(selectedElements[0]);
+          }
           return;
         }
 
@@ -6376,6 +6388,28 @@ class App extends React.Component<AppProps, AppState> {
         selectedGroupIds: {},
         openDialog: { name: "noteFooter", elementId: chartHit.id },
       });
+      return;
+    }
+    if (
+      chartHit &&
+      !this.state.viewModeEnabled &&
+      !chartHit.locked &&
+      getCodeData(chartHit)
+    ) {
+      this.setState(
+        {
+          selectedElementIds: { [chartHit.id]: true },
+          selectedGroupIds: {},
+          editingGroupId: null,
+        },
+        () => {
+          this.excalidrawContainerRef.current
+            ?.querySelector<HTMLTextAreaElement>(
+              '[data-testid="code-properties"] textarea',
+            )
+            ?.focus();
+        },
+      );
       return;
     }
     if (

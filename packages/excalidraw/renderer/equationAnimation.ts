@@ -1,7 +1,10 @@
 import { SVG_NS } from "@excalidraw/common";
 import {
   equationAnimationFrame,
+  getCodeRevealRows,
+  codeRevealWidth,
   getEquationAnimation,
+  getEquationAnimationDuration,
   getEquationAnimationSteps,
 } from "@excalidraw/element";
 
@@ -21,12 +24,24 @@ export const applyEquationAnimationToCanvas = (
     context.translate(cx, cy);
     context.rotate(element.angle);
     context.beginPath();
-    context.rect(
-      -element.width / 2,
-      -element.height / 2,
-      element.width * frame.reveal,
-      element.height,
-    );
+    const rows = getCodeRevealRows(element);
+    if (rows) {
+      rows.forEach((row) =>
+        context.rect(
+          row.x - element.width / 2,
+          row.y - element.height / 2,
+          codeRevealWidth(row, frame.reveal),
+          row.height,
+        ),
+      );
+    } else {
+      context.rect(
+        -element.width / 2,
+        -element.height / 2,
+        element.width * frame.reveal,
+        element.height,
+      );
+    }
     context.clip();
     context.rotate(-element.angle);
     context.translate(-cx, -cy);
@@ -47,40 +62,86 @@ export const createEquationAnimationSvg = (
     return content;
   }
   const root = document.createElementNS(SVG_NS, "g");
-  root.setAttribute("class", "latex-equation-animation");
+  root.setAttribute(
+    "class",
+    element.customData?.code
+      ? "code-block-animation"
+      : "latex-equation-animation",
+  );
   root.setAttribute("data-effect", animation.type);
   const animate = document.createElementNS(SVG_NS, "animate");
-  animate.setAttribute("dur", `${2 / animation.speed}s`);
+  animate.setAttribute(
+    "dur",
+    `${getEquationAnimationDuration(element) / 1000}s`,
+  );
   animate.setAttribute("repeatCount", "indefinite");
   if (animation.type.startsWith("type-")) {
     const clip = document.createElementNS(SVG_NS, "clipPath");
-    clip.id = `latex-reveal-${element.id}`;
+    clip.id = `${element.customData?.code ? "code" : "latex"}-reveal-${
+      element.id
+    }`;
     clip.setAttribute("clipPathUnits", "userSpaceOnUse");
-    const rect = document.createElementNS(SVG_NS, "rect");
-    rect.setAttribute("x", String(offsetX));
-    rect.setAttribute("y", String(offsetY));
-    rect.setAttribute("height", String(element.height));
-    rect.setAttribute(
-      "width",
-      animation.type === "type-in" ? "0" : String(element.width),
-    );
-    const steps = getEquationAnimationSteps(element);
-    const values = Array.from(
-      { length: steps + 1 },
-      (_, i) =>
-        (animation.type === "type-in" ? i / steps : 1 - i / steps) *
-        element.width,
-    );
-    const times = Array.from(
-      { length: steps + 1 },
-      (_, i) => (i / steps) * 0.75,
-    );
-    animate.setAttribute("attributeName", "width");
-    animate.setAttribute("values", [...values, values.at(-1)!].join(";"));
-    animate.setAttribute("keyTimes", [...times, 1].join(";"));
-    animate.setAttribute("calcMode", "discrete");
-    rect.append(animate);
-    clip.append(rect);
+    const rows = getCodeRevealRows(element);
+    if (rows) {
+      rows.forEach((row) => {
+        const rect = document.createElementNS(SVG_NS, "rect");
+        rect.setAttribute("x", String(offsetX + row.x));
+        rect.setAttribute("y", String(offsetY + row.y));
+        rect.setAttribute("height", String(row.height));
+        const reverse = animation.type === "type-out";
+        const frames = new Set([
+          0,
+          1,
+          (row.count - 1) / row.count,
+          ...Array.from({ length: Math.max(1, row.length) + 1 }, (_, index) =>
+            Math.min(1, (row.offset + index) / row.count),
+          ),
+        ]);
+        const progress = [...frames]
+          .map((value) => (reverse ? 1 - value : value))
+          .sort((a, b) => a - b);
+        const values = progress.map((value) =>
+          codeRevealWidth(row, reverse ? 1 - value : value),
+        );
+        rect.setAttribute("width", String(values[0]));
+        const effect = animate.cloneNode() as SVGAnimateElement;
+        effect.setAttribute("attributeName", "width");
+        effect.setAttribute("values", [...values, values.at(-1)!].join(";"));
+        effect.setAttribute(
+          "keyTimes",
+          [...progress.map((value) => value * 0.75), 1].join(";"),
+        );
+        effect.setAttribute("calcMode", "discrete");
+        rect.append(effect);
+        clip.append(rect);
+      });
+    } else {
+      const rect = document.createElementNS(SVG_NS, "rect");
+      rect.setAttribute("x", String(offsetX));
+      rect.setAttribute("y", String(offsetY));
+      rect.setAttribute("height", String(element.height));
+      rect.setAttribute(
+        "width",
+        animation.type === "type-in" ? "0" : String(element.width),
+      );
+      const steps = getEquationAnimationSteps(element);
+      const values = Array.from(
+        { length: steps + 1 },
+        (_, i) =>
+          (animation.type === "type-in" ? i / steps : 1 - i / steps) *
+          element.width,
+      );
+      const times = Array.from(
+        { length: steps + 1 },
+        (_, i) => (i / steps) * 0.75,
+      );
+      animate.setAttribute("attributeName", "width");
+      animate.setAttribute("values", [...values, values.at(-1)!].join(";"));
+      animate.setAttribute("keyTimes", [...times, 1].join(";"));
+      animate.setAttribute("calcMode", "discrete");
+      rect.append(animate);
+      clip.append(rect);
+    }
     const defs = document.createElementNS(SVG_NS, "defs");
     defs.append(clip);
     const group = document.createElementNS(SVG_NS, "g");

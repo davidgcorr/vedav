@@ -1,3 +1,8 @@
+export {
+  actionInsertCode,
+  actionInsertTerminal,
+  actionEditCode,
+} from "./actionCode";
 export { actionInsertLoop, actionEditLoop } from "./actionLoop";
 export { actionInsertMatrix, actionEditMatrix } from "./actionMatrix";
 export { actionInsertArray, actionEditArray } from "./actionArray";

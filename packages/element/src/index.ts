@@ -122,3 +122,5 @@ export {
 } from "./wallGeometry";
 
 export * from "./equationAnimation";
+
+export * from "./code";

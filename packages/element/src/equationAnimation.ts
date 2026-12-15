@@ -14,8 +14,10 @@ export type EquationAnimation = {
 export const getEquationAnimation = (
   element: ExcalidrawElement,
 ): EquationAnimation | null => {
-  const data = element.customData?.latex;
-  const animation = element.customData?.latexAnimation;
+  const data = element.customData?.code ?? element.customData?.latex;
+  const animation = element.customData?.code
+    ? element.customData?.codeAnimation
+    : element.customData?.latexAnimation;
   if (
     element.type !== "image" ||
     data?.version !== 1 ||
@@ -35,7 +37,10 @@ export const getEquationAnimation = (
 };
 
 export const getEquationAnimationSteps = (element: ExcalidrawElement) => {
-  const data = element.customData?.latex;
+  const data = element.customData?.code ?? element.customData?.latex;
+  if (element.customData?.code) {
+    return Math.max(1, Array.from(data?.source ?? "").length);
+  }
   const count =
     data?.glyphCount ??
     (typeof data?.source === "string"
@@ -47,6 +52,14 @@ export const getEquationAnimationSteps = (element: ExcalidrawElement) => {
   );
 };
 
+/** Give code enough time to read, while keeping existing formula timing unchanged. */
+export const getEquationAnimationDuration = (element: ExcalidrawElement) => {
+  const duration = element.customData?.code
+    ? Math.min(30000, Math.max(3000, getEquationAnimationSteps(element) * 60))
+    : 2000;
+  return duration / (getEquationAnimation(element)?.speed ?? 1);
+};
+
 /** Hold the final state for the last quarter of each loop, like the other canvas animations. */
 export const equationAnimationFrame = (
   element: ExcalidrawElement,
@@ -56,7 +69,7 @@ export const equationAnimationFrame = (
   if (!animation) {
     return { opacity: 1, reveal: 1 };
   }
-  const phase = ((((time * animation.speed) / 2000) % 1) + 1) % 1;
+  const phase = (((time / getEquationAnimationDuration(element)) % 1) + 1) % 1;
   const progress = Math.min(1, phase / 0.75);
   const steps = getEquationAnimationSteps(element);
   const typed = Math.min(steps, Math.floor(progress * steps + 1e-8)) / steps;

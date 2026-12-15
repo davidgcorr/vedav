@@ -16,8 +16,10 @@ import "../LinearElementAnimationControls.scss";
 
 export const LatexAnimationControls = ({
   element,
+  kind = "latex",
 }: {
   element: ExcalidrawImageElement;
+  kind?: "latex" | "code";
 }) => {
   const app = useApp();
   const animation = getEquationAnimation(element);
@@ -37,7 +39,8 @@ export const LatexAnimationControls = ({
           ? newElementWith(e, {
               customData: {
                 ...e.customData,
-                latexAnimation: type === "none" ? null : { type, speed },
+                [kind === "code" ? "codeAnimation" : "latexAnimation"]:
+                  type === "none" ? null : { type, speed },
               },
             })
           : e,
@@ -48,13 +51,15 @@ export const LatexAnimationControls = ({
   return (
     <div
       className="linear-element-animation-controls"
-      data-testid="latex-animation-controls"
+      data-testid={`${kind}-animation-controls`}
     >
       <DiagramOptionPicker
         singleRow
-        label={t("equationAnimation.title")}
-        name={`${app.id}-latex-animation`}
-        testId="latex-animation-type"
+        label={t(
+          kind === "code" ? "code.animation" : "equationAnimation.title",
+        )}
+        name={`${app.id}-${kind}-animation`}
+        testId={`${kind}-animation-type`}
         value={animation?.type ?? "none"}
         options={[
           {
@@ -81,7 +86,7 @@ export const LatexAnimationControls = ({
               step={1}
               value={animation.speed}
               aria-label={t("labels.animationSpeed")}
-              data-testid="latex-animation-speed"
+              data-testid={`${kind}-animation-speed`}
               onChange={(event) =>
                 change(animation.type, Number(event.target.value))
               }

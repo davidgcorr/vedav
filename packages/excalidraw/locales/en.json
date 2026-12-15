@@ -51,7 +51,8 @@
     "vertical": "Vertical",
     "flipSwing": "Reverse door swing",
     "plot": "Plot function",
-    "insert": "Insert"
+    "insert": "Insert",
+    "code": "Code"
   },
   "rectangleOutline": {
     "constraints": "Geometric constraints",
@@ -1169,5 +1170,31 @@
     "excalidrawPlusMcp": "Excalidraw+ MCP",
     "cli": "Excalidraw CLI",
     "cliTagline": "for humans & AI"
+  },
+  "code": {
+    "block": "Code block",
+    "terminal": "Terminal",
+    "source": "Code",
+    "editHint": "Edit code in the sidebar, or double-click the block to focus its code field",
+    "font": "Font",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "lineNumbers": "Line numbers",
+    "showNumbers": "Show line numbers",
+    "hideNumbers": "Hide line numbers",
+    "animation": "Animation",
+    "languages": {
+      "javascript": "JavaScript",
+      "typescript": "TypeScript",
+      "python": "Python",
+      "json": "JSON",
+      "html": "HTML",
+      "css": "CSS",
+      "sql": "SQL",
+      "bash": "Bash",
+      "plain": "Plain text"
+    }
   }
 }
