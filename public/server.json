@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.davidgcorr/vedav",
+  "description": "Native drawing tools for an explicitly connected VeDav canvas.",
+  "title": "VeDav",
+  "version": "1.1.0",
+  "websiteUrl": "https://vedav.davidgc.com",
+  "repository": {
+    "url": "https://github.com/davidgcorr/vedav",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://vedav-mcp.davidgc.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer token copied from VeDav's AI connection sidebar.",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {drawing_token}",
+          "variables": {
+            "drawing_token": {
+              "description": "Temporary drawing token",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

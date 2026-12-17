@@ -320,6 +320,8 @@ export default defineConfig(({ mode }) => {
                 ? "privacy.html"
                 : pathname === `${appBase}terms.html`
                 ? "terms.html"
+                : pathname === `${appBase}mcp.html`
+                ? "mcp.html"
                 : pathname === `${appBase}about.html`
                 ? "about.html"
                 : null;
@@ -351,6 +353,12 @@ export default defineConfig(({ mode }) => {
           hostname: "https://vedav.davidgc.com",
           outDir: "build",
           exclude: ["/404"],
+          dynamicRoutes: [
+            "/about.html",
+            "/privacy.html",
+            "/terms.html",
+            "/mcp.html",
+          ],
           changefreq: "monthly",
           // its static in public folder
           generateRobotsTxt: false,

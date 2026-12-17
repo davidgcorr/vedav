@@ -1206,6 +1206,7 @@
     "connect": "Connect this drawing",
     "disconnect": "Disconnect",
     "notConfigured": "MCP is not configured for this installation.",
+    "documentation": "Setup and tool reference",
     "endpoint": "MCP endpoint",
     "token": "Connection token",
     "copyConfig": "Copy MCP configuration",

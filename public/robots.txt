@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://vedav.davidgc.com/sitemap.xml
+
+# AI drawing tools and configuration: https://vedav.davidgc.com/llms.txt

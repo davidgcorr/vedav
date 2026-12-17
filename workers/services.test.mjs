@@ -183,7 +183,25 @@ test("MCP: authenticated pairing, protocol discovery, commands and immediate rev
     "VeDav",
   );
   const listed = (await (await rpc("tools/list")).json()).result.tools;
-  assert.ok(listed.some((tool) => tool.name === "create_elements"));
+  assert.equal(listed.length, 11);
+  assert.ok(listed.some((tool) => tool.name === "create_matrix"));
+  const resources = (await (await rpc("resources/list")).json()).result
+    .resources;
+  const guide = (
+    await (await rpc("resources/read", { uri: resources[0].uri })).json()
+  ).result.contents[0].text;
+  assert.ok(guide.includes("create_vector"));
+  assert.equal(
+    (
+      await (
+        await rpc("tools/call", {
+          name: "create_loop",
+          arguments: { count: 500 },
+        })
+      ).json()
+    ).error.code,
+    -32602,
+  );
   assert.equal(
     (await (await rpc("tools/call", { name: "get_scene" })).json()).result
       .isError,
@@ -220,4 +238,36 @@ test("MCP: authenticated pairing, protocol discovery, commands and immediate rev
   } finally {
     browser.close();
   }
+});
+
+test("MCP: public discovery never exposes drawing access", async () => {
+  const manifest = await (await fetch(`${mcp}/.well-known/mcp.json`)).json();
+  assert.equal(manifest.name, "VeDav");
+  assert.equal(manifest.authentication.type, "bearer");
+  const tools = await (await fetch(`${mcp}/mcp-tools.json`)).json();
+  assert.equal(tools.tools.length, 11);
+  assert.ok(
+    (await (await fetch(`${mcp}/llms.txt`)).text()).includes(
+      "Complete tool reference",
+    ),
+  );
+  const rpc = (method) =>
+    fetch(`${mcp}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method }),
+    });
+  const discovery = await (await rpc("server/discover")).json();
+  assert.equal(
+    discovery.result._meta["io.modelcontextprotocol/serverInfo"].name,
+    "VeDav",
+  );
+  assert.ok(!discovery.result.supportedVersions.includes("2026-07-28"));
+  for (const method of [
+    "tools/list",
+    "tools/call",
+    "resources/read",
+    "get_scene",
+  ])
+    assert.equal((await rpc(method)).status, 401);
 });

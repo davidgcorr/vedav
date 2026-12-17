@@ -20,8 +20,17 @@ import {
   saveCode,
 } from "@excalidraw/excalidraw/components/Code/data";
 
+import {
+  defaultLoopSettings,
+  saveLoop,
+} from "@excalidraw/excalidraw/components/Loop/data";
+import { saveArray } from "@excalidraw/excalidraw/components/Array/data";
+import { saveMatrix } from "@excalidraw/excalidraw/components/Matrix/data";
+
 import type { ExcalidrawElementSkeleton } from "@excalidraw/element/transform";
 import type { AppClassProperties } from "@excalidraw/excalidraw/types";
+
+import { validateArguments } from "../../workers/mcp/tools.mjs";
 
 const editable = new Set([
   "x",
@@ -156,6 +165,7 @@ export const runMcpCommand = async (
   if (!isCurrent() || app.api.isDestroyed) {
     throw new Error("This drawing is no longer connected");
   }
+  validateArguments(name, args);
   if (name === "get_scene") {
     return {
       name: app.state.name,
@@ -182,6 +192,36 @@ export const runMcpCommand = async (
       fit: "contain",
     });
     return { fitted: true };
+  }
+  if (["create_loop", "create_vector", "create_matrix"].includes(name)) {
+    const previousIds = new Set(
+      app.scene.getNonDeletedElements().map((element) => element.id),
+    );
+    if (name === "create_loop") {
+      saveLoop(app, { ...defaultLoopSettings, ...args });
+    } else if (name === "create_vector") {
+      saveArray(app, {
+        vertical: false,
+        indices: false,
+        ...args,
+        values: args.values,
+      });
+    } else {
+      await saveMatrix(
+        app,
+        { format: "cells", ...args, rows: args.rows, columns: args.columns },
+        undefined,
+        { shouldCommit: isCurrent },
+      );
+    }
+    if (!isCurrent()) {
+      throw new Error("Drawing disconnected during rendering");
+    }
+    return {
+      elements: app.scene
+        .getNonDeletedElements()
+        .filter((element) => !previousIds.has(element.id)),
+    };
   }
   if (name === "create_latex") {
     const element = await saveLatex(

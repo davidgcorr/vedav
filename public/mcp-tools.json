@@ -1,0 +1,713 @@
+{
+  "tools": [
+    {
+      "name": "get_scene",
+      "title": "Get Scene",
+      "description": "Use this to inspect the connected VeDav drawing before creating or editing a diagram. Returns editable IDs, native geometry, groups, bindings, styling and text, plus the drawing name and background colour. Does not read saved folders, image bytes, Drive or Dropbox.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_selection",
+      "title": "Get Selection",
+      "description": "Use this when the user refers to selected objects in VeDav. Returns the selected elements and their IDs in the connected drawing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_elements",
+      "title": "Create Elements",
+      "description": "Use this to draw editable diagrams in VeDav instead of operating the website with browser clicks. Add rectangles, ellipses, diamonds, arrows, lines, text or frames in one undo step. Coordinates are scene units. Use label.text for bound labels; start/end reference IDs of shapes in THIS batch. Supplied IDs are remapped; use returned IDs for later edits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "rectangle",
+                    "ellipse",
+                    "diamond",
+                    "arrow",
+                    "line",
+                    "text",
+                    "frame"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "angle": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Rotation in radians."
+                },
+                "strokeColor": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "description": "CSS hex colour, e.g. #1e1e1e."
+                },
+                "backgroundColor": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "description": "CSS hex colour or transparent."
+                },
+                "fillStyle": {
+                  "type": "string",
+                  "enum": [
+                    "hachure",
+                    "cross-hatch",
+                    "solid",
+                    "zigzag"
+                  ]
+                },
+                "strokeWidth": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "strokeStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "dashed",
+                    "dotted"
+                  ]
+                },
+                "roughness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 12000
+                },
+                "fontSize": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "fontFamily": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12
+                  ]
+                },
+                "textAlign": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right"
+                  ]
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 2,
+                  "maxItems": 500
+                },
+                "label": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "maxLength": 12000
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                "start": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "end": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "elements"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_elements",
+      "title": "Update Elements",
+      "description": "Use this to move, resize, restyle or edit existing VeDav objects by returned ID. Each update contains id and changes. Edit labels through their text element IDs, not the container ID. Angles are radians, opacity is 0–100. Validates the entire batch before changing anything; locked elements cannot be changed. One undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "changes": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000
+                    },
+                    "width": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "height": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "angle": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Rotation in radians."
+                    },
+                    "strokeColor": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "description": "CSS hex colour, e.g. #1e1e1e."
+                    },
+                    "backgroundColor": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "description": "CSS hex colour or transparent."
+                    },
+                    "fillStyle": {
+                      "type": "string",
+                      "enum": [
+                        "hachure",
+                        "cross-hatch",
+                        "solid",
+                        "zigzag"
+                      ]
+                    },
+                    "strokeWidth": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "strokeStyle": {
+                      "type": "string",
+                      "enum": [
+                        "solid",
+                        "dashed",
+                        "dotted"
+                      ]
+                    },
+                    "roughness": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10
+                    },
+                    "opacity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 12000
+                    },
+                    "fontSize": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "fontFamily": {
+                      "type": "integer",
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12
+                      ]
+                    },
+                    "textAlign": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right"
+                      ]
+                    },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "minItems": 2,
+                      "maxItems": 500
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "changes"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "updates"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_elements",
+      "title": "Delete Elements",
+      "description": "Use this only to remove specified unlocked objects from the connected drawing. Bound text labels are also removed. Missing or locked IDs reject the operation. Native undo remains available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "zoom_to_fit",
+      "title": "Zoom To Fit",
+      "description": "Use this after creating a diagram to fit the connected scene in the user's visible canvas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_latex",
+      "title": "Create Latex",
+      "description": "Use this for an editable LaTeX formula in VeDav. Supply TeX without dollar delimiters. Inserted at the viewport centre; use the returned element ID to move or resize it. Source remains editable through VeDav's formula panel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "handwritten": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_code",
+      "title": "Create Code",
+      "description": "Use this for an editable syntax-highlighted code block in VeDav. Inserted at the viewport centre; use the returned element ID to move or resize it. Source remains editable through VeDav's code panel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 12000
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "javascript",
+              "typescript",
+              "python",
+              "json",
+              "html",
+              "css",
+              "sql",
+              "bash",
+              "plain"
+            ]
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_loop",
+      "title": "Create Loop",
+      "description": "Use this to create a circular process with 2–40 editable nodes and connecting arrows. Inserts at the viewport centre and returns every new element ID. Count and geometry can subsequently be tuned in VeDav's Loop panel; text can be changed through update_elements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 40
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 80,
+            "maximum": 2000
+          },
+          "nodeWidth": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 400
+          },
+          "nodeHeight": {
+            "type": "number",
+            "minimum": 40,
+            "maximum": 240
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "rectangle",
+              "ellipse"
+            ]
+          },
+          "clockwise": {
+            "type": "boolean"
+          },
+          "startAngle": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000,
+            "description": "Starting angle in degrees (default -90)."
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_vector",
+      "title": "Create Vector",
+      "description": "Use this for an editable vector/array of 1–100 values, preserving decimals as strings. Inserts at the viewport centre. Choose cells, brackets or custom delimiters, horizontal/vertical layout and optional indices. Returns all new elements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "vertical": {
+            "type": "boolean"
+          },
+          "indices": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "cells",
+              "brackets",
+              "custom"
+            ]
+          },
+          "openingDelimiter": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "closingDelimiter": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "separator": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "backgroundColor": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_matrix",
+      "title": "Create Matrix",
+      "description": "Use this for an editable VeDav matrix in cells, brackets, summarized or dimensions format. Rows/columns are 1–10,000; cells/brackets support at most 400 entries. cellFill is a repeated value, not a grid of distinct values. matrixName supports AB, T*, T_q and T^2. Inserts at viewport centre and returns new elements. Parameters remain editable in VeDav's Matrix panel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "cells",
+              "brackets",
+              "summarized",
+              "dimensions"
+            ]
+          },
+          "cellFill": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "entrySymbol": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "matrixName": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "backgroundColor": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "strokeWidth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "notationStyle": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "handdrawn"
+            ]
+          },
+          "handFont": {
+            "type": "string",
+            "enum": [
+              "Caveat",
+              "Patrick Hand"
+            ]
+          }
+        },
+        "required": [
+          "rows",
+          "columns"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

@@ -18,11 +18,36 @@
     />
     <meta
       name="description"
-      content="VeDav is a sketch-style whiteboard with animated connectors, data-driven graphs, editable tables and standalone exports."
+      content="VeDav is a sketch-style whiteboard for diagrams, animations, graphs and tables. AI assistants can read and edit a connected drawing through MCP; see /llms.txt and /mcp.html for setup."
     />
     <meta
       name="image"
       content="https://vedav.davidgc.com/screenshots/main-screen.png"
+    />
+
+    <!-- Agent discovery hints; connecting still requires explicit authorization. -->
+    <meta name="mcp-server" content="https://vedav-mcp.davidgc.com/mcp" />
+    <link
+      rel="mcp"
+      type="application/json"
+      href="%BASE_URL%.well-known/mcp.json"
+    />
+    <link
+      rel="service-desc"
+      type="application/json"
+      href="%BASE_URL%.well-known/mcp.json"
+    />
+    <link
+      rel="help"
+      type="text/html"
+      href="%BASE_URL%mcp.html"
+      title="AI drawing with MCP"
+    />
+    <link
+      rel="alternate"
+      type="text/plain"
+      href="%BASE_URL%llms.txt"
+      title="Documentation for AI assistants"
     />
 
     <!-- Open Graph / Facebook -->

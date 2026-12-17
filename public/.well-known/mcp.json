@@ -1,0 +1,24 @@
+{
+  "name": "VeDav",
+  "description": "Read and edit the active VeDav drawing with native, undoable diagram tools.",
+  "homepage": "https://vedav.davidgc.com",
+  "documentation": "https://vedav.davidgc.com/mcp.html",
+  "endpoint": "https://vedav-mcp.davidgc.com/mcp",
+  "transport": "streamable-http",
+  "protocolVersions": [
+    "2025-03-26",
+    "2025-06-18",
+    "2025-11-25"
+  ],
+  "authentication": {
+    "type": "bearer",
+    "setupUrl": "https://vedav.davidgc.com",
+    "instructions": "Open the right sidebar → AI connection (MCP) → Connect this drawing. Copy the temporary configuration. Keep the tab open.",
+    "expiresAfterSeconds": 43200,
+    "oauthSupported": false
+  },
+  "tools": "https://vedav.davidgc.com/mcp-tools.json",
+  "configuration": "https://vedav.davidgc.com/mcp.json",
+  "scope": "Only the explicitly connected active drawing. No storage, Google Drive, Dropbox or other tabs.",
+  "discoveryNote": "This project manifest and the HTML rel=mcp link are discovery hints, not an automatic connector registration standard."
+}

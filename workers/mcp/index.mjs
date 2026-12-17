@@ -7,7 +7,30 @@ import {
   protocolSecret,
   readBytes,
 } from "../shared/http.mjs";
-import { tools } from "./tools.mjs";
+import { tools, validateArguments } from "./tools.mjs";
+import {
+  capabilities,
+  guide,
+  instructions,
+  manifest,
+  serverInfo,
+  supportedVersions,
+} from "./documentation.mjs";
+const documentationResource = {
+  uri: "vedav://docs/mcp",
+  name: "VeDav MCP guide",
+  description: "Setup, every tool schema, examples, limits and privacy.",
+  mimeType: "text/markdown",
+};
+const discovery = () => ({
+  resultType: "complete",
+  supportedVersions,
+  capabilities,
+  _meta: { "io.modelcontextprotocol/serverInfo": serverInfo },
+  instructions,
+  ttlMs: 300000,
+  cacheScope: "public",
+});
 const TTL = 12 * 60 * 60 * 1000;
 const rpcError = (id, code, message, status = 200) =>
   json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, status);
@@ -103,20 +126,35 @@ export class McpConnection {
     }
     let result;
     switch (message.method) {
+      case "server/discover":
+        result = discovery();
+        break;
+      case "resources/list":
+        result = { resources: [documentationResource] };
+        break;
+      case "resources/read":
+        if (message.params?.uri !== documentationResource.uri)
+          return rpcError(id, -32602, "Unknown resource");
+        result = {
+          contents: [
+            {
+              uri: documentationResource.uri,
+              mimeType: "text/markdown",
+              text: guide(),
+            },
+          ],
+        };
+        break;
       case "initialize":
         result = {
-          protocolVersion: [
-            "2025-03-26",
-            "2025-06-18",
-            "2025-11-25",
-            "2026-07-28",
-          ].includes(message.params?.protocolVersion)
+          protocolVersion: supportedVersions.includes(
+            message.params?.protocolVersion,
+          )
             ? message.params.protocolVersion
             : "2025-11-25",
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "VeDav", version: "1.0.0" },
-          instructions:
-            "Tools operate only on the drawing explicitly connected in the user's open VeDav tab. Keep changes incremental and use element IDs from get_scene.",
+          capabilities,
+          serverInfo,
+          instructions,
         };
         break;
       case "ping":
@@ -133,6 +171,11 @@ export class McpConnection {
         const args = message.params.arguments ?? {};
         if (!args || typeof args !== "object" || Array.isArray(args)) {
           return rpcError(id, -32602, "Arguments must be an object");
+        }
+        try {
+          validateArguments(name, args);
+        } catch (error) {
+          return rpcError(id, -32602, error.message);
         }
         const browser = this.ctx
           .getWebSockets()
@@ -179,7 +222,13 @@ export class McpConnection {
           }
         });
         result = {
-          ...(reply.error ? { isError: true } : {}),
+          ...(reply.error
+            ? { isError: true }
+            : reply.result &&
+              typeof reply.result === "object" &&
+              !Array.isArray(reply.result)
+            ? { structuredContent: reply.result }
+            : {}),
           content: [
             { type: "text", text: reply.error ?? JSON.stringify(reply.result) },
           ],
@@ -249,14 +298,58 @@ export default {
     if (url.pathname === "/health") {
       return cors(json({ service: "vedav-mcp", status: "ok" }), request);
     }
+    if (
+      ["/", "/.well-known/mcp.json", "/mcp-tools.json", "/llms.txt"].includes(
+        url.pathname,
+      ) &&
+      request.method === "GET"
+    ) {
+      const response =
+        url.pathname === "/llms.txt"
+          ? new Response(guide(), {
+              headers: {
+                "Content-Type": "text/plain; charset=utf-8",
+                "Cache-Control": "public, max-age=300",
+              },
+            })
+          : json(
+              url.pathname === "/mcp-tools.json" ? { tools } : manifest,
+              200,
+              { "Cache-Control": "public, max-age=300" },
+            );
+      return cors(response, request);
+    }
     const bridge = url.pathname.match(/^\/bridge\/([a-f0-9]{64})$/);
     const token = bearer(request);
     if (!bridge && !token) {
+      // Discovery reveals only server metadata, never a drawing or its token.
+      if (url.pathname === "/mcp" && request.method === "POST") {
+        try {
+          const message = JSON.parse(
+            new TextDecoder().decode(await readBytes(request, 1024 * 1024)),
+          );
+          if (
+            message?.jsonrpc === "2.0" &&
+            message.method === "server/discover" &&
+            (typeof message.id === "string" || typeof message.id === "number")
+          ) {
+            return cors(
+              json({ jsonrpc: "2.0", id: message.id, result: discovery() }),
+              request,
+            );
+          }
+        } catch {
+          /* Other requests still require authentication. */
+        }
+      }
       return cors(
         json(
           { error: "Connect a drawing in VeDav and provide its Bearer token." },
           401,
-          { "WWW-Authenticate": 'Bearer realm="VeDav drawing"' },
+          {
+            "WWW-Authenticate": 'Bearer realm="VeDav drawing"',
+            Link: '<https://vedav.davidgc.com/mcp.html>; rel="help", <https://vedav.davidgc.com/.well-known/mcp.json>; rel="service-desc"',
+          },
         ),
         request,
       );

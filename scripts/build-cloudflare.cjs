@@ -2,6 +2,12 @@ const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const docs = spawnSync(
+  process.execPath,
+  [path.join(root, "scripts/generate-mcp-docs.mjs")],
+  { cwd: root, stdio: "inherit" },
+);
+if (docs.status !== 0) process.exit(docs.status ?? 1);
 const result = spawnSync(
   process.execPath,
   [path.join(root, "node_modules/vite/bin/vite.js"), "build"],

@@ -125,3 +125,7 @@ Live collaboration and the active-drawing MCP connection run on two separate Clo
 Bug reports, feature requests, and contributions are welcome at [davidgcorr/vedav](https://github.com/davidgcorr/vedav). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [feature milestones](desktop/MILESTONES.md).
 
 VeDav builds on [Excalidraw](https://github.com/excalidraw/excalidraw), with charts powered by [roughViz](https://github.com/davidgcorr/roughViz). Licensed under [MIT](LICENSE); original copyright and dependency license notices are retained.
+
+### AI drawing through MCP
+
+VeDav exposes native drawing tools to connected AI assistants. See the [complete MCP guide](docs/mcp/README.md) for all tool schemas, supported clients, examples and privacy details, or the [public integration page](https://vedav.davidgc.com/mcp.html). Discovery files include `llms.txt`, `mcp.json`, `.well-known/mcp.json` and a registry-format `server.json`. A drawing must be explicitly connected in VeDav; metadata does not install or authorize a client.

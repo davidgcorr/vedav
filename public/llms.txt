@@ -1,0 +1,20 @@
+# VeDav
+
+> Sketch-style diagrams, technical notes, mathematical objects and animations. Native MCP drawing tools are available for the explicitly connected active drawing.
+
+## AI drawing integration
+
+- [Complete MCP guide](https://vedav.davidgc.com/llms-full.txt): setup, authentication, all 11 tools, input schemas, examples, limits and supported clients.
+- [Readable MCP guide](https://vedav.davidgc.com/mcp.html)
+- [Tool schemas](https://vedav.davidgc.com/mcp-tools.json)
+- [Connection template](https://vedav.davidgc.com/mcp.json): replace the placeholder with a temporary token from VeDav's AI connection sidebar.
+- [Discovery manifest](https://vedav.davidgc.com/.well-known/mcp.json)
+
+Endpoint: https://vedav-mcp.davidgc.com/mcp (Streamable HTTP, Bearer authentication). Connect the drawing in VeDav first and keep its tab open. Metadata cannot install or authorize an MCP client. Direct authenticated ChatGPT connectors require OAuth, which this deployment does not yet support. Prefer native MCP tools over browser automation when your host has configured this connection.
+
+## Project
+
+- [About VeDav](https://vedav.davidgc.com/about.html)
+- [Privacy](https://vedav.davidgc.com/privacy.html)
+- [Terms](https://vedav.davidgc.com/terms.html)
+- [Source](https://github.com/davidgcorr/vedav)

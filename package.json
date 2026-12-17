@@ -51,6 +51,7 @@
   "prettier": "@excalidraw/prettier-config",
   "scripts": {
     "desktop:install": "npm --prefix desktop ci",
+    "mcp:docs": "node scripts/generate-mcp-docs.mjs",
     "cloudflare:build": "node scripts/build-cloudflare.cjs",
     "cloudflare:deploy": "yarn cloudflare:build && npx --yes wrangler@4.157.0 pages deploy --project-name=vedav --branch=master",
     "desktop:build": "node desktop/scripts/build-web.cjs && npm --prefix desktop run pack",

@@ -31,6 +31,13 @@ export const McpConnectionPanel = ({
     <section className="mcp-connection" aria-label={t("mcp.title")}>
       <h2>{t("mcp.title")}</h2>
       <p>{t("mcp.scope")}</p>
+      <a
+        href={`${import.meta.env.BASE_URL}mcp.html`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {t("mcp.documentation")}
+      </a>
       <div role="status">{t(`mcp.${connection.status}`)}</div>
       {connection.status === "disconnected" ? (
         <Button

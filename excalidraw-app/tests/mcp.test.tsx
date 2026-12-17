@@ -88,7 +88,7 @@ describe("explicit MCP drawing operations", () => {
           { id: first.id, changes: { customData: { executable: true } } },
         ],
       }),
-    ).rejects.toThrow("Unsupported property");
+    ).rejects.toThrow("Invalid argument");
   });
   it("rejects revoked connections and view-mode writes, while keeping reads scoped to this scene", async () => {
     await render(<Excalidraw />);
@@ -106,5 +106,98 @@ describe("explicit MCP drawing operations", () => {
     expect(scene).toMatchObject({ elements: [] });
     expect(scene).not.toHaveProperty("files");
     expect(scene).not.toHaveProperty("folders");
+  });
+  it("creates native loops, vectors and matrices, with validation and undo", async () => {
+    await render(<Excalidraw handleKeyboardGlobally />);
+    await act(async () => {
+      await runMcpCommand(h.app, "create_loop", { count: 6, shape: "ellipse" });
+    });
+    expect(
+      h.elements.filter((element) => element.customData?.loop?.role === "node"),
+    ).toHaveLength(6);
+    Keyboard.undo();
+    expect(h.app.scene.getNonDeletedElements()).toHaveLength(0);
+    await act(async () => {
+      await runMcpCommand(h.app, "create_vector", {
+        values: ["0.151", "-0.369"],
+        indices: true,
+      });
+    });
+    expect(
+      h.elements.some(
+        (element) => element.type === "text" && element.text === "-0.369",
+      ),
+    ).toBe(true);
+    Keyboard.undo();
+    expect(h.app.scene.getNonDeletedElements()).toHaveLength(0);
+    await act(async () => {
+      await runMcpCommand(h.app, "create_matrix", {
+        rows: 2,
+        columns: 3,
+        cellFill: "x",
+      });
+    });
+    expect(
+      h.app.scene
+        .getNonDeletedElements()
+        .filter((element) => element.type === "rectangle"),
+    ).toHaveLength(6);
+    Keyboard.undo();
+    expect(h.app.scene.getNonDeletedElements()).toHaveLength(0);
+    await expect(
+      runMcpCommand(h.app, "create_loop", { count: 41 }),
+    ).rejects.toThrow("Invalid argument");
+    await expect(
+      runMcpCommand(h.app, "create_vector", { values: [0.151] }),
+    ).rejects.toThrow("Invalid argument");
+    await expect(
+      runMcpCommand(h.app, "create_matrix", { rows: 100, columns: 100 }),
+    ).rejects.toThrow("400");
+    expect(h.app.scene.getNonDeletedElements()).toHaveLength(0);
+  });
+  it("binds arrows using batch aliases and returns remapped IDs", async () => {
+    await render(<Excalidraw />);
+    await act(async () => {
+      await runMcpCommand(h.app, "create_elements", {
+        elements: [
+          {
+            id: "start",
+            type: "rectangle",
+            x: 0,
+            y: 0,
+            width: 180,
+            height: 80,
+            label: { text: "Start" },
+          },
+          {
+            id: "finish",
+            type: "rectangle",
+            x: 320,
+            y: 0,
+            width: 180,
+            height: 80,
+            label: { text: "Finish" },
+          },
+          {
+            type: "arrow",
+            x: 180,
+            y: 40,
+            width: 140,
+            height: 0,
+            start: { id: "start" },
+            end: { id: "finish" },
+          },
+        ],
+      });
+    });
+    const nodes = h.elements.filter((element) => element.type === "rectangle");
+    const arrow = h.elements.find((element) => element.type === "arrow");
+    expect(arrow?.type === "arrow" && arrow.startBinding?.elementId).toBe(
+      nodes[0].id,
+    );
+    expect(arrow?.type === "arrow" && arrow.endBinding?.elementId).toBe(
+      nodes[1].id,
+    );
+    expect(nodes[0].id).not.toBe("start");
   });
 });

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "vedav": {
+      "url": "https://vedav-mcp.davidgc.com/mcp",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_DRAWING_TOKEN"
+      }
+    }
+  }
+}
