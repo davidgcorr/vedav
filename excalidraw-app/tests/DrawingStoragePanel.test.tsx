@@ -102,6 +102,21 @@ describe("Storage sidebar", () => {
     expect(screen.getByRole("region", { name: "Storage" })).toBeVisible();
   });
 
+  it("keeps the Storage trigger available on phones with custom top-right controls", async () => {
+    await render(
+      <Excalidraw
+        UIOptions={{ getFormFactor: () => "phone" }}
+        renderTopRightUI={() => <button>Custom action</button>}
+      >
+        <AppSidebar />
+      </Excalidraw>,
+    );
+    expect(screen.getByRole("button", { name: "Custom action" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Storage" }));
+    await showStorage();
+    expect(screen.getByRole("region", { name: "Storage" })).toBeVisible();
+  });
+
   it("autosaves without a Save click, while closed and after restoring the current drawing", async () => {
     const { unmount } = await render(
       <Excalidraw

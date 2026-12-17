@@ -127,6 +127,11 @@ class FirebaseSceneVersionCache {
   };
 }
 
+export const markCollabSceneSaved = (
+  socket: Socket,
+  elements: readonly SyncableExcalidrawElement[],
+) => FirebaseSceneVersionCache.set(socket, elements);
+
 export const isSavedToFirebase = (
   portal: Portal,
   elements: readonly ExcalidrawElement[],

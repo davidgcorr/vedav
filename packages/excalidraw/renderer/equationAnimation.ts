@@ -10,6 +10,8 @@ import {
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
+import { createLatexTypingSvg, isLatexTyping } from "./latexGlyphAnimation";
+
 export const applyEquationAnimationToCanvas = (
   context: CanvasRenderingContext2D,
   element: ExcalidrawElement,
@@ -18,7 +20,7 @@ export const applyEquationAnimationToCanvas = (
   y: number,
 ) => {
   const frame = equationAnimationFrame(element, time);
-  if (frame.reveal < 1) {
+  if (frame.reveal < 1 && !isLatexTyping(element)) {
     const cx = element.x + element.width / 2 + x;
     const cy = element.y + element.height / 2 + y;
     context.translate(cx, cy);
@@ -56,10 +58,23 @@ export const createEquationAnimationSvg = (
   content: SVGElement,
   offsetX = 0,
   offsetY = 0,
+  source?: string,
 ) => {
   const animation = getEquationAnimation(element);
   if (!animation) {
     return content;
+  }
+  if (isLatexTyping(element)) {
+    return (
+      createLatexTypingSvg(
+        element,
+        document,
+        content,
+        source,
+        offsetX,
+        offsetY,
+      ) ?? content
+    );
   }
   const root = document.createElementNS(SVG_NS, "g");
   root.setAttribute(

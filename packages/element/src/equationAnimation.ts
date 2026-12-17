@@ -64,6 +64,7 @@ export const getEquationAnimationDuration = (element: ExcalidrawElement) => {
 export const equationAnimationFrame = (
   element: ExcalidrawElement,
   time: number,
+  steps = getEquationAnimationSteps(element),
 ) => {
   const animation = getEquationAnimation(element);
   if (!animation) {
@@ -71,7 +72,6 @@ export const equationAnimationFrame = (
   }
   const phase = (((time / getEquationAnimationDuration(element)) % 1) + 1) % 1;
   const progress = Math.min(1, phase / 0.75);
-  const steps = getEquationAnimationSteps(element);
   const typed = Math.min(steps, Math.floor(progress * steps + 1e-8)) / steps;
   return {
     opacity:

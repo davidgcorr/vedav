@@ -1,8 +1,11 @@
 import { useImperativeHandle } from "react";
 
 import { DefaultSidebar, Sidebar } from "@excalidraw/excalidraw";
-import { LoadIcon } from "@excalidraw/excalidraw/components/icons";
+import { LoadIcon, codeIcon } from "@excalidraw/excalidraw/components/icons";
 import { t } from "@excalidraw/excalidraw/i18n";
+
+import { useMcpConnection } from "../mcp/useMcpConnection";
+import { McpConnectionPanel } from "../mcp/McpConnectionPanel";
 
 import { DrawingStoragePanel } from "./DrawingStoragePanel";
 import { useCloudSync } from "./useCloudSync";
@@ -18,6 +21,7 @@ export const AppSidebar = ({
 }) => {
   const storage = useDrawingWorkspace();
   const cloud = useCloudSync(storage);
+  const mcp = useMcpConnection(storage.activeId);
   useImperativeHandle(storageRef, () => storage);
   return (
     <>
@@ -35,7 +39,17 @@ export const AppSidebar = ({
           >
             {LoadIcon}
           </Sidebar.TabTrigger>
+          <Sidebar.TabTrigger
+            tab="mcp"
+            title={t("mcp.title")}
+            aria-label={t("mcp.title")}
+          >
+            {codeIcon}
+          </Sidebar.TabTrigger>
         </DefaultSidebar.TabTriggers>
+        <Sidebar.Tab tab="mcp">
+          <McpConnectionPanel connection={mcp} />
+        </Sidebar.Tab>
         <Sidebar.Tab tab="storage">
           <DrawingStoragePanel storage={storage} cloud={cloud} />
         </Sidebar.Tab>

@@ -71,6 +71,7 @@ import {
   CloseIcon,
 } from "./icons";
 import { Button } from "./Button";
+import { RIGHT_SIDEBAR_WIDTH } from "./App.viewport";
 import { DefaultSidebar } from "./DefaultSidebar";
 import { TTDDialog } from "./TTDDialog/TTDDialog";
 import { Stats } from "./Stats";
@@ -356,7 +357,14 @@ const LayerUI = ({
 
     return (
       <FixedSideContainer side="top">
-        <div className="App-menu App-menu_top">
+        <div
+          className={clsx("App-menu App-menu_top", {
+            "App-menu_top--narrow":
+              appState.width -
+                (isSidebarOpenAndFits ? RIGHT_SIDEBAR_WIDTH : 0) <
+              1280,
+          })}
+        >
           <Stack.Col
             gap={spacing.menuTopGap}
             className={clsx("App-menu_top__left")}

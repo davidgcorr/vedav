@@ -118,6 +118,8 @@ The main site is hosted at [vedav.davidgc.com](https://vedav.davidgc.com/), with
 
 For credentials, first-time setup, custom domains, and manual publishing, follow the [Cloudflare deployment guide](desktop/CLOUDFLARE.md). Standalone app releases and optional deployments use [manual release scripts](desktop/DEPLOYMENTS.md).
 
+Live collaboration and the active-drawing MCP connection run on two separate Cloudflare Workers. See the [Workers guide](workers/README.md) for setup, limits, authentication, and manual deployments.
+
 ## Contribute and credits
 
 Bug reports, feature requests, and contributions are welcome at [davidgcorr/vedav](https://github.com/davidgcorr/vedav). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [feature milestones](desktop/MILESTONES.md).

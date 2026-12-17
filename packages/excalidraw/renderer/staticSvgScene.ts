@@ -800,6 +800,7 @@ const renderElementToSvg = (
                 use,
                 normalizedCropX,
                 normalizedCropY,
+                fileData.dataURL,
               )
             : use,
         );

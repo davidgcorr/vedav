@@ -9,7 +9,12 @@ import {
 } from "@excalidraw/element";
 
 import { Excalidraw } from "../index";
-import { sampleLatex, saveLatex, getLatexData } from "../components/Latex/data";
+import {
+  sampleLatex,
+  saveLatex,
+  getLatexData,
+  renderLatex,
+} from "../components/Latex/data";
 import {
   createShapePreset,
   defaultPresetSettings,
@@ -20,7 +25,9 @@ import {
 } from "../renderer/equationAnimation";
 import { hasElementAnimation } from "../renderer/shapeAnimation";
 import { exportScene } from "../scene/export";
-import { blobToArrayBuffer } from "../data/blob";
+import { getLatexArtwork } from "../components/Latex/glyphs";
+import { drawLatexTypingToCanvas } from "../renderer/latexGlyphAnimation";
+import { blobToArrayBuffer, getDataURL_sync } from "../data/blob";
 
 import { API } from "./helpers/api";
 import { Keyboard } from "./helpers/ui";
@@ -63,40 +70,161 @@ describe("equation animations and the Flows menu", () => {
     expect(getEquationAnimation(animated("fade-in", Infinity))?.speed).toBe(1);
     expect(getEquationAnimationSteps(animated("type-in"))).toBe(4);
   });
-  it("clips typing in the rotated equation coordinate system without changing document geometry", () => {
-    const element = animated("type-in");
-    const context = {
-      translate: vi.fn(),
-      rotate: vi.fn(),
-      beginPath: vi.fn(),
-      rect: vi.fn(),
-      clip: vi.fn(),
-    };
-    expect(
+  it.each(["type-in", "type-out"])(
+    "renders %s as whole vector glyphs, including superscripts and fraction rules",
+    async (type) => {
+      await render(<Excalidraw />);
+      await act(async () => {
+        await saveLatex(h.app, {
+          ...sampleLatex(),
+          source: String.raw`W_i^2 + \frac{a}{b}`,
+        });
+      });
+      const original = h.app.scene.getNonDeletedElements()[0];
+      if (original.type !== "image") {
+        throw new Error("Missing formula");
+      }
+      const element = newElementWith(original, {
+        customData: {
+          ...h.elements[0].customData,
+          latexAnimation: { type, speed: 1 },
+        },
+        scale: [-1, 1],
+      });
+      const image = document.createElement("img");
+      image.src = h.app.api.getFiles()[element.fileId!].dataURL;
+      const artwork = getLatexArtwork(image.src, document)!;
+      expect(artwork.glyphs).toHaveLength(7);
+      expect(getLatexData(element)?.glyphCount).toBe(7);
+      const createPath = vi.fn((d: string) => ({ d } as unknown as Path2D));
+      const context = {
+        canvas: document.createElement("canvas"),
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        scale: vi.fn(),
+        transform: vi.fn(),
+        beginPath: vi.fn(),
+        rect: vi.fn(),
+        clip: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+      };
+      for (let step = 0; step <= artwork.glyphs.length; step++) {
+        context.fill.mockClear();
+        const time = (step / artwork.glyphs.length) * 1500;
+        expect(
+          drawLatexTypingToCanvas(
+            context as unknown as CanvasRenderingContext2D,
+            element,
+            time,
+            10,
+            20,
+            0.6,
+            {
+              imageCache: new Map([
+                [element.fileId!, { image, mimeType: "image/svg+xml" }],
+              ]),
+              theme: "light",
+              renderEnvironment: {
+                document,
+                createPath,
+                createCanvas: () => document.createElement("canvas"),
+                createImage: () => document.createElement("img"),
+              },
+            },
+          ),
+        ).toBe(true);
+        const visible =
+          type === "type-in" ? step : artwork.glyphs.length - step;
+        expect(context.fill).toHaveBeenCalledTimes(visible);
+      }
+      expect(createPath).toHaveBeenCalledTimes(artwork.glyphs.length);
+      expect(context.rect).toHaveBeenCalledWith(
+        0,
+        0,
+        element.width,
+        element.height,
+      );
+      expect(context.scale).toHaveBeenCalledWith(-1, 1);
+      expect(element.width).toBe(h.elements[0].width);
+      const svg = createEquationAnimationSvg(
+        element,
+        document,
+        document.createElementNS("http://www.w3.org/2000/svg", "use"),
+        0,
+        0,
+        image.src,
+      );
+      const glyphs = [...svg.querySelectorAll("[data-latex-glyph]")];
+      expect(glyphs).toHaveLength(7);
+      expect(svg.querySelector("clipPath, image, use")).toBeNull();
+      glyphs.forEach((glyph, index) => {
+        const effect = glyph.querySelector("animate")!;
+        expect(effect.getAttribute("attributeName")).toBe("opacity");
+        expect(effect.getAttribute("calcMode")).toBe("discrete");
+        expect(effect.getAttribute("values")).toBe(
+          type === "type-in" ? "0;1;1" : "1;0;0",
+        );
+        const tick = type === "type-in" ? index + 1 : glyphs.length - index;
+        expect(
+          Number(effect.getAttribute("keyTimes")!.split(";")[1]),
+        ).toBeCloseTo((tick / glyphs.length) * 0.75);
+      });
+      const html = await exportScene({
+        type: "html",
+        data: { elements: [element], files: h.app.api.getFiles() },
+      });
+      const markup = new TextDecoder().decode(await blobToArrayBuffer(html));
+      expect(markup).toContain('data-latex-glyph="0"');
+      expect(markup).not.toContain('attributeName="width"');
+      const clip = {
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        beginPath: vi.fn(),
+        rect: vi.fn(),
+        clip: vi.fn(),
+      };
       applyEquationAnimationToCanvas(
-        context as unknown as CanvasRenderingContext2D,
+        clip as unknown as CanvasRenderingContext2D,
         element,
         750,
-        10,
-        20,
-      ),
-    ).toBe(1);
-    expect(context.rect).toHaveBeenCalledWith(-100, -30, 100, 60);
-    expect(context.clip).toHaveBeenCalledTimes(1);
-    expect(element.width).toBe(200);
-    const svg = createEquationAnimationSvg(
-      element,
-      document,
-      document.createElementNS("http://www.w3.org/2000/svg", "use"),
-    );
-    expect(
-      svg.querySelector("clipPath animate")?.getAttribute("calcMode"),
-    ).toBe("discrete");
-    expect(svg.querySelector("animate")?.getAttribute("values")).toBe(
-      "0;50;100;150;200;200",
-    );
-    expect(svg.querySelector("animate")?.getAttribute("dur")).toBe("2s");
-  });
+        0,
+        0,
+      );
+      expect(clip.clip).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["Caveat", "Patrick Hand"] as const)(
+    "keeps both %s ink impressions in each character and preserves its transforms",
+    async (handFont) => {
+      const result = await renderLatex(
+        {
+          ...sampleLatex(),
+          source: String.raw`x^2 + \frac{a}{b}`,
+          style: "handdrawn",
+          handFont,
+        },
+        document,
+      );
+      const uri = getDataURL_sync(
+        new XMLSerializer().serializeToString(result.svg),
+        "image/svg+xml",
+      );
+      const artwork = getLatexArtwork(uri, document)!;
+      expect(artwork.glyphs).toHaveLength(6);
+      expect(
+        artwork.glyphs.slice(0, 5).every((glyph) => glyph.length === 2),
+      ).toBe(true);
+      expect(artwork.glyphs[0][1].opacity).toBe(0.12);
+      expect(artwork.glyphs[0][0].matrix).not.toEqual(
+        artwork.glyphs[1][0].matrix,
+      );
+      expect(artwork.glyphs.at(-1)![0].strokeWidth).toBeGreaterThan(0);
+    },
+  );
   it("edits source in the properties panel, preserves canvas scale and provides icon-only animation choices", async () => {
     await render(<Excalidraw handleKeyboardGlobally />);
     await act(async () => {

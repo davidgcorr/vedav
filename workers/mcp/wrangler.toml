@@ -1,0 +1,17 @@
+name = "vedav-mcp"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+account_id = "ab006639687bbee95168d5daa00dde67"
+workers_dev = true
+routes = [{ pattern = "vedav-mcp.davidgc.com", custom_domain = true }]
+
+[vars]
+ALLOWED_ORIGINS = "https://vedav.davidgc.com,https://davidgcorr.github.io,https://claude.ai,https://chatgpt.com,http://localhost:3000,http://127.0.0.1:5191,http://localhost:5173"
+
+[[durable_objects.bindings]]
+name = "CONNECTIONS"
+class_name = "McpConnection"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["McpConnection"]

@@ -9,6 +9,8 @@ import type { ExcalidrawElement } from "@excalidraw/element/types";
 
 import { generateIdFromFile, getDataURL } from "../../data/blob";
 
+import { getLatexGlyphNodes } from "./glyphs";
+
 import type { AppClassProperties } from "../../types";
 
 export type LatexData = {
@@ -143,10 +145,6 @@ export const renderLatex = async (
   if (!svg || svg.querySelector("[data-mml-node='merror']")) {
     throw new Error("Invalid LaTeX formula.");
   }
-  const glyphCount = Math.max(
-    1,
-    svg.querySelectorAll("path[data-c], use[data-c]").length,
-  );
   const viewBox = svg.getAttribute("viewBox")!.split(/\s+/).map(Number);
   const width = Math.max(1, (viewBox[2] * data.fontSize) / 1000);
   const height = Math.max(1, (viewBox[3] * data.fontSize) / 1000);
@@ -180,7 +178,7 @@ export const renderLatex = async (
   svg.setAttribute("aria-label", data.source);
   return {
     svg,
-    glyphCount,
+    glyphCount: Math.max(1, getLatexGlyphNodes(svg).length),
     width: width + paddingPixels * 2,
     height: height + paddingPixels * 2,
   };

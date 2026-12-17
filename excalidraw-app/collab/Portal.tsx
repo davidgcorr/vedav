@@ -55,6 +55,13 @@ class Portal {
     });
     this.socket.on("room-user-change", (clients: SocketId[]) => {
       this.collab.setCollaborators(clients);
+      if (this.socketInitialized) {
+        void this.broadcastScene(
+          WS_SUBTYPES.UPDATE,
+          this.collab.getSceneElementsIncludingDeleted(),
+          true,
+        );
+      }
     });
 
     return socket;

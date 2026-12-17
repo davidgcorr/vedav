@@ -28,7 +28,7 @@ import { t } from "@excalidraw/excalidraw/i18n";
 import { withBatchedUpdates } from "@excalidraw/excalidraw/reactUtils";
 
 import throttle from "lodash.throttle";
-import { PureComponent } from "react";
+import { PureComponent, createRef } from "react";
 
 import { bumpElementVersions } from "@excalidraw/excalidraw/data/restore";
 
@@ -92,6 +92,15 @@ import { resetBrowserStateVersions } from "../data/tabSync";
 import { collabErrorIndicatorAtom } from "./CollabError";
 import Portal from "./Portal";
 
+import { createCloudflareSocket } from "./CloudflareSocket";
+import {
+  cloudflareCollaborationURL,
+  loadWorkerFiles,
+  saveWorkerFiles,
+  saveWorkerScene,
+  loadWorkerScene,
+} from "./cloudflareStorage";
+
 import type {
   SocketUpdateDataSource,
   SyncableExcalidrawElement,
@@ -138,6 +147,14 @@ interface CollabProps {
 }
 
 class Collab extends PureComponent<CollabProps, CollabState> {
+  private host = createRef<HTMLSpanElement>();
+  private get ownerWindow() {
+    const ownerWindow = this.host.current?.ownerDocument.defaultView;
+    if (!ownerWindow) {
+      throw new Error("Collaboration is not mounted");
+    }
+    return ownerWindow as Window & typeof globalThis;
+  }
   portal: Portal;
   fileManager: FileManager;
   excalidrawAPI: CollabProps["excalidrawAPI"];
@@ -167,7 +184,9 @@ class Collab extends PureComponent<CollabProps, CollabState> {
           throw new AbortError();
         }
 
-        return loadFilesFromFirebase(`files/rooms/${roomId}`, roomKey, fileIds);
+        return cloudflareCollaborationURL
+          ? loadWorkerFiles(roomId, roomKey, fileIds, this.ownerWindow)
+          : loadFilesFromFirebase(`files/rooms/${roomId}`, roomKey, fileIds);
       },
       saveFiles: async ({ addedFiles }) => {
         const { roomId, roomKey } = this.portal;
@@ -175,14 +194,17 @@ class Collab extends PureComponent<CollabProps, CollabState> {
           throw new AbortError();
         }
 
-        const { savedFiles, erroredFiles } = await saveFilesToFirebase({
-          prefix: `${FIREBASE_STORAGE_PREFIXES.collabFiles}/${roomId}`,
-          files: await encodeFilesForUpload({
-            files: addedFiles,
-            encryptionKey: roomKey,
-            maxBytes: FILE_UPLOAD_MAX_BYTES,
-          }),
+        const files = await encodeFilesForUpload({
+          files: addedFiles,
+          encryptionKey: roomKey,
+          maxBytes: FILE_UPLOAD_MAX_BYTES,
         });
+        const { savedFiles, erroredFiles } = cloudflareCollaborationURL
+          ? await saveWorkerFiles(roomId, roomKey, files, this.ownerWindow)
+          : await saveFilesToFirebase({
+              prefix: `${FIREBASE_STORAGE_PREFIXES.collabFiles}/${roomId}`,
+              files,
+            });
 
         return {
           savedFiles: savedFiles.reduce(
@@ -336,16 +358,27 @@ class Collab extends PureComponent<CollabProps, CollabState> {
   ) => {
     syncableElements = cloneJSON(syncableElements);
     try {
-      const storedElements = await saveToFirebase(
-        this.portal,
-        syncableElements,
-        this.excalidrawAPI.getAppState(),
-      );
+      const storedElements = cloudflareCollaborationURL
+        ? await saveWorkerScene(
+            this.portal,
+            syncableElements,
+            this.excalidrawAPI.getAppState(),
+            this.ownerWindow,
+          )
+        : await saveToFirebase(
+            this.portal,
+            syncableElements,
+            this.excalidrawAPI.getAppState(),
+          );
 
       this.resetErrorIndicator();
 
       if (this.isCollaborating() && storedElements) {
-        this.handleRemoteSceneUpdate(this._reconcileElements(storedElements));
+        this.handleRemoteSceneUpdate(
+          this._reconcileElements(
+            toBrandedType<readonly RemoteExcalidrawElement[]>(storedElements),
+          ),
+        );
       }
     } catch (error: any) {
       const errorMessage = /is longer than.*?bytes/.test(error.message)
@@ -526,9 +559,13 @@ class Collab extends PureComponent<CollabProps, CollabState> {
     this.setIsCollaborating(true);
     LocalData.pauseSave("collaboration");
 
-    const { default: socketIOClient } = await import(
-      /* webpackChunkName: "socketIoClient" */ "socket.io-client"
-    );
+    const socketIOClient = cloudflareCollaborationURL
+      ? null
+      : (
+          await import(
+            /* webpackChunkName: "socketIoClient" */ "socket.io-client"
+          )
+        ).default;
 
     const fallbackInitializationHandler = () => {
       this.initializeRoom({
@@ -542,9 +579,16 @@ class Collab extends PureComponent<CollabProps, CollabState> {
 
     try {
       this.portal.socket = this.portal.open(
-        socketIOClient(import.meta.env.VITE_APP_WS_SERVER_URL, {
-          transports: ["websocket", "polling"],
-        }),
+        cloudflareCollaborationURL
+          ? await createCloudflareSocket(
+              cloudflareCollaborationURL,
+              roomId,
+              roomKey,
+              this.ownerWindow,
+            )
+          : socketIOClient!(import.meta.env.VITE_APP_WS_SERVER_URL, {
+              transports: ["websocket", "polling"],
+            }),
         roomId,
         roomKey,
       );
@@ -742,11 +786,18 @@ class Collab extends PureComponent<CollabProps, CollabState> {
       this.excalidrawAPI.resetScene();
 
       try {
-        const elements = await loadFromFirebase(
-          roomLinkData.roomId,
-          roomLinkData.roomKey,
-          this.portal.socket,
-        );
+        const elements = cloudflareCollaborationURL
+          ? await loadWorkerScene(
+              roomLinkData.roomId,
+              roomLinkData.roomKey,
+              this.portal.socket,
+              this.ownerWindow,
+            )
+          : await loadFromFirebase(
+              roomLinkData.roomId,
+              roomLinkData.roomKey,
+              this.portal.socket,
+            );
         if (elements) {
           this.setLastBroadcastedOrReceivedSceneVersion(
             getSceneVersion(elements),
@@ -1081,6 +1132,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
 
     return (
       <>
+        <span ref={this.host} hidden />
         {errorMessage != null && (
           <ErrorDialog onClose={() => this.setErrorDialog(null)}>
             {errorMessage}

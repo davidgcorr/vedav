@@ -273,12 +273,29 @@
       <p>
         If you choose collaboration, shareable links, online libraries, or an AI
         feature, the data needed for that action is sent to its configured
-        service. The current web build includes Excalidraw collaboration,
-        sharing, library, and AI services. For example, collaboration transmits
-        drawing updates to the room service; AI features send the prompts or
-        content you submit. These features are separate from Google Drive and
-        Dropbox sync. Only share content with people and services you intend to
-        use.
+        service. Live collaboration uses VeDav's Cloudflare Workers to relay
+        end-to-end-encrypted drawing updates, cursors, and presence, and to
+        store temporary encrypted room snapshots and images. The room encryption
+        key stays in participants' browsers and in the room link. Rooms have a
+        temporary 24-hour lease, which active sessions can renew.
+      </p>
+      <p>
+        If you explicitly connect a drawing through MCP, its requested content
+        and edit commands pass through VeDav's Cloudflare MCP Worker to your
+        chosen AI client over HTTPS. This MCP traffic is not end-to-end
+        encrypted from the Worker: the service processes it to forward tool
+        requests. The MCP Worker does not persist drawing contents or commands.
+        It stores temporary connection authorization until revoked or expired
+        after 12 hours. Only the connected drawing is accessible while its tab
+        remains connected; saved folders, Google Drive, Dropbox, and other
+        drawings are not exposed. Disconnect or switch drawings to revoke that
+        connection.
+      </p>
+      <p>
+        Shareable links, online libraries, and other AI features may use the
+        configured Excalidraw services and send the content needed for those
+        actions. These features are separate from Google Drive and Dropbox sync.
+        Only share content with people and services you intend to use.
       </p>
       <p>
         Cloudflare hosts the main website and GitHub Pages hosts the mirror.

@@ -1,4 +1,7 @@
-import { viewportCoordsToSceneCoords } from "@excalidraw/common";
+import {
+  normalizeInputColor,
+  viewportCoordsToSceneCoords,
+} from "@excalidraw/common";
 import {
   CaptureUpdateAction,
   newElementWith,
@@ -25,6 +28,7 @@ export type CodeData = {
   language: CodeLanguage;
   font: "Cascadia" | "Caveat" | "Patrick Hand";
   theme: "light" | "dark";
+  backgroundColor?: string;
   lineNumbers: boolean;
   naturalWidth?: number;
   naturalHeight?: number;
@@ -58,6 +62,9 @@ export const validateCode = (value: unknown): CodeData => {
     !["Cascadia", "Caveat", "Patrick Hand"].includes(data.font) ||
     !["light", "dark"].includes(data.theme) ||
     typeof data.lineNumbers !== "boolean" ||
+    (data.backgroundColor !== undefined &&
+      (typeof data.backgroundColor !== "string" ||
+        !normalizeInputColor(data.backgroundColor))) ||
     [data.naturalWidth, data.naturalHeight].some(
       (size) =>
         size !== undefined &&
@@ -66,7 +73,9 @@ export const validateCode = (value: unknown): CodeData => {
   ) {
     throw new Error("Use up to 12,000 characters and 200 lines of code.");
   }
-  return data;
+  return data.backgroundColor === undefined
+    ? data
+    : { ...data, backgroundColor: normalizeInputColor(data.backgroundColor)! };
 };
 export const getCodeData = (
   element: ExcalidrawElement | null | undefined,
@@ -107,6 +116,9 @@ export const codePalette: Record<
     gutter: "#8b949e",
   },
 };
+export const getCodeBackground = (data: CodeData) =>
+  data.backgroundColor ?? codePalette[data.theme].background;
+
 const NS = "http://www.w3.org/2000/svg";
 export const renderCode = async (draft: CodeData, ownerDocument: Document) => {
   const data = validateCode(draft);
@@ -143,7 +155,12 @@ export const renderCode = async (draft: CodeData, ownerDocument: Document) => {
   background.setAttribute("width", String(width));
   background.setAttribute("height", String(height));
   background.setAttribute("rx", "10");
-  background.setAttribute("fill", palette.background);
+  background.setAttribute(
+    "fill",
+    getCodeBackground(data) === "transparent"
+      ? "none"
+      : getCodeBackground(data),
+  );
   svg.append(background);
   const draw = (char: string, x: number, y: number, color: string) => {
     if (/\s/u.test(char)) {
@@ -245,6 +262,7 @@ export const saveCode = async (
     target?.type === "image"
       ? newElementWith(target, {
           fileId,
+          backgroundColor: getCodeBackground(data),
           width: width * scaleX,
           height: height * scaleY,
           crop: null,
@@ -259,6 +277,7 @@ export const saveCode = async (
           height,
           fileId,
           status: "saved",
+          backgroundColor: getCodeBackground(data),
           customData: { code: metadata },
         });
   app.api.addFiles([

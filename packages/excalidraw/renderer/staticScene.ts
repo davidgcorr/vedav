@@ -49,6 +49,8 @@ import {
   getLinkHandleFromCoords,
 } from "../components/hyperlink/helpers";
 
+import { drawLatexTypingToCanvas } from "./latexGlyphAnimation";
+
 import { applyEquationAnimationToCanvas } from "./equationAnimation";
 
 import {
@@ -528,19 +530,32 @@ const _renderStaticScene = ({
             animationTime !== undefined && isAnimatedShapeElement(element)
               ? getAnimationColoredShape(element)
               : element;
-          renderElement(
-            renderedElement,
-            elementsMap,
-            allElementsMap,
-            rc,
-            context,
-            renderConfig,
-            appState,
-            {
-              ...renderState,
-              opacity: renderState.opacity * shapeOpacity * equationOpacity,
-            },
-          );
+          const glyphsRendered =
+            animationTime !== undefined &&
+            drawLatexTypingToCanvas(
+              context,
+              element,
+              animationTime,
+              appState.scrollX + renderState.offset.x,
+              appState.scrollY + renderState.offset.y,
+              renderState.opacity * shapeOpacity * equationOpacity,
+              renderConfig,
+            );
+          if (!glyphsRendered) {
+            renderElement(
+              renderedElement,
+              elementsMap,
+              allElementsMap,
+              rc,
+              context,
+              renderConfig,
+              appState,
+              {
+                ...renderState,
+                opacity: renderState.opacity * shapeOpacity * equationOpacity,
+              },
+            );
+          }
 
           if (
             animationTime !== undefined &&

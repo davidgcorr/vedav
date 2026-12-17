@@ -6,13 +6,15 @@ import type { ExcalidrawImageElement } from "@excalidraw/element/types";
 
 import { t } from "../../i18n";
 import { useLiveEditor } from "../../hooks/useLiveEditor";
-import { useApp } from "../App";
+import { useApp, useExcalidrawSetAppState } from "../App";
+import { useUIAppState } from "../../context/ui-appState";
+import { ColorPicker } from "../ColorPicker/ColorPicker";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 import { codeIcon } from "../icons";
 import { LatexAnimationControls } from "../Latex/LatexAnimationControls";
 
 import { codeLanguages } from "./highlight";
-import { getCodeData, saveCode } from "./data";
+import { getCodeBackground, getCodeData, saveCode } from "./data";
 
 import "./CodeProperties.scss";
 
@@ -74,6 +76,8 @@ export const CodeProperties = ({
   element: ExcalidrawImageElement;
 }) => {
   const app = useApp();
+  const uiState = useUIAppState();
+  const setAppState = useExcalidrawSetAppState();
   const id = useId();
   const ref = useRef<HTMLFieldSetElement>(null);
   const data = getCodeData(element)!;
@@ -88,6 +92,8 @@ export const CodeProperties = ({
       });
     },
   });
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
   useEffect(() => {
     const commit = (event: PointerEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) {
@@ -207,6 +213,24 @@ export const CodeProperties = ({
           ]}
           onChange={(value) =>
             setDraft({ ...draft, lineNumbers: value === "show" })
+          }
+        />
+      </div>
+      <div
+        className="code-properties__background"
+        data-testid="code-background"
+      >
+        <h3 className="control-label">{t("labels.background")}</h3>
+        <ColorPicker
+          type="elementBackground"
+          label={t("labels.background")}
+          color={getCodeBackground(draft)}
+          elements={app.scene.getNonDeletedElements()}
+          appState={uiState}
+          updateData={setAppState}
+          customizableTopPicks="elementBackground"
+          onChange={(backgroundColor) =>
+            setDraft({ ...latestDraft.current, backgroundColor })
           }
         />
       </div>

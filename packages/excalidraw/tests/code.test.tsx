@@ -58,6 +58,56 @@ describe("Code blocks", () => {
     },
   );
 
+  it.each([false, true])(
+    "changes block backgrounds through the standard picker (terminal: %s)",
+    async (terminal) => {
+      await render(<Excalidraw handleKeyboardGlobally />);
+      await act(async () => {
+        await saveCode(h.app, sampleCode(terminal));
+      });
+      const id = h.elements[0].id;
+      const picker = within(screen.getByTestId("code-background"));
+      fireEvent.click(picker.getByTestId("color-top-pick-#b2f2bb"));
+      await waitFor(() =>
+        expect(getCodeData(h.elements[0])?.backgroundColor).toBe("#b2f2bb"),
+      );
+      const data = getCodeData(h.elements[0])!;
+      expect(
+        (await renderCode(data, document)).svg
+          .querySelector("rect")
+          ?.getAttribute("fill"),
+      ).toBe("#b2f2bb");
+      expect(h.elements[0].backgroundColor).toBe("#b2f2bb");
+      await act(async () => {
+        await saveCode(
+          h.app,
+          { ...data, font: "Caveat", theme: terminal ? "light" : "dark" },
+          id,
+        );
+      });
+      expect(getCodeData(h.elements[0])?.backgroundColor).toBe("#b2f2bb");
+      fireEvent.click(picker.getByTestId("color-top-pick-transparent"));
+      await waitFor(() =>
+        expect(getCodeData(h.elements[0])?.backgroundColor).toBe("transparent"),
+      );
+      expect(
+        (await renderCode(getCodeData(h.elements[0])!, document)).svg
+          .querySelector("rect")
+          ?.getAttribute("fill"),
+      ).toBe("none");
+      expect(getCodeData(h.elements[0])?.font).toBe("Caveat");
+      Keyboard.undo();
+      expect(getCodeData(h.elements[0])?.backgroundColor).toBe("#b2f2bb");
+      expect(h.elements[0].id).toBe(id);
+      expect(() =>
+        validateCode({
+          ...data,
+          backgroundColor: "url(https://example.com/image)",
+        }),
+      ).toThrow();
+    },
+  );
+
   it("creates safe portable artwork with syntax colours and distinct font outlines", async () => {
     const source = 'const value = "<script>alert(1)</script>";\n// example';
     const normal = await renderCode({ ...sampleCode(), source }, document);

@@ -471,6 +471,32 @@ body.excalidraw-cursor-resize * {
     justify-self: end;
   }
 
+  // Keep the action buttons on-screen when the drawing toolbar needs more room.
+  .App-menu_top.App-menu_top--narrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-gap: 0.75rem;
+
+    > .shapes-section {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      min-width: 0;
+      width: 100%;
+      overflow-x: auto;
+      justify-content: flex-start;
+      > div {
+        margin-inline: auto;
+      }
+    }
+    > .App-menu_top__left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    > .layer-ui__wrapper__top-right {
+      grid-column: 2;
+      grid-row: 2;
+    }
+  }
+
   .App-menu_bottom {
     position: absolute;
     bottom: 1rem;
