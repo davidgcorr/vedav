@@ -362,7 +362,7 @@ const LayerUI = ({
             "App-menu_top--narrow":
               appState.width -
                 (isSidebarOpenAndFits ? RIGHT_SIDEBAR_WIDTH : 0) <
-              1280,
+              (isCollaborating ? 1600 : 1366),
           })}
         >
           <Stack.Col
@@ -426,10 +426,11 @@ const LayerUI = ({
                         />
                         {isCollaborating && (
                           <Island
+                            padding={1}
+                            className="collab-laser-toolbar"
                             style={{
                               marginLeft: spacing.collabMarginLeft,
-                              alignSelf: "center",
-                              height: "fit-content",
+                              alignSelf: "stretch",
                             }}
                           >
                             <LaserPointerButton

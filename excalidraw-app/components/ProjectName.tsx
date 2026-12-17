@@ -46,6 +46,7 @@ export const ProjectName = ({
 
   return (
     <div className="project-name">
+      <span className="project-name__brand">VeDav</span>
       <input
         aria-label={t("storage.projectName")}
         title={error || t("storage.projectName")}
