@@ -63,7 +63,8 @@
   height: 1.5rem;
 }
 
-.excalidraw .App-menu_top--compact .project-name {
+.excalidraw .App-menu_top--compact .project-name,
+.excalidraw .App-menu_top--narrow .project-name {
   // FixedSideContainer spans the canvas; the menu itself is not positioned.
   // Keep this same input mounted while moving it above the bottom zoom row.
   position: absolute;

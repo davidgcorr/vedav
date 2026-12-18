@@ -9,6 +9,8 @@ import { actionInsertDataTable } from "../actions/actionDataTable";
 import { useTunnels } from "../context/tunnels";
 import { t } from "../i18n";
 
+import { useToolbarOverflow } from "./useToolbarOverflow";
+
 import { ShapePresets } from "./ShapePresets/ShapePresets";
 
 import {
@@ -73,25 +75,40 @@ const secondaryTools = [
   "eraser",
 ] as const;
 
+const adaptiveNativeTools = [
+  "line",
+  "diamond",
+  "ellipse",
+  "freedraw",
+  "text",
+  "rectangle",
+  "arrow",
+] as const;
+const adaptiveCategories = ["code", "flows", "architecture", "maths"] as const;
+
 const ExtraToolsDropdown = ({
   app,
   activeTool,
   setAppState,
   UIOptions,
   overflowTools = false,
+  hiddenTools,
 }: {
   app: AppClassProperties;
   activeTool: UIAppState["activeTool"];
   setAppState: React.Component<any, AppState>["setState"];
   UIOptions: AppProps["UIOptions"];
   overflowTools?: boolean;
+  hiddenTools: ReadonlySet<string>;
 }) => {
   const [isExtraToolsMenuOpen, setIsExtraToolsMenuOpen] = useState(false);
   const isFullStylesPanel = useStylesPanelMode() === "full";
   const { TTDDialogTriggerTunnel } = useTunnels();
   const actionManager = useExcalidrawActionManager();
-  const secondarySelected =
-    overflowTools && secondaryTools.find((type) => type === activeTool.type);
+  const secondarySelected = [
+    ...(overflowTools ? secondaryTools : []),
+    ...adaptiveNativeTools.filter((type) => hiddenTools.has(type)),
+  ].find((type) => type === activeTool.type);
 
   const measurementSelected =
     activeTool.type === "custom" && activeTool.customType === "measurement";
@@ -155,6 +172,42 @@ const ExtraToolsDropdown = ({
         onSelect={() => setIsExtraToolsMenuOpen(false)}
         className="App-toolbar__extra-tools-dropdown"
       >
+        {adaptiveNativeTools
+          .filter((type) => hiddenTools.has(type))
+          .map((type) => (
+            <DropdownMenu.Item
+              key={type}
+              icon={<>{TOOLS[type].icon}</>}
+              shortcut={getToolShortcut(type)}
+              selected={activeTool.type === type}
+              disabled={isToolButtonDisabled(app, type)}
+              data-testid={`overflow-${type}`}
+              onSelect={() => app.setActiveTool({ type })}
+            >
+              {t(`toolBar.${type}`)}
+            </DropdownMenu.Item>
+          ))}
+        {adaptiveCategories.some((category) => hiddenTools.has(category)) && (
+          <div
+            className="App-toolbar__overflow-categories"
+            data-testid="overflow-categories"
+            onClick={(event) => {
+              if (
+                (event.target as Element).closest(
+                  ".shape-presets__elements button, .shape-presets__existing button",
+                )
+              ) {
+                setIsExtraToolsMenuOpen(false);
+              }
+            }}
+          >
+            {adaptiveCategories
+              .filter((category) => hiddenTools.has(category))
+              .map((category) => (
+                <ShapePresets key={category} app={app} category={category} />
+              ))}
+          </div>
+        )}
         {overflowTools && (
           <>
             {secondaryTools.map((type) => (
@@ -308,6 +361,7 @@ export const Toolbar = ({
   onLockToggle,
   heading,
   overflowTools = false,
+  fitSingleRow = false,
 }: {
   app: AppClassProperties;
   appState: UIAppState;
@@ -317,6 +371,7 @@ export const Toolbar = ({
   onLockToggle: () => void;
   heading: React.ReactNode;
   overflowTools?: boolean;
+  fitSingleRow?: boolean;
 }) => {
   const editorInterface = useEditorInterface();
   const isCompactStylesPanel = useStylesPanelMode() === "compact";
@@ -324,9 +379,25 @@ export const Toolbar = ({
   const activeTool = appState.activeTool;
   const toolProps = { app, activeTool };
   const actionManager = useExcalidrawActionManager();
+  const { islandRef, rowRef, hiddenTools } = useToolbarOverflow(
+    app.ownerWindow,
+    fitSingleRow,
+    `${overflowTools}:${isCompactStylesPanel}`,
+  );
+  const adaptive = (id: string, child: React.ReactNode) => (
+    <span
+      className="App-toolbar__adaptive-tool"
+      data-overflow-tool={id}
+      data-toolbar-overflowed={hiddenTools.has(id) ? true : undefined}
+      hidden={hiddenTools.has(id)}
+    >
+      {child}
+    </span>
+  );
 
   return (
     <Island
+      ref={islandRef}
       padding={1}
       className={clsx("App-toolbar", {
         "zen-mode": appState.zenModeEnabled,
@@ -341,7 +412,7 @@ export const Toolbar = ({
         app={app}
       />
       {heading}
-      <Stack.Row gap={isCompactStylesPanel ? 0.5 : 1}>
+      <Stack.Row ref={rowRef} gap={isCompactStylesPanel ? 0.5 : 1}>
         {/* in compact UI the pen mode button is rendered as a separate
             floating button below the compact actions menu */}
         {!isCompactStylesPanel && (
@@ -379,33 +450,39 @@ export const Toolbar = ({
         ) : (
           <SelectionToolButton {...toolProps} />
         )}
-        <RectangleToolButton {...toolProps} />
-        <DiamondToolButton {...toolProps} />
+        {adaptive("rectangle", <RectangleToolButton {...toolProps} />)}
+        {adaptive("diamond", <DiamondToolButton {...toolProps} />)}
         <span className="App-toolbar__secondary">
           <TriangleToolButton {...toolProps} />
         </span>
         <span className="App-toolbar__secondary">
           <SculptToolButton {...toolProps} />
         </span>
-        <EllipseToolButton {...toolProps} />
-        <ArrowToolButton {...toolProps} />
-        <LineToolButton {...toolProps} />
-        {isCompactStylesPanel ? (
-          <FreedrawToolPopover {...toolProps} />
-        ) : (
-          <FreedrawToolButton {...toolProps} />
+        {adaptive("ellipse", <EllipseToolButton {...toolProps} />)}
+        {adaptive("arrow", <ArrowToolButton {...toolProps} />)}
+        {adaptive("line", <LineToolButton {...toolProps} />)}
+        {adaptive(
+          "freedraw",
+          isCompactStylesPanel ? (
+            <FreedrawToolPopover {...toolProps} />
+          ) : (
+            <FreedrawToolButton {...toolProps} />
+          ),
         )}
-        <TextToolButton {...toolProps} />
+        {adaptive("text", <TextToolButton {...toolProps} />)}
         <span className="App-toolbar__secondary">
           <StickyNoteToolButton {...toolProps} />
         </span>
         <span className="App-toolbar__secondary">
           <EraserToolButton {...toolProps} />
         </span>
-        <ShapePresets app={app} category="maths" />
-        <ShapePresets app={app} category="architecture" />
-        <ShapePresets app={app} category="flows" />
-        <ShapePresets app={app} category="code" />
+        {adaptive("maths", <ShapePresets app={app} category="maths" />)}
+        {adaptive(
+          "architecture",
+          <ShapePresets app={app} category="architecture" />,
+        )}
+        {adaptive("flows", <ShapePresets app={app} category="flows" />)}
+        {adaptive("code", <ShapePresets app={app} category="code" />)}
 
         <span className="App-toolbar__secondary">
           {actionManager.renderAction("insertDataTable")}
@@ -422,6 +499,7 @@ export const Toolbar = ({
           setAppState={setAppState}
           UIOptions={UIOptions}
           overflowTools={overflowTools}
+          hiddenTools={hiddenTools}
         />
       </Stack.Row>
     </Island>

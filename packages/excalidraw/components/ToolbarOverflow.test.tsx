@@ -10,6 +10,18 @@ import {
 import { useApp } from "./App";
 import { Toolbar } from "./Toolbar";
 
+const adaptiveMock = vi.hoisted(() => ({ hidden: [] as string[] }));
+vi.mock("./useToolbarOverflow", () => ({
+  useToolbarOverflow: () => ({
+    islandRef: { current: null },
+    rowRef: { current: null },
+    hiddenTools: new Set(adaptiveMock.hidden),
+  }),
+}));
+afterEach(() => {
+  adaptiveMock.hidden = [];
+});
+
 const OverflowToolbar = () => {
   const app = useApp();
   return (
@@ -58,4 +70,29 @@ it("keeps relocated tools available and selectable through the overflow menu", a
       window.h.elements.some((element) => element.customData?.dataTable),
     ).toBe(true),
   );
+});
+
+it("keeps adaptively hidden tools and category pickers usable inside the menu", async () => {
+  adaptiveMock.hidden = ["line", "code"];
+  await render(
+    <Excalidraw>
+      <OverflowToolbar />
+    </Excalidraw>,
+  );
+  const toolbar = screen.getByTestId("overflow-toolbar");
+  const trigger = toolbar.querySelector<HTMLButtonElement>(
+    ".App-toolbar__extra-tools-trigger",
+  )!;
+  expect(
+    within(toolbar).getByTestId("toolbar-line").closest("[hidden]"),
+  ).not.toBeNull();
+  fireEvent.click(trigger);
+  fireEvent.click(within(toolbar).getByTestId("overflow-line"));
+  await waitFor(() => expect(window.h.state.activeTool.type).toBe("line"));
+  fireEvent.click(trigger);
+  const categories = within(toolbar).getByTestId("overflow-categories");
+  fireEvent.click(within(categories).getByTestId("toolbar-code"));
+  expect(
+    within(categories).getByRole("button", { name: "Code block" }),
+  ).toBeVisible();
 });

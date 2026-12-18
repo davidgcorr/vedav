@@ -438,6 +438,7 @@ const LayerUI = ({
                             onLockToggle={onLockToggle}
                             heading={heading}
                             overflowTools={overflowTools}
+                            fitSingleRow={topToolbarLayout === "narrow"}
                           />
                           {isCollaborating && (
                             <Island

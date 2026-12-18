@@ -530,7 +530,7 @@ body.excalidraw-cursor-resize * {
     }
   }
 
-  // Only wrap when the tools and the minimum side rails cannot fit together.
+  // Keep the menu at the top even when the drawing tools use overflow.
   .App-menu_top.App-menu_top--narrow {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0.75rem;
@@ -541,6 +541,8 @@ body.excalidraw-cursor-resize * {
       grid-row: 1;
       min-width: 0;
       width: 100%;
+      box-sizing: border-box;
+      padding-inline-start: calc(var(--top-toolbar-height, 44px) + 0.75rem);
       overflow: visible;
       justify-content: center;
       > .App-toolbar-wrapper {
@@ -564,8 +566,11 @@ body.excalidraw-cursor-resize * {
           max-width: 100%;
           > .Stack {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            > * {
+              flex-shrink: 0;
+            }
             min-width: 0;
           }
         }
@@ -577,20 +582,12 @@ body.excalidraw-cursor-resize * {
     }
     > .App-menu_top__left {
       grid-column: 1;
-      grid-row: 2;
+      grid-row: 1;
     }
   }
 
-  // Phone mode keeps its existing title/drawing-toolbar arrangement while its
-  // right-side actions use the same persistent vertical rail.
-  .App-top-bar .excalidraw-ui-top-right {
-    position: absolute;
-    inset-inline-end: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    flex-direction: column;
-    align-items: center;
-  }
+  // Phone mode uses its native top row for the title and folder trigger;
+  // the centred vertical rail applies only to desktop/tablet controls.
 
   .App-menu_bottom {
     position: absolute;

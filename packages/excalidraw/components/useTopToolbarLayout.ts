@@ -90,6 +90,12 @@ export const useTopToolbarLayout = (
       // Measure natural controls, not their already-collapsed widths. Restore
       // classes synchronously before paint to avoid feedback at breakpoints.
       menu.classList.remove(...previous);
+      const adaptiveHidden = Array.from(
+        menu.querySelectorAll<HTMLElement>("[data-toolbar-overflowed]"),
+      );
+      adaptiveHidden.forEach((node) => {
+        node.hidden = false;
+      });
       try {
         const available = menu.getBoundingClientRect().width;
         const toolbarWidth = toolbar.getBoundingClientRect().width;
@@ -125,6 +131,9 @@ export const useTopToolbarLayout = (
         );
       } finally {
         menu.classList.add(...previous);
+        adaptiveHidden.forEach((node) => {
+          node.hidden = true;
+        });
       }
     };
 
