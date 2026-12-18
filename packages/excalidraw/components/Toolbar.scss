@@ -53,3 +53,11 @@
     z-index: 1;
   }
 }
+
+.excalidraw .App-toolbar__secondary {
+  display: inline-flex;
+}
+
+.excalidraw .App-menu_top--overflow .App-toolbar__secondary {
+  display: none;
+}

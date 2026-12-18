@@ -406,9 +406,9 @@ body.excalidraw-cursor-resize * {
   }
 
   .App-menu_top {
-    grid-template-columns: 1fr 2fr 1fr;
-    grid-gap: 1rem;
-    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
     cursor: default;
     pointer-events: none !important;
 
@@ -416,9 +416,24 @@ body.excalidraw-cursor-resize * {
       pointer-events: var(--ui-pointerEvents);
     }
 
-    @media (min-width: 1536px) {
-      grid-template-columns: 1fr 1fr 1fr;
-      grid-gap: 3rem;
+    .excalidraw-ui-top-left {
+      min-height: var(--top-toolbar-height, 44px);
+    }
+
+    .main-menu-trigger,
+    .canvas-export-button,
+    .default-sidebar-trigger,
+    .collab-button,
+    .project-name input,
+    .layer-ui__wrapper__top-right .ToolIcon__icon {
+      height: var(--top-toolbar-height, 44px);
+    }
+
+    .main-menu-trigger,
+    .canvas-export-button,
+    .default-sidebar-trigger,
+    .layer-ui__wrapper__top-right .ToolIcon__icon {
+      width: var(--top-toolbar-height, 44px);
     }
   }
 
@@ -471,30 +486,110 @@ body.excalidraw-cursor-resize * {
     justify-self: end;
   }
 
-  // Keep the action buttons on-screen when the drawing toolbar needs more room.
+  .App-main-menu-anchor {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .App-menu_top.App-menu_top--compact {
+    > .App-menu_top__left {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  // Once vertical, actions remain centred on the canvas at every smaller width.
+  // The full-height FixedSideContainer is the positioning reference, so this
+  // also follows the canvas edge when the sidebar is docked.
+  .App-menu_top.App-menu_top--compact,
+  .App-menu_top.App-menu_top--narrow {
+    > .layer-ui__wrapper__top-right {
+      position: absolute;
+      inset-inline-end: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: auto;
+      flex-direction: column;
+      align-items: flex-end;
+      .excalidraw-ui-top-right {
+        flex-direction: column;
+      }
+      .UserList {
+        max-width: 5rem;
+      }
+      .collab-button {
+        width: var(--top-toolbar-height, 44px) !important;
+        padding-inline: 0;
+      }
+      .collab-button__icon {
+        display: flex;
+      }
+      .collab-button__label {
+        display: none;
+      }
+    }
+  }
+
+  // Only wrap when the tools and the minimum side rails cannot fit together.
   .App-menu_top.App-menu_top--narrow {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-gap: 0.75rem;
+    column-gap: 0.75rem;
+    row-gap: 1.75rem;
 
     > .shapes-section {
       grid-column: 1 / -1;
       grid-row: 1;
       min-width: 0;
       width: 100%;
-      overflow-x: auto;
-      justify-content: flex-start;
-      > div {
-        margin-inline: auto;
+      overflow: visible;
+      justify-content: center;
+      > .App-toolbar-wrapper {
+        width: 100%;
+        min-width: 0;
+      }
+      .App-toolbar-fit-container {
+        // Fit tools through overflow rather than scrolling or clipping islands.
+        > .Stack {
+          width: max-content;
+          max-width: 100%;
+          margin-inline: auto;
+        }
+        .App-toolbar-container {
+          display: flex;
+          min-width: 0;
+          max-width: 100%;
+        }
+        .App-toolbar {
+          min-width: 0;
+          max-width: 100%;
+          > .Stack {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            min-width: 0;
+          }
+        }
+        .collab-laser-toolbar {
+          flex-shrink: 0;
+          align-self: flex-start !important;
+        }
       }
     }
     > .App-menu_top__left {
       grid-column: 1;
       grid-row: 2;
     }
-    > .layer-ui__wrapper__top-right {
-      grid-column: 2;
-      grid-row: 2;
-    }
+  }
+
+  // Phone mode keeps its existing title/drawing-toolbar arrangement while its
+  // right-side actions use the same persistent vertical rail.
+  .App-top-bar .excalidraw-ui-top-right {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    align-items: center;
   }
 
   .App-menu_bottom {

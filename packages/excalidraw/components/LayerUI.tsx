@@ -71,7 +71,6 @@ import {
   CloseIcon,
 } from "./icons";
 import { Button } from "./Button";
-import { RIGHT_SIDEBAR_WIDTH } from "./App.viewport";
 import { DefaultSidebar } from "./DefaultSidebar";
 import { TTDDialog } from "./TTDDialog/TTDDialog";
 import { Stats } from "./Stats";
@@ -86,6 +85,7 @@ import { JSONExportDialog } from "./JSONExportDialog";
 import { LaserPointerButton } from "./LaserPointerButton";
 import { Toast } from "./Toast";
 import { Toolbar } from "./Toolbar";
+import { useTopToolbarLayout } from "./useTopToolbarLayout";
 import {
   ViewportStatusBadge,
   ViewportStatusBorder,
@@ -206,6 +206,14 @@ const LayerUI = ({
   const stylesPanelMode = useStylesPanelMode();
   const isCompactStylesPanel = stylesPanelMode === "compact";
   const tunnels = useInitializeTunnels();
+  const {
+    menuRef,
+    layout: topToolbarLayout,
+    overflowTools,
+  } = useTopToolbarLayout(
+    app.ownerWindow,
+    `${defaultUIEnabled}:${isCollaborating}:${appState.viewModeEnabled}:${appState.openDialog?.name}:${editorInterface.formFactor}`,
+  );
 
   const spacing = isCompactStylesPanel
     ? {
@@ -271,12 +279,14 @@ const LayerUI = ({
   const minimapUIEnabled = actionManager.isActionEnabled(actionToggleMinimap);
 
   const renderCanvasActions = () => (
-    <div style={{ position: "relative" }}>
+    <div className="App-canvas-actions">
       <div className="excalidraw-ui-top-left">
         {renderTopLeftUI?.(false, appState)}
-        <tunnels.MainMenuTunnel.Out />
+        <div className="App-main-menu-anchor">
+          <tunnels.MainMenuTunnel.Out />
+          {renderWelcomeScreen && <tunnels.WelcomeScreenMenuHintTunnel.Out />}
+        </div>
       </div>
-      {renderWelcomeScreen && <tunnels.WelcomeScreenMenuHintTunnel.Out />}
     </div>
   );
 
@@ -358,11 +368,11 @@ const LayerUI = ({
     return (
       <FixedSideContainer side="top">
         <div
+          ref={menuRef}
           className={clsx("App-menu App-menu_top", {
-            "App-menu_top--narrow":
-              appState.width -
-                (isSidebarOpenAndFits ? RIGHT_SIDEBAR_WIDTH : 0) <
-              (isCollaborating ? 1600 : 1366),
+            "App-menu_top--compact": topToolbarLayout === "compact",
+            "App-menu_top--narrow": topToolbarLayout === "narrow",
+            "App-menu_top--overflow": overflowTools,
           })}
         >
           <Stack.Col
@@ -404,49 +414,55 @@ const LayerUI = ({
             appState.openDialog?.name !== "elementLinkSelector" && (
               <Section heading="shapes" className="shapes-section">
                 {(heading: React.ReactNode) => (
-                  <div style={{ position: "relative" }}>
+                  <div
+                    className="App-toolbar-wrapper"
+                    style={{ position: "relative" }}
+                  >
                     {renderWelcomeScreen && (
                       <tunnels.WelcomeScreenToolbarHintTunnel.Out />
                     )}
-                    <Stack.Col gap={spacing.toolbarColGap} align="start">
-                      <Stack.Row
-                        gap={spacing.toolbarRowGap}
-                        className={clsx("App-toolbar-container", {
-                          "zen-mode": appState.zenModeEnabled,
-                        })}
-                      >
-                        <Toolbar
-                          app={app}
-                          appState={appState}
-                          setAppState={setAppState}
-                          UIOptions={UIOptions}
-                          onPenModeToggle={onPenModeToggle}
-                          onLockToggle={onLockToggle}
-                          heading={heading}
-                        />
-                        {isCollaborating && (
-                          <Island
-                            padding={1}
-                            className="collab-laser-toolbar"
-                            style={{
-                              marginLeft: spacing.collabMarginLeft,
-                              alignSelf: "stretch",
-                            }}
-                          >
-                            <LaserPointerButton
-                              title={t("toolBar.laser")}
-                              checked={
-                                appState.activeTool.type === TOOL_TYPE.laser
-                              }
-                              onChange={() =>
-                                app.setActiveTool({ type: TOOL_TYPE.laser })
-                              }
-                              isMobile
-                            />
-                          </Island>
-                        )}
-                      </Stack.Row>
-                    </Stack.Col>
+                    <div className="App-toolbar-fit-container">
+                      <Stack.Col gap={spacing.toolbarColGap} align="start">
+                        <Stack.Row
+                          gap={spacing.toolbarRowGap}
+                          className={clsx("App-toolbar-container", {
+                            "zen-mode": appState.zenModeEnabled,
+                          })}
+                        >
+                          <Toolbar
+                            app={app}
+                            appState={appState}
+                            setAppState={setAppState}
+                            UIOptions={UIOptions}
+                            onPenModeToggle={onPenModeToggle}
+                            onLockToggle={onLockToggle}
+                            heading={heading}
+                            overflowTools={overflowTools}
+                          />
+                          {isCollaborating && (
+                            <Island
+                              padding={1}
+                              className="collab-laser-toolbar"
+                              style={{
+                                marginLeft: spacing.collabMarginLeft,
+                                alignSelf: "stretch",
+                              }}
+                            >
+                              <LaserPointerButton
+                                title={t("toolBar.laser")}
+                                checked={
+                                  appState.activeTool.type === TOOL_TYPE.laser
+                                }
+                                onChange={() =>
+                                  app.setActiveTool({ type: TOOL_TYPE.laser })
+                                }
+                                isMobile
+                              />
+                            </Island>
+                          )}
+                        </Stack.Row>
+                      </Stack.Col>
+                    </div>
                   </div>
                 )}
               </Section>

@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { KEYS } from "@excalidraw/common";
 
+import { actionInsertDataTable } from "../actions/actionDataTable";
+
 import { useTunnels } from "../context/tunnels";
 import { t } from "../i18n";
 
@@ -32,8 +34,10 @@ import {
   mermaidLogoIcon,
   DotsIcon,
   measurementIcon,
+  dataTableIcon,
 } from "./icons";
 import {
+  TOOLS,
   TriangleToolButton,
   SculptToolButton,
   ArrowToolButton,
@@ -61,20 +65,33 @@ import type {
   UIAppState,
 } from "../types";
 
+const secondaryTools = [
+  "hand",
+  "triangle",
+  "sculpt",
+  "stickynote",
+  "eraser",
+] as const;
+
 const ExtraToolsDropdown = ({
   app,
   activeTool,
   setAppState,
   UIOptions,
+  overflowTools = false,
 }: {
   app: AppClassProperties;
   activeTool: UIAppState["activeTool"];
   setAppState: React.Component<any, AppState>["setState"];
   UIOptions: AppProps["UIOptions"];
+  overflowTools?: boolean;
 }) => {
   const [isExtraToolsMenuOpen, setIsExtraToolsMenuOpen] = useState(false);
   const isFullStylesPanel = useStylesPanelMode() === "full";
   const { TTDDialogTriggerTunnel } = useTunnels();
+  const actionManager = useExcalidrawActionManager();
+  const secondarySelected =
+    overflowTools && secondaryTools.find((type) => type === activeTool.type);
 
   const measurementSelected =
     activeTool.type === "custom" && activeTool.customType === "measurement";
@@ -94,6 +111,7 @@ const ExtraToolsDropdown = ({
       <DropdownMenu.Trigger
         className={clsx("App-toolbar__extra-tools-trigger", {
           "App-toolbar__extra-tools-trigger--selected":
+            !!secondarySelected ||
             measurementSelected ||
             imageToolSelected ||
             frameToolSelected ||
@@ -112,7 +130,9 @@ const ExtraToolsDropdown = ({
         }}
         title={t("toolBar.extraTools")}
       >
-        {measurementSelected
+        {secondarySelected
+          ? TOOLS[secondarySelected].icon
+          : measurementSelected
           ? measurementIcon
           : imageToolSelected
           ? ImageIcon
@@ -135,6 +155,39 @@ const ExtraToolsDropdown = ({
         onSelect={() => setIsExtraToolsMenuOpen(false)}
         className="App-toolbar__extra-tools-dropdown"
       >
+        {overflowTools && (
+          <>
+            {secondaryTools.map((type) => (
+              <DropdownMenu.Item
+                key={type}
+                icon={<>{TOOLS[type].icon}</>}
+                shortcut={getToolShortcut(type)}
+                selected={activeTool.type === type}
+                disabled={isToolButtonDisabled(app, type)}
+                data-testid={`overflow-${type}`}
+                onSelect={() => app.setActiveTool({ type })}
+              >
+                {t(`toolBar.${type}`)}
+              </DropdownMenu.Item>
+            ))}
+            <DropdownMenu.Item
+              icon={dataTableIcon}
+              shortcut="T"
+              disabled={
+                !app.isInteractionEnabled() ||
+                app.state.viewModeEnabled ||
+                app.props.activeTool != null
+              }
+              data-testid="overflow-data-table"
+              onSelect={() =>
+                void actionManager.executeAction(actionInsertDataTable, "ui")
+              }
+            >
+              {t("labels.insertDataTable")}
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator />
+          </>
+        )}
         <DropdownMenu.Item
           onSelect={() =>
             app.setActiveTool({ type: "custom", customType: "measurement" })
@@ -254,6 +307,7 @@ export const Toolbar = ({
   onPenModeToggle,
   onLockToggle,
   heading,
+  overflowTools = false,
 }: {
   app: AppClassProperties;
   appState: UIAppState;
@@ -262,6 +316,7 @@ export const Toolbar = ({
   onPenModeToggle: AppClassProperties["togglePenMode"];
   onLockToggle: () => void;
   heading: React.ReactNode;
+  overflowTools?: boolean;
 }) => {
   const editorInterface = useEditorInterface();
   const isCompactStylesPanel = useStylesPanelMode() === "compact";
@@ -314,7 +369,9 @@ export const Toolbar = ({
           </>
         )}
 
-        <HandToolButton {...toolProps} hideKeyBinding />
+        <span className="App-toolbar__secondary">
+          <HandToolButton {...toolProps} hideKeyBinding />
+        </span>
         {isCompactStylesPanel ? (
           <SelectionToolPopover {...toolProps} setAppState={setAppState} />
         ) : appState.preferredSelectionTool.type === "lasso" ? (
@@ -324,8 +381,12 @@ export const Toolbar = ({
         )}
         <RectangleToolButton {...toolProps} />
         <DiamondToolButton {...toolProps} />
-        <TriangleToolButton {...toolProps} />
-        <SculptToolButton {...toolProps} />
+        <span className="App-toolbar__secondary">
+          <TriangleToolButton {...toolProps} />
+        </span>
+        <span className="App-toolbar__secondary">
+          <SculptToolButton {...toolProps} />
+        </span>
         <EllipseToolButton {...toolProps} />
         <ArrowToolButton {...toolProps} />
         <LineToolButton {...toolProps} />
@@ -335,14 +396,20 @@ export const Toolbar = ({
           <FreedrawToolButton {...toolProps} />
         )}
         <TextToolButton {...toolProps} />
-        <StickyNoteToolButton {...toolProps} />
-        <EraserToolButton {...toolProps} />
+        <span className="App-toolbar__secondary">
+          <StickyNoteToolButton {...toolProps} />
+        </span>
+        <span className="App-toolbar__secondary">
+          <EraserToolButton {...toolProps} />
+        </span>
         <ShapePresets app={app} category="maths" />
         <ShapePresets app={app} category="architecture" />
         <ShapePresets app={app} category="flows" />
         <ShapePresets app={app} category="code" />
 
-        {actionManager.renderAction("insertDataTable")}
+        <span className="App-toolbar__secondary">
+          {actionManager.renderAction("insertDataTable")}
+        </span>
 
         <div
           className="App-toolbar__divider"
@@ -354,6 +421,7 @@ export const Toolbar = ({
           activeTool={activeTool}
           setAppState={setAppState}
           UIOptions={UIOptions}
+          overflowTools={overflowTools}
         />
       </Stack.Row>
     </Island>

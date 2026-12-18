@@ -1,7 +1,7 @@
 import { useImperativeHandle } from "react";
 
 import { DefaultSidebar, Sidebar } from "@excalidraw/excalidraw";
-import { LoadIcon, codeIcon } from "@excalidraw/excalidraw/components/icons";
+import { LoadIcon, AIIcon } from "@excalidraw/excalidraw/components/icons";
 import { t } from "@excalidraw/excalidraw/i18n";
 
 import { useMcpConnection } from "../mcp/useMcpConnection";
@@ -44,7 +44,7 @@ export const AppSidebar = ({
             title={t("mcp.title")}
             aria-label={t("mcp.title")}
           >
-            {codeIcon}
+            {AIIcon}
           </Sidebar.TabTrigger>
         </DefaultSidebar.TabTriggers>
         <Sidebar.Tab tab="mcp">

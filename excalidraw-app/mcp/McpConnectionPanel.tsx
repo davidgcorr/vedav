@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { Button } from "@excalidraw/excalidraw/components/Button";
+import { useEffect, useState } from "react";
+import { FilledButton } from "@excalidraw/excalidraw/components/FilledButton";
+import {
+  AIIcon,
+  LinkIcon,
+  copyIcon,
+  tablerCheckIcon,
+  ExternalLinkIcon,
+} from "@excalidraw/excalidraw/components/icons";
 import { t } from "@excalidraw/excalidraw/i18n";
 
 import "./McpConnectionPanel.scss";
@@ -13,6 +20,7 @@ export const McpConnectionPanel = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const credentials = connection.credentials;
+  useEffect(() => setCopied(false), [credentials]);
   const config = credentials
     ? JSON.stringify(
         {
@@ -29,29 +37,42 @@ export const McpConnectionPanel = ({
     : "";
   return (
     <section className="mcp-connection" aria-label={t("mcp.title")}>
-      <h2>{t("mcp.title")}</h2>
+      <header className="mcp-connection__header">
+        <span className="mcp-connection__identity" aria-hidden="true">
+          {AIIcon}
+        </span>
+        <h2>{t("mcp.title")}</h2>
+      </header>
       <p>{t("mcp.scope")}</p>
-      <a
-        href={`${import.meta.env.BASE_URL}mcp.html`}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {t("mcp.documentation")}
-      </a>
-      <div role="status">{t(`mcp.${connection.status}`)}</div>
-      {connection.status === "disconnected" ? (
-        <Button
-          disabled={!connection.configured}
-          onSelect={() => void connection.connect()}
+      <div className="mcp-connection__session">
+        <div
+          className={`mcp-connection__status mcp-connection__status--${connection.status}`}
+          role="status"
         >
-          {t("mcp.connect")}
-        </Button>
-      ) : (
-        <Button onSelect={connection.disconnect}>{t("mcp.disconnect")}</Button>
-      )}
+          <span aria-hidden="true" />
+          {t(`mcp.${connection.status}`)}
+        </div>
+        {connection.status === "disconnected" ? (
+          <FilledButton
+            fullWidth
+            icon={LinkIcon}
+            label={t("mcp.connect")}
+            disabled={!connection.configured}
+            onClick={() => void connection.connect()}
+          />
+        ) : (
+          <FilledButton
+            fullWidth
+            color="muted"
+            variant="outlined"
+            label={t("mcp.disconnect")}
+            onClick={connection.disconnect}
+          />
+        )}
+      </div>
       {!connection.configured && <p>{t("mcp.notConfigured")}</p>}
       {credentials && (
-        <>
+        <div className="mcp-connection__credentials">
           <label>
             {t("mcp.endpoint")}
             <input readOnly value={credentials.url} />
@@ -65,28 +86,44 @@ export const McpConnectionPanel = ({
               autoComplete="off"
             />
           </label>
-          <Button
-            onSelect={() => {
+          <FilledButton
+            fullWidth
+            variant="outlined"
+            color="muted"
+            icon={copied ? tablerCheckIcon : copyIcon}
+            label={t(copied ? "mcp.copied" : "mcp.copyConfig")}
+            onClick={() => {
               void connection.ownerWindow.navigator.clipboard
                 .writeText(config)
                 .then(() => setCopied(true));
             }}
-          >
-            {t(copied ? "mcp.copied" : "mcp.copyConfig")}
-          </Button>
+          />
           <label>
             {t("mcp.configuration")}
             <textarea
               readOnly
-              rows={9}
+              rows={8}
               value={config}
               onFocus={(event) => event.currentTarget.select()}
               spellCheck={false}
             />
           </label>
-          <p>{t("mcp.instructions")}</p>
-        </>
+        </div>
       )}
+      <footer className="mcp-connection__footer">
+        <details>
+          <summary>{t("mcp.howItWorks")}</summary>
+          <p>{t("mcp.instructions")}</p>
+        </details>
+        <a
+          href={`${import.meta.env.BASE_URL}mcp.html`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("mcp.documentation")}
+          <span aria-hidden="true">{ExternalLinkIcon}</span>
+        </a>
+      </footer>
       {connection.error && <div role="alert">{connection.error}</div>}
     </section>
   );

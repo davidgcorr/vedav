@@ -56,3 +56,28 @@
     font-size: 0.75rem;
   }
 }
+
+.excalidraw .project-name__brand-icon {
+  display: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.excalidraw .App-menu_top--compact .project-name {
+  // FixedSideContainer spans the canvas; the menu itself is not positioned.
+  // Keep this same input mounted while moving it above the bottom zoom row.
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: calc(var(--lg-button-size) + 0.75rem);
+  height: var(--top-toolbar-height, 44px);
+
+  input {
+    width: 10rem;
+    max-width: 50vw;
+  }
+
+  [role="alert"] {
+    top: auto;
+    bottom: calc(100% + 0.25rem);
+  }
+}

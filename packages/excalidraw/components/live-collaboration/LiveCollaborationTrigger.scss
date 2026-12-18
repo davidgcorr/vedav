@@ -6,8 +6,8 @@
     --button-color: var(--color-surface-lowest);
     --button-border: var(--color-primary);
 
-    --button-width: var(--lg-button-size);
-    --button-height: var(--lg-button-size);
+    --button-width: var(--top-toolbar-height, var(--lg-button-size));
+    --button-height: var(--top-toolbar-height, var(--lg-button-size));
 
     --button-hover-bg: var(--color-primary-darker);
     --button-hover-border: var(--color-primary-darker);
@@ -17,6 +17,26 @@
     box-shadow: 0 0 0 1px var(--color-surface-lowest);
 
     flex-shrink: 0;
+
+    &__icon {
+      flex: 0 0 var(--lg-icon-size);
+      width: var(--lg-icon-size);
+      height: var(--lg-icon-size);
+      align-items: center;
+      justify-content: center;
+
+      &:not([hidden]) {
+        display: flex;
+      }
+
+      svg {
+        display: block;
+        width: var(--lg-icon-size);
+        height: var(--lg-icon-size);
+        max-width: 100%;
+        max-height: 100%;
+      }
+    }
 
     // double .active to force specificity
     &.active.active {

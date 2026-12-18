@@ -2110,6 +2110,19 @@ export const laserPointerToolIcon = createIcon(
   20,
 );
 
+export const AIIcon = createIcon(
+  <g
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3 19 8 5l5 14M5 14h6M16 5h5m-2.5 0v14M16 19h5" />
+  </g>,
+  tablerIconProps,
+);
+
 export const MagicIcon = createIcon(
   <g stroke="currentColor" fill="none">
     <path stroke="none" d="M0 0h24v24H0z" />

@@ -46,7 +46,40 @@ export const ProjectName = ({
 
   return (
     <div className="project-name">
-      <span className="project-name__brand">VeDav</span>
+      <span className="project-name__brand" aria-label="VeDav">
+        <span className="project-name__brand-text" aria-hidden="true">
+          VeDav
+        </span>
+        <svg
+          className="project-name__brand-icon"
+          viewBox="0 0 64 64"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="2"
+            y="2"
+            width="60"
+            height="60"
+            rx="15"
+            fill="currentColor"
+          />
+          <path
+            d="M15 19C19 28 23 37 29 47C35 36 42 25 49 17"
+            stroke="var(--island-bg-color)"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle
+            cx="48"
+            cy="44"
+            r="5"
+            fill="var(--island-bg-color)"
+            opacity="0.6"
+          />
+        </svg>
+      </span>
       <input
         aria-label={t("storage.projectName")}
         title={error || t("storage.projectName")}
