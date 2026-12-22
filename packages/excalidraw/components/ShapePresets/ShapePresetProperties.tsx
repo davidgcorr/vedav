@@ -7,6 +7,13 @@ import { DiagramHelp } from "../DiagramHelp";
 import { DiagramOptionPicker } from "../DiagramOptionPicker";
 import { registerDiagramEditor } from "../diagramEditor";
 
+import {
+  defaultDistribution,
+  distributionKinds,
+  distributionParameters,
+  getDistributionPlot,
+} from "./distributions";
+
 import { getPresetGroup, saveShapePreset } from "./data";
 
 import type { PresetSettings } from "./data";
@@ -41,7 +48,20 @@ const PresetEditor = ({
     return () =>
       app.ownerDocument.removeEventListener("pointerdown", commit, true);
   }, [app, flush]);
-  const maths = draft.kind === "axes" || draft.kind === "function";
+  const maths =
+    draft.kind === "axes" ||
+    draft.kind === "function" ||
+    draft.kind === "distribution";
+  const setDistribution = (
+    distribution: NonNullable<PresetSettings["distribution"]>,
+  ) => {
+    try {
+      const { xMin, xMax, yMin, yMax } = getDistributionPlot(distribution);
+      setDraft({ ...draft, distribution, xMin, xMax, yMin, yMax });
+    } catch {
+      setDraft({ ...draft, distribution });
+    }
+  };
   const numberField = (
     key: "xMin" | "xMax" | "yMin" | "yMax" | "height",
     label: string,
@@ -93,6 +113,66 @@ const PresetEditor = ({
       }}
     >
       <h3 className="control-label">{t(`shapePresets.${draft.kind}`)}</h3>
+      {draft.kind === "distribution" && draft.distribution && (
+        <>
+          <label className="shape-presets__field">
+            <span>{t("mathGraphs.title")}</span>
+            <select
+              value={draft.distribution.kind}
+              onChange={(event) => {
+                const kind = distributionKinds.find(
+                  (kind) => kind === event.target.value,
+                );
+                if (kind) {
+                  setDistribution(defaultDistribution(kind));
+                }
+              }}
+              onBlur={() => void flush()}
+            >
+              {distributionKinds.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t(`mathGraphs.${kind}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="shape-presets__row">
+            {distributionParameters[draft.distribution.kind].map(
+              (field, index) => (
+                <label key={field.key} className="shape-presets__field">
+                  <span>{t(`mathGraphs.${field.key}`)}</span>
+                  <input
+                    type="number"
+                    aria-label={t(`mathGraphs.${field.key}`)}
+                    min={field.min}
+                    max={field.max}
+                    step={field.integer ? 1 : "any"}
+                    value={
+                      Number.isNaN(draft.distribution!.parameters[index])
+                        ? ""
+                        : draft.distribution!.parameters[index]
+                    }
+                    onChange={(event) => {
+                      const distribution = draft.distribution!;
+                      setDistribution({
+                        ...distribution,
+                        parameters: distribution.parameters.map((value, i) =>
+                          i === index
+                            ? event.target.value === ""
+                              ? NaN
+                              : Number(event.target.value)
+                            : value,
+                        ),
+                      });
+                    }}
+                    onBlur={() => void flush()}
+                  />
+                </label>
+              ),
+            )}
+          </div>
+        </>
+      )}
       {draft.kind === "function" && (
         <label className="shape-presets__field">
           <span>
@@ -122,7 +202,7 @@ const PresetEditor = ({
             {numberField("yMin", t("shapePresets.yMin"))}
             {numberField("yMax", t("shapePresets.yMax"))}
           </div>
-          {draft.kind === "function" &&
+          {(draft.kind === "function" || draft.kind === "distribution") &&
             check("axes", t("shapePresets.includeAxes"))}
           {check("ticks", t("shapePresets.ticks"))}
           {check("axisLabels", t("shapePresets.axisLabels"))}

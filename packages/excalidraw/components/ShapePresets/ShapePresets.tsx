@@ -5,7 +5,10 @@ import {
   actionInsertCode,
   actionInsertTerminal,
 } from "../../actions/actionCode";
-import { codeIcon } from "../icons";
+import { actionInsertArray } from "../../actions/actionArray";
+import { actionInsertMatrix } from "../../actions/actionMatrix";
+import { actionInsertLatex } from "../../actions/actionKnowledge";
+import { arrayIcon, codeIcon, latexIcon, matrixIcon } from "../icons";
 
 import { t } from "../../i18n";
 import { useExcalidrawActionManager } from "../App";
@@ -16,6 +19,8 @@ import {
   insertFurniture,
   isFurnitureKind,
 } from "./furniture";
+
+import { DistributionPresets } from "./DistributionPresets";
 
 import { insertFlowchart } from "./flowchart";
 
@@ -74,7 +79,7 @@ export const ShapePresets = ({
   const [open, setOpen] = useState(false);
   const inserted = useRef(false);
   useEffect(() => app.onPointerDownEmitter.on(() => setOpen(false)), [app]);
-  const options: (PresetKind | FurnitureKind)[] = maths
+  const options: (Exclude<PresetKind, "distribution"> | FurnitureKind)[] = maths
     ? ["axes", "function"]
     : flows || code
     ? []
@@ -201,8 +206,59 @@ export const ShapePresets = ({
               <span>{t(`shapePresets.${kind}`)}</span>
             </button>
           ))}
+          {maths &&
+            (
+              [
+                {
+                  action: actionInsertArray,
+                  icon: arrayIcon,
+                  label: "vector",
+                  ariaLabel: "labels.insertArray",
+                  testId: "toolbar-array",
+                },
+                {
+                  action: actionInsertMatrix,
+                  icon: matrixIcon,
+                  label: "matrix",
+                  ariaLabel: "labels.insertMatrix",
+                  testId: "toolbar-matrix",
+                },
+                {
+                  action: actionInsertLatex,
+                  icon: latexIcon,
+                  label: "latex",
+                  ariaLabel: "labels.insertLatex",
+                  testId: "toolbar-latex",
+                },
+              ] as const
+            ).map(({ action, icon, label, ariaLabel, testId }) => (
+              <button
+                key={label}
+                type="button"
+                title={t(ariaLabel)}
+                aria-label={t(ariaLabel)}
+                data-testid={testId}
+                onClick={() => {
+                  inserted.current = true;
+                  void actionManager.executeAction(action);
+                  setOpen(false);
+                }}
+              >
+                {icon}
+                <span>{t(`shapePresets.${label}`)}</span>
+              </button>
+            ))}
         </div>
-        {(maths || flows) && (
+        {maths && (
+          <DistributionPresets
+            app={app}
+            onInsert={() => {
+              inserted.current = true;
+              setOpen(false);
+            }}
+          />
+        )}
+        {flows && (
           <div
             className="shape-presets__existing"
             onClick={() => {
@@ -210,20 +266,10 @@ export const ShapePresets = ({
               setOpen(false);
             }}
           >
-            {maths ? (
-              <>
-                {actionManager.renderAction("insertArray")}
-                {actionManager.renderAction("insertMatrix")}
-                {actionManager.renderAction("insertLatex")}
-              </>
-            ) : (
-              <>
-                {app.props.onOpenDataChart &&
-                  actionManager.renderAction("insertDataChart")}
-                {actionManager.renderAction("insertMindMap")}
-                {actionManager.renderAction("insertLoop")}
-              </>
-            )}
+            {app.props.onOpenDataChart &&
+              actionManager.renderAction("insertDataChart")}
+            {actionManager.renderAction("insertMindMap")}
+            {actionManager.renderAction("insertLoop")}
           </div>
         )}
       </Popover.Content>

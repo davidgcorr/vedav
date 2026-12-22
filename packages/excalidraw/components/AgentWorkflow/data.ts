@@ -304,7 +304,11 @@ const commitInsert = (
     if (!data) {
       return [];
     }
-    const size = ["start", "end"].includes(data.kind) ? 20 : 32;
+    const size = ["start", "end"].includes(data.kind)
+      ? 20
+      : data.kind === "router"
+      ? 32
+      : 64;
     return symbolSkeletons(
       data.kind,
       element.x + (element.width - size) / 2,

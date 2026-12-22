@@ -50,7 +50,7 @@ export const LibraryBlocks = () => {
               verticalAlign: "bottom",
             },
           },
-          ...symbolSkeletons(kind, 52, 20, 96, groupId, "#1971c2"),
+          ...symbolSkeletons(kind, 68, 20, 64, groupId, "#1971c2"),
         ],
         { renderEnvironment: app.renderEnvironment },
       ),

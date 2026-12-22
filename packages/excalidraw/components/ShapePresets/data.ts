@@ -23,12 +23,24 @@ import { pointFrom } from "@excalidraw/math";
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 import type { LocalPoint } from "@excalidraw/math";
 
+import { t } from "../../i18n";
+
+import { getDistributionPlot, distributionParameters } from "./distributions";
+
 import { compilePlotExpression } from "./expression";
 import { createWalls } from "./walls";
 
+import type { Distribution } from "./distributions";
+
 import type { AppClassProperties } from "../../types";
 
-export type PresetKind = "axes" | "function" | "wall" | "door" | "window";
+export type PresetKind =
+  | "axes"
+  | "function"
+  | "distribution"
+  | "wall"
+  | "door"
+  | "window";
 export type PresetSettings = {
   kind: PresetKind;
   width: number;
@@ -44,6 +56,7 @@ export type PresetSettings = {
   axes: boolean;
   ticks: boolean;
   axisLabels?: boolean;
+  distribution?: Distribution;
 };
 
 export const defaultPresetSettings: PresetSettings = {
@@ -81,7 +94,9 @@ export const getPresetData = (
 ): PresetData | null => {
   const data = element.customData?.vedavPreset as PresetData | undefined;
   return data?.version === 1 &&
-    ["axes", "function", "wall", "door", "window"].includes(data.kind) &&
+    ["axes", "function", "distribution", "wall", "door", "window"].includes(
+      data.kind,
+    ) &&
     data.settings
     ? data
     : null;
@@ -191,7 +206,15 @@ export const createShapePreset = (
   placement?: { center: { x: number; y: number }; groupId: string },
 ) => {
   const { kind, width, height, roughness, xMin, xMax, yMin, yMax } = settings;
-  const maths = kind === "axes" || kind === "function";
+  const maths =
+    kind === "axes" || kind === "function" || kind === "distribution";
+  const distribution =
+    kind === "distribution" && settings.distribution
+      ? getDistributionPlot(settings.distribution)
+      : null;
+  if (kind === "distribution" && !distribution) {
+    throw new Error("Choose a distribution.");
+  }
   if (
     ![width, height].every((n) => Number.isFinite(n) && n >= 4 && n <= 4000) ||
     ![0, 1, 2, 5].includes(roughness)
@@ -209,7 +232,13 @@ export const createShapePreset = (
     throw new Error("Each maximum must be greater than its minimum.");
   }
   const evaluate =
-    kind === "function" ? compilePlotExpression(settings.expression) : null;
+    kind === "function"
+      ? compilePlotExpression(settings.expression)
+      : distribution &&
+        !distribution.discrete &&
+        settings.distribution?.kind !== "uniform"
+      ? distribution.evaluate
+      : null;
   const state = app.state;
   const center =
     placement?.center ??
@@ -290,7 +319,7 @@ export const createShapePreset = (
   if (maths) {
     const plotX = (x: number) => ((x - xMin) / (xMax - xMin)) * width;
     const plotY = (y: number) => height - ((y - yMin) / (yMax - yMin)) * height;
-    const axisX = Math.max(0, Math.min(width, plotX(0)));
+    const axisX = distribution ? 0 : Math.max(0, Math.min(width, plotX(0)));
     const axisY = Math.max(0, Math.min(height, plotY(0)));
     if (kind === "axes" || settings.axes) {
       line(
@@ -308,8 +337,18 @@ export const createShapePreset = (
         true,
       );
       if (settings.axisLabels !== false) {
-        label("x", width + 20, axisY - 12);
-        label("y", axisX + 10, -30);
+        label(distribution?.discrete ? "k" : "x", width + 20, axisY - 12);
+        label(
+          distribution
+            ? t(
+                distribution.discrete
+                  ? "mathGraphs.mass"
+                  : "mathGraphs.density",
+              )
+            : "y",
+          axisX + 10,
+          -30,
+        );
       }
       if (settings.ticks) {
         const tick = (
@@ -341,7 +380,12 @@ export const createShapePreset = (
                 [axisX + 4, y],
               ]);
               if (settings.axisLabels !== false) {
-                label(String(Number(value.toPrecision(10))), axisX + 8, y - 10);
+                const text = String(Number(value.toPrecision(10)));
+                label(
+                  text,
+                  distribution ? -10 - text.length * 9 : axisX + 8,
+                  y - 10,
+                );
               }
             } else {
               const x = plotX(value);
@@ -364,7 +408,56 @@ export const createShapePreset = (
           yMin <= 0 &&
           yMax >= 0
         ) {
-          label("0", axisX + 8, axisY + 8);
+          label("0", distribution ? plotX(0) - 5 : axisX + 8, axisY + 8);
+        }
+      }
+    }
+    if (distribution && settings.distribution) {
+      const config = settings.distribution;
+      label(
+        `${t(`mathGraphs.${config.kind}`)} (${distributionParameters[
+          config.kind
+        ]
+          .map((field, i) => `${field.symbol}=${config.parameters[i]}`)
+          .join(", ")})`,
+        0,
+        -65,
+      );
+      if (distribution.discrete) {
+        for (
+          let k = Math.max(0, Math.ceil(xMin));
+          k <= Math.min(Math.floor(xMax), Math.floor(distribution.xMax));
+          k++
+        ) {
+          const probability = distribution.evaluate(k);
+          const top = Math.min(yMax, probability);
+          const bottom = Math.max(0, yMin);
+          if (top <= bottom) {
+            continue;
+          }
+          const left = Math.max(xMin, k - 0.35);
+          const right = Math.min(xMax, k + 0.35);
+          rectangle(
+            plotX(left),
+            plotY(top),
+            plotX(right) - plotX(left),
+            plotY(bottom) - plotY(top),
+          );
+        }
+      } else if (config.kind === "uniform") {
+        const [a, b] = config.parameters;
+        // Separate segments preserve the jumps at the support boundaries.
+        for (const [left, right, value] of [
+          [xMin, a, 0],
+          [a, b, 1 / (b - a)],
+          [b, xMax, 0],
+        ]) {
+          if (value >= yMin && value <= yMax && right > xMin && left < xMax) {
+            line([
+              [plotX(Math.max(xMin, left)), plotY(value)],
+              [plotX(Math.min(xMax, right)), plotY(value)],
+            ]);
+          }
         }
       }
     }
@@ -384,8 +477,31 @@ export const createShapePreset = (
         }
         segment = [];
       };
-      for (let i = 0; i <= 800; i++) {
-        const x = xMin + ((xMax - xMin) * i) / 800;
+      let samples = Array.from(
+        { length: 801 },
+        (_, i) => xMin + ((xMax - xMin) * i) / 800,
+      );
+      if (settings.distribution?.kind === "lognormal" && xMax > 0) {
+        const [mu, sigma] = settings.distribution.parameters;
+        const minPositive = Math.max(xMin, Math.exp(mu - 6 * sigma));
+        if (minPositive < xMax) {
+          const logMin = Math.log(minPositive);
+          const logMax = Math.log(xMax);
+          // Log spacing resolves a narrow peak and long tail without losing either.
+          samples = [
+            xMin,
+            ...Array.from({ length: 801 }, (_, i) =>
+              Math.exp(logMin + ((logMax - logMin) * i) / 800),
+            ),
+          ];
+          const mode = Math.exp(mu - sigma * sigma);
+          if (mode > xMin && mode < xMax) {
+            samples.push(mode);
+            samples.sort((a, b) => a - b);
+          }
+        }
+      }
+      for (const x of samples) {
         const y = evaluate(x);
         const p: Point = [plotX(x), plotY(y)];
         // Break curves at poles and outside the viewing range instead of bridging asymptotes.
@@ -394,6 +510,7 @@ export const createShapePreset = (
           continue;
         }
         if (
+          !distribution &&
           segment.length &&
           Math.abs(p[1] - segment[segment.length - 1][1]) > height * 0.65
         ) {

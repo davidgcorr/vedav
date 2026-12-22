@@ -32,7 +32,8 @@
     display: grid;
     gap: 0.35rem;
     min-width: 0;
-    input {
+    input,
+    select {
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
@@ -196,5 +197,36 @@
         cursor: grabbing;
       }
     }
+  }
+}
+
+.excalidraw .shape-presets__distributions {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--default-border-color);
+  h4 {
+    margin: 0 0 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .shape-presets__elements {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 17rem;
+    max-width: 100%;
+    button {
+      min-width: 0;
+      font-size: 0.6875rem;
+    }
+  }
+}
+
+.excalidraw .shape-presets--maths > .shape-presets__elements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 17rem;
+  max-width: 100%;
+  button {
+    min-width: 0;
   }
 }
