@@ -74,19 +74,18 @@ export const blockSymbols: Record<BlockSymbolKind, readonly Path[]> = {
     [
       [4, 5],
       [4, 19],
-      [6, 21],
-      [12, 22],
-      [18, 21],
-      [20, 19],
-      [20, 5],
     ],
     [
-      [4, 12],
-      [6, 14],
-      [12, 15],
-      [18, 14],
-      [20, 12],
+      [20, 5],
+      [20, 19],
     ],
+    ...[12, 19].map(
+      (y): Path =>
+        Array.from({ length: 17 }, (_, i) => {
+          const angle = (i / 16) * Math.PI;
+          return [12 + Math.cos(angle) * 8, y + Math.sin(angle) * 3];
+        }),
+    ),
   ],
   storage: [
     [

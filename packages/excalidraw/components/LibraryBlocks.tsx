@@ -89,7 +89,7 @@ export const LibraryBlocks = () => {
       </details>
       <details>
         <summary>{t("libraryBlocks.cloud")}</summary>
-        <div className="library-blocks__grid">
+        <div className="library-blocks__grid library-blocks__grid--cloud">
           {cloudBlocks.map((kind) => (
             <button
               key={kind}

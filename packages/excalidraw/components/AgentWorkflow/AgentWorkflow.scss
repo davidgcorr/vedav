@@ -1,6 +1,9 @@
 .excalidraw {
   .agent-workflow-picker {
     width: 100%;
+    svg {
+      color: #6741d9;
+    }
     &__templates,
     &__nodes {
       display: grid;
