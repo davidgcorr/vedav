@@ -38,6 +38,7 @@ import "./LibraryMenuItems.scss";
 import { TextField } from "./TextField";
 
 import { useEditorInterface } from "./App";
+import { LibraryBlocks } from "./LibraryBlocks";
 
 import { Button } from "./Button";
 
@@ -266,6 +267,7 @@ export default function LibraryMenuItems({
 
   const JSX_whenNotSearching = !IS_SEARCHING && (
     <>
+      <LibraryBlocks />
       {!IS_LIBRARY_EMPTY && (
         <div className="library-menu-items-container__header">
           {t("labels.personalLib")}
@@ -427,7 +429,7 @@ export default function LibraryMenuItems({
         gap={1}
         style={{
           flex: publishedItems.length > 0 ? 1 : "0 1 auto",
-          margin: IS_LIBRARY_EMPTY ? "auto" : 0,
+          margin: 0,
         }}
         ref={libraryContainerRef}
       >

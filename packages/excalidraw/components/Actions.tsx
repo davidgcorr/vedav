@@ -33,6 +33,8 @@ import { useTextEditorFocus } from "../hooks/useTextEditorFocus";
 
 import { actionToggleViewMode } from "../actions/actionToggleViewMode";
 
+import { AgentWorkflowProperties } from "./AgentWorkflow/AgentWorkflowProperties";
+
 import { DimensionsActions } from "./DimensionsActions";
 import {
   ShapePresetProperties,
@@ -182,6 +184,7 @@ export const SelectedShapeActions = ({
 
   return (
     <div className="selected-shape-actions">
+      <AgentWorkflowProperties />
       {renderAction("editCode")}
       {renderAction("editLoop")}
       <div>
@@ -334,6 +337,7 @@ const CombinedShapeProperties = ({
             onClose={() => {}}
           >
             <div className="selected-shape-actions">
+              <AgentWorkflowProperties />
               {renderAction("editCode")}
               {renderAction("editLoop")}
               {predicates.fill && renderAction("changeFillStyle")}

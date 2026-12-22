@@ -1,0 +1,11 @@
+# Agent workflow diagrams
+
+Open **Library → AI**. Insert an individual block or a LangGraph, Pi, or OpenCode starter workflow. Templates fit the canvas automatically. Each node groups a native shape, bound label, and matching vector symbol; connections are bound arrows. They support the usual styling, resizing, duplication, animation, undo and `.excalidraw` persistence.
+
+Select a node to edit its name, framework, model, temperature, step limit or token budget. Prompt and skill nodes hold instructions; skill/tool resources and event names are editable. Routers hold a condition, and state nodes hold schema/logic notes. In compact or mobile styles mode, open the element's properties control to see these settings.
+
+Use **Connect to** in the node's panel, choose an edge type and optional condition/label, then **Connect nodes**. Alternatively draw an ordinary arrow between workflow nodes: bound connections are recognized automatically. Select an edge to tune its routing condition. Next edges are solid; conditional/event/retry edges start dashed; context links start dotted. All standard arrow controls remain available.
+
+**Copy workflow JSON** exports only the connected component of the selected node/edge, including node settings, positions and native bindings. It flushes pending field edits first. The format is `vedav.agent-workflow`, version 1. This is a visual design document, not executable LangGraph code, a Pi extension, or an OpenCode configuration. It does not run models or install skills/plugins. Use the exported plan as input to implementation in the chosen runtime. Event suggestions are editable examples; runtime versions may use different event/hook APIs.
+
+The starter diagrams reflect [LangGraph's state, nodes and edges](https://docs.langchain.com/oss/javascript/langgraph/graph-api), [Pi's agent loop](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/how-pi-works.md) and [extension events](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md), and OpenCode's [agent profiles](https://opencode.ai/docs/agents/) and [skills](https://opencode.ai/docs/skills/). They are editable examples, not integrations with these services.

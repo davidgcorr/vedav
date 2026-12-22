@@ -32,6 +32,8 @@ Choose **Insert loop** in the toolbar or command palette, then use the **Loop** 
 
 Choose **Ungroup loop** in the Loop properties to release the diagram into ordinary shapes, labels, and arrows without automatic layout or count settings. Their appearance and text bindings stay intact. Undo restores the editable loop.
 
+Choose **Library → AI** to draw agent systems with editable nodes and connections, tune prompts and model settings, and start from LangGraph, Pi, or OpenCode templates. See [Agent workflows](docs/agent-workflows.md) for the visual builder and workflow JSON export.
+
 ## Measurements
 
 Choose **Measurement** (the ruler) from **More tools**. Choose a measurement type, then click the relevant side, ellipse, or corner. Select a dimension's line or label with either the ruler or selection tool. Drag it independently, use arrow keys to move it by one canvas unit (Shift moves by ten), or press Delete to remove only that dimension.
