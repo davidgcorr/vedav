@@ -444,6 +444,8 @@ export interface AppState {
     initialized: boolean;
   };
 
+  engineeringMode: boolean;
+
   // Pen handling
   penMode: boolean;
   penDetected: boolean;

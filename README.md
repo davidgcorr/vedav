@@ -34,6 +34,8 @@ Choose **Ungroup loop** in the Loop properties to release the diagram into ordin
 
 Choose **Library → AI** to draw agent systems with editable nodes and connections, tune prompts and model settings, and start from LangGraph, Pi, or OpenCode templates. See [Agent workflows](docs/agent-workflows.md) for the visual builder and workflow JSON export.
 
+Enable **Engineering mode** with the toolbar wrench switch to create Pi/OpenCode agent loops, attach policies, edit supported source in both directions, and export a runtime project. See [Engineering mode](docs/engineering-mode.md).
+
 ## Measurements
 
 Choose **Measurement** (the ruler) from **More tools**. Choose a measurement type, then click the relevant side, ellipse, or corner. Select a dimension's line or label with either the ruler or selection tool. Drag it independently, use arrow keys to move it by one canvas unit (Shift moves by ten), or press Delete to remove only that dimension.

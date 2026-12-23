@@ -1408,6 +1408,8 @@ export const restoreAppState = (
         : defaultValue;
   }
 
+  nextAppState.engineeringMode = nextAppState.engineeringMode === true;
+
   const boxSelectionMode =
     appState.boxSelectionMode ?? localAppState?.boxSelectionMode;
   if (boxSelectionMode !== undefined) {

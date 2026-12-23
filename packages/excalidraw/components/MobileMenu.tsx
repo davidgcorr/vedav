@@ -8,6 +8,8 @@ import { getScrollToContentState } from "../scene";
 import { SCROLLBAR_WIDTH, SCROLLBAR_MARGIN } from "../scene/scrollbars";
 
 import { ExitViewModeButton, MobileShapeActions } from "./Actions";
+import { EngineeringBar } from "./Engineering/Engineering";
+
 import { MobileToolbar } from "./MobileToolbar";
 import { FixedSideContainer } from "./FixedSideContainer";
 
@@ -155,6 +157,9 @@ export const MobileMenu = ({
       {renderSidebars()}
       {/* welcome screen, bottom bar, and top bar all have the same z-index */}
       {/* ordered in this reverse order so that top bar is on top */}
+      <div className="engineering-mobile">
+        <EngineeringBar />
+      </div>
       <div className="App-welcome-screen">
         {renderWelcomeScreen && <WelcomeScreenCenterTunnel.Out />}
       </div>

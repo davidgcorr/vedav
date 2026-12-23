@@ -10,12 +10,18 @@ import {
 import type { MarkOptional, Merge } from "@excalidraw/common/utility-types";
 
 import { useTunnels } from "../context/tunnels";
+import { t } from "../i18n";
+
 import { useUIAppState } from "../context/ui-appState";
 
 import "../components/dropdownMenu/DropdownMenu.scss";
 
 import { useExcalidrawSetAppState } from "./App";
 import { SelectedLatexSourceEditor } from "./Latex/LatexSourceEditor";
+import { BlockSymbol } from "./LibraryBlocks/symbols";
+
+import { EngineeringPanel } from "./Engineering/Engineering";
+
 import { LibraryMenu } from "./LibraryMenu";
 import { SearchMenu } from "./SearchMenu";
 import { Sidebar } from "./Sidebar/Sidebar";
@@ -77,7 +83,9 @@ export const DefaultSidebar = Object.assign(
 
       const { DefaultSidebarTabTriggersTunnel } = useTunnels();
 
-      const isForceDocked = appState.openSidebar?.tab === CANVAS_SEARCH_TAB;
+      const isForceDocked =
+        appState.openSidebar?.tab === CANVAS_SEARCH_TAB ||
+        appState.openSidebar?.tab === "engineering";
 
       return (
         <Sidebar
@@ -110,6 +118,15 @@ export const DefaultSidebar = Object.assign(
                 <Sidebar.TabTrigger tab={LIBRARY_SIDEBAR_TAB}>
                   {LibraryIcon}
                 </Sidebar.TabTrigger>
+                {appState.engineeringMode && (
+                  <Sidebar.TabTrigger
+                    tab="engineering"
+                    aria-label={t("engineering.title")}
+                    title={t("engineering.title")}
+                  >
+                    <BlockSymbol kind="tool" />
+                  </Sidebar.TabTrigger>
+                )}
                 {!customTabsFirst && <DefaultSidebarTabTriggersTunnel.Out />}
               </Sidebar.TabTriggers>
             </Sidebar.Header>
@@ -119,6 +136,11 @@ export const DefaultSidebar = Object.assign(
             <Sidebar.Tab tab={CANVAS_SEARCH_TAB}>
               <SearchMenu />
             </Sidebar.Tab>
+            {appState.engineeringMode && (
+              <Sidebar.Tab tab="engineering">
+                <EngineeringPanel />
+              </Sidebar.Tab>
+            )}
             {children}
           </Sidebar.Tabs>
         </Sidebar>

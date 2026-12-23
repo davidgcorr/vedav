@@ -11,6 +11,8 @@ import { t } from "../i18n";
 
 import { useToolbarOverflow } from "./useToolbarOverflow";
 
+import { EngineeringToggle } from "./Engineering/Engineering";
+
 import { ShapePresets } from "./ShapePresets/ShapePresets";
 
 import {
@@ -493,6 +495,7 @@ export const Toolbar = ({
           style={{ marginLeft: "0.25rem" }}
         />
 
+        <EngineeringToggle />
         <ExtraToolsDropdown
           app={app}
           activeTool={activeTool}

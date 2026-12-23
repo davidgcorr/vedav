@@ -84,6 +84,8 @@ import { Island } from "./Island";
 import { JSONExportDialog } from "./JSONExportDialog";
 import { LaserPointerButton } from "./LaserPointerButton";
 import { Toast } from "./Toast";
+import { EngineeringBar } from "./Engineering/Engineering";
+
 import { Toolbar } from "./Toolbar";
 import { useTopToolbarLayout } from "./useTopToolbarLayout";
 import {
@@ -462,6 +464,7 @@ const LayerUI = ({
                             </Island>
                           )}
                         </Stack.Row>
+                        <EngineeringBar />
                       </Stack.Col>
                     </div>
                   </div>

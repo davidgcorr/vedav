@@ -7,6 +7,8 @@ import { t } from "../i18n";
 
 import { useTunnels } from "../context/tunnels";
 
+import { EngineeringToggle } from "./Engineering/Engineering";
+
 import { ShapePresets } from "./ShapePresets/ShapePresets";
 
 import DropdownMenu from "./dropdownMenu/DropdownMenu";
@@ -186,6 +188,7 @@ export const MobileToolbar = ({
         }
       }}
     >
+      <EngineeringToggle />
       {/* Hand Tool */}
       {showHandToolOutside && <HandToolButton {...toolProps} hideKeyBinding />}
 
