@@ -487,7 +487,10 @@ export const saveMatrix = async (
             ? backgroundColor
             : old?.backgroundColor ?? backgroundColor,
           fillStyle: old?.fillStyle ?? "hachure",
-          roughness: old?.roughness ?? 1,
+          roughness:
+            old?.roughness ??
+            template?.roughness ??
+            app.state.currentItemRoughness,
           strokeWidth: restroke ? strokeWidth : old?.strokeWidth ?? strokeWidth,
           strokeStyle: old?.strokeStyle ?? "solid",
           roundness: old?.roundness ?? null,

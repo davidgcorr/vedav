@@ -31,7 +31,7 @@ beforeEach(async () => {
   // The bounds of hand-drawn linear elements may change after flipping, so
   // removing this style for testing
   UI.clickTool("arrow");
-  UI.clickByTitle("Architect");
+  UI.clickByTitle("Smooth (no roughness)");
   UI.clickTool("selection");
 });
 

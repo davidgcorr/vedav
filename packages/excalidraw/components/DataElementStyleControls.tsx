@@ -16,7 +16,7 @@ import {
   FillHachureIcon,
   FillSolidIcon,
   FillZigZagIcon,
-  SloppinessArchitectIcon,
+  SloppinessSmoothIcon,
   SloppinessArtistIcon,
   SloppinessCartoonistIcon,
   SloppinessExpressiveIcon,
@@ -261,8 +261,8 @@ export const DataElementRoughnessControls = ({
           options={[
             {
               value: 0,
-              text: t("labels.architect"),
-              icon: SloppinessArchitectIcon,
+              text: t("labels.smooth"),
+              icon: SloppinessSmoothIcon,
               testId: "roughness-0",
             },
             {

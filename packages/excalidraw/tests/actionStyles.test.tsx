@@ -9,6 +9,8 @@ import {
 
 import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
+import { insertMindMap } from "../components/MindMap/data";
+
 import { copiedStyles } from "../actions/actionStyles";
 import { Excalidraw } from "../index";
 import { API } from "../tests/helpers/api";
@@ -89,6 +91,74 @@ describe("actionStyles", () => {
     expect(firstRect.strokeStyle).toBe("dotted");
     expect(firstRect.roughness).toBe(2); // Cartoonist: 2
     expect(firstRect.opacity).toBe(60);
+  });
+
+  it.each([
+    "rectangle",
+    "ellipse",
+    "diamond",
+    "line",
+    "arrow",
+    "stickynote",
+    "freedraw",
+  ] as const)(
+    "applies smooth strokes to %s and remembers the choice for new elements",
+    (type) => {
+      const element = API.createElement({ type, roughness: 2 });
+      API.setElements([element]);
+      API.setSelectedElements([element]);
+
+      fireEvent.click(screen.getByTitle("Smooth (no roughness)"));
+
+      expect(API.getSelectedElement().roughness).toBe(0);
+      expect(h.state.currentItemRoughness).toBe(0);
+      API.setSelectedElements([]);
+      UI.clickTool("rectangle");
+      mouse.down(300, 300);
+      mouse.up(400, 400);
+      expect(h.elements[h.elements.length - 1].roughness).toBe(0);
+    },
+  );
+
+  it("applies smooth strokes to a mixed selection without changing its geometry", () => {
+    const elements = [
+      API.createElement({ type: "rectangle", roughness: 1 }),
+      API.createElement({ type: "ellipse", roughness: 2 }),
+      API.createElement({ type: "arrow", roughness: 5 }),
+    ];
+    API.setElements(elements);
+    API.setSelectedElements(elements);
+
+    fireEvent.click(screen.getByTitle("Smooth (no roughness)"));
+
+    expect(h.elements.map((element) => element.roughness)).toEqual([0, 0, 0]);
+    expect(
+      h.elements.map(({ x, y, width, height, roundness }) => ({
+        x,
+        y,
+        width,
+        height,
+        roundness,
+      })),
+    ).toEqual(
+      elements.map(({ x, y, width, height, roundness }) => ({
+        x,
+        y,
+        width,
+        height,
+        roundness,
+      })),
+    );
+  });
+
+  it("inherits smooth strokes for mind map nodes and connectors", () => {
+    API.setAppState({ currentItemRoughness: 0 });
+    act(() => insertMindMap(h.app));
+    const strokes = h.elements.filter(
+      (element) => element.type === "rectangle" || element.type === "arrow",
+    );
+    expect(strokes).toHaveLength(9);
+    expect(strokes.every((element) => element.roughness === 0)).toBe(true);
   });
 
   it("should show and apply roughness for sticky notes", async () => {

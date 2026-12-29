@@ -32,7 +32,10 @@ export const actionInsertDataTable = register({
     }
     app.setActiveTool({ type: state.preferredSelectionTool.type });
     try {
-      await saveTable(app, sampleTable());
+      await saveTable(app, {
+        ...sampleTable(),
+        roughness: state.currentItemRoughness,
+      });
     } catch (failure) {
       app.setAppState({ errorMessage: (failure as Error).message });
     }

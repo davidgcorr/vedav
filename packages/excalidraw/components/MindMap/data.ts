@@ -103,7 +103,7 @@ const makeTopic = (
     backgroundColor: parentId ? "transparent" : "#ffffff",
     fillStyle: "solid",
     roundness: { type: ROUNDNESS.ADAPTIVE_RADIUS },
-    roughness: 1,
+    roughness: app.state.currentItemRoughness,
     strokeWidth: 1,
     customData: { mindMap: { version: 1, mapId, parentId, side, color } },
     boundElements: [{ type: "text", id: text.id }],
@@ -243,7 +243,7 @@ export const layoutMindMap = (
             endArrowhead: null,
             strokeColor: data.color,
             strokeWidth: getMindMapNode(parent)?.parentId === null ? 5 : 2,
-            roughness: 1,
+            roughness: parent.roughness,
             roundness: { type: ROUNDNESS.PROPORTIONAL_RADIUS },
             customData: {
               mindMapEdge: { mapId, parentId: parent.id, childId: child.id },

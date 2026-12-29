@@ -90,6 +90,29 @@ describe("matrices", () => {
     vi.unstubAllGlobals();
   });
 
+  it("inherits smooth strokes for matrix cells and keeps them when adding cells", async () => {
+    await render(<Excalidraw />);
+    API.setAppState({ currentItemRoughness: 0 });
+    await act(() =>
+      saveMatrix(h.app, { rows: 2, columns: 2, format: "cells" }),
+    );
+    const group = selectedMatrix()!;
+    expect(
+      group.members
+        .filter((element) => element.type === "rectangle")
+        .every((element) => element.roughness === 0),
+    ).toBe(true);
+    API.setAppState({ currentItemRoughness: 2 });
+    await act(() =>
+      saveMatrix(h.app, { ...group.settings, rows: 3 }, group.groupId),
+    );
+    const cells = selectedMatrix()!.members.filter(
+      (element) => element.type === "rectangle",
+    );
+    expect(cells).toHaveLength(6);
+    expect(cells.every((element) => element.roughness === 0)).toBe(true);
+  });
+
   it.each(["brackets", "summarized", "dimensions"] as const)(
     "keeps standard features available for a reselected %s matrix",
     async (format) => {

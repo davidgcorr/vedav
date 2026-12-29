@@ -80,7 +80,9 @@ export const RoughVizDialog = ({
     initial?.strokeWidth ??
       (initial?.type === "Pie" || initial?.type === "Donut" ? 0.75 : 1),
   );
-  const [roughness, setRoughness] = useState(initial?.roughness ?? 1);
+  const [roughness, setRoughness] = useState(
+    initial?.roughness ?? (app.state.currentItemRoughness === 0 ? 0 : 1),
+  );
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);

@@ -230,6 +230,8 @@ export const renderTableSvg = (
   const options = {
     stroke: data.color,
     roughness: data.roughness,
+    disableMultiStroke: data.roughness === 0,
+    disableMultiStrokeFill: data.roughness === 0,
     seed: 42,
     strokeWidth: data.strokeWidth ?? 1.3,
     strokeLineDash:

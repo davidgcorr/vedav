@@ -59,7 +59,7 @@ export const hasStrokeStyle = (type: ElementOrToolType) =>
   type === "autoshape";
 
 export const hasRoughness = (type: ElementOrToolType) =>
-  hasStrokeStyle(type) || type === "stickynote";
+  hasStrokeStyle(type) || type === "stickynote" || type === "freedraw";
 
 export const hasFreedrawMode = (type: ElementOrToolType) => type === "freedraw";
 
