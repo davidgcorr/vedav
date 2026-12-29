@@ -216,9 +216,11 @@ export const generateRoughOptions = (
         : element.strokeStyle === "dotted"
         ? getDashArrayDotted(element.strokeWidth)
         : undefined,
-    // for non-solid strokes, disable multiStroke because it tends to make
-    // dashes/dots overlay each other
-    disableMultiStroke: element.strokeStyle !== "solid",
+    // Smooth strokes use a single pass. For non-solid strokes, this also
+    // prevents dashes/dots from overlaying each other.
+    disableMultiStroke:
+      element.roughness === 0 || element.strokeStyle !== "solid",
+    disableMultiStrokeFill: element.roughness === 0,
     // for non-solid strokes, increase the width a bit to make it visually
     // similar to solid strokes, because we're also disabling multiStroke
     strokeWidth:

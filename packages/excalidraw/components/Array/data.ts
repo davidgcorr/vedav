@@ -148,7 +148,7 @@ export const getArrayGroup = (
 };
 
 export const createArrayElements = (
-  app: Pick<AppClassProperties, "renderEnvironment">,
+  app: Pick<AppClassProperties, "renderEnvironment" | "state">,
   settings: ArraySettings,
   x: number,
   y: number,
@@ -231,7 +231,7 @@ export const createArrayElements = (
       backgroundColor:
         style === "cells" ? cellStyle.backgroundColor : "transparent",
       fillStyle: template?.fillStyle ?? "hachure",
-      roughness: template?.roughness ?? 1,
+      roughness: template?.roughness ?? app.state.currentItemRoughness,
       strokeWidth: template?.strokeWidth ?? 2,
       strokeStyle: template?.strokeStyle ?? "solid",
       opacity: template?.opacity ?? 100,
@@ -320,7 +320,7 @@ export const createArrayElements = (
       const common = {
         strokeColor: labels[0].strokeColor,
         strokeWidth: template?.strokeWidth ?? 2,
-        roughness: template?.roughness ?? 1,
+        roughness: template?.roughness ?? app.state.currentItemRoughness,
         opacity: template?.opacity ?? 100,
         groupIds: [groupId],
         customData: { arrayDecoration: role },

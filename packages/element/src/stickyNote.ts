@@ -475,6 +475,7 @@ export const getStickyNoteOutlineShape = (
     {
       seed: element.seed,
       roughness: Math.min(1.2, element.roughness * 0.7),
+      disableMultiStroke: element.roughness === 0,
       stroke: element.outlineColor ?? DEFAULT_STICKY_NOTE_OUTLINE_COLOR,
       strokeWidth: element.strokeWidth,
       fill: undefined,

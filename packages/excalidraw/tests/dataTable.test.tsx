@@ -33,6 +33,15 @@ const image = () => ({
 });
 
 describe("sketch data tables", () => {
+  it("starts new tables with the current smooth style", async () => {
+    await render(<Excalidraw />);
+    API.setAppState({ currentItemRoughness: 0 });
+    fireEvent.click(screen.getByTestId("toolbar-data-table"));
+    expect(
+      await screen.findByRole("radio", { name: "Smooth (no roughness)" }),
+    ).toBeChecked();
+  });
+
   it("keeps controls in the side panel and autosaves edits and stroke width when selecting another element", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-data-table"));

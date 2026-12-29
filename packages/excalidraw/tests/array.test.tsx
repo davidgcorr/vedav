@@ -38,6 +38,26 @@ const selectedArray = () =>
   );
 
 describe("rough arrays", () => {
+  it("inherits smooth strokes for new cells and delimiters", async () => {
+    await render(<Excalidraw />);
+    API.setAppState({ currentItemRoughness: 0 });
+    act(() =>
+      saveArray(h.app, {
+        values: ["1", "2"],
+        vertical: false,
+        indices: false,
+        style: "brackets",
+      }),
+    );
+    const group = selectedArray()!;
+    expect(group.cells.every((cell) => cell.roughness === 0)).toBe(true);
+    expect(
+      group.members
+        .filter((element) => element.type === "line")
+        .every((element) => element.roughness === 0),
+    ).toBe(true);
+  });
+
   it("keeps explanations in hover help and custom delimiter controls on one row", async () => {
     await render(<Excalidraw />);
     fireEvent.click(screen.getByTestId("toolbar-maths"));

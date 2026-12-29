@@ -8,6 +8,8 @@ import {
   waitFor,
 } from "@excalidraw/excalidraw/tests/test-utils";
 
+import { API } from "@excalidraw/excalidraw/tests/helpers/api";
+
 import { RoughVizDialog } from "../charts/RoughVizDialog";
 import { renderChart } from "../charts/render";
 
@@ -26,6 +28,22 @@ const setup = async () => {
 };
 
 describe("live chart dialog", () => {
+  it("starts new charts with smooth strokes when the current roughness is zero", async () => {
+    const { rerender } = await render(<Excalidraw />);
+    API.setAppState({ currentItemRoughness: 0 });
+    vi.mocked(renderChart).mockImplementation(async (chart) =>
+      svg(chart.title),
+    );
+    rerender(
+      <Excalidraw>
+        <RoughVizDialog elementId={null} onClose={() => {}} />
+      </Excalidraw>,
+    );
+    expect(
+      screen.getByRole("radio", { name: "Smooth (no roughness)" }),
+    ).toBeChecked();
+  });
+
   it("previews on opening and updates title and roughness without a Preview button", async () => {
     await setup();
     expect(

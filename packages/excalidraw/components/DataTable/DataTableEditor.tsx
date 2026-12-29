@@ -72,7 +72,9 @@ export const DataTableEditor = ({ elementId }: { elementId: string }) => {
   const candidate =
     elementId === "new" ? null : app.scene.getElement(elementId);
   const target = candidate?.type === "image" ? candidate : null;
-  const metadata = target ? getTableData(target) : sampleTable();
+  const metadata = target
+    ? getTableData(target)
+    : { ...sampleTable(), roughness: state.currentItemRoughness };
   const initial = metadata
     ? { ...metadata, rounded: metadata.rounded ?? !!target?.roundness }
     : metadata;

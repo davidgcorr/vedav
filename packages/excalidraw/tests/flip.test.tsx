@@ -858,7 +858,7 @@ describe("image", () => {
 describe("mutliple elements", () => {
   it("with bound text flip correctly", async () => {
     UI.clickTool("arrow");
-    fireEvent.click(screen.getByTitle("Architect"));
+    fireEvent.click(screen.getByTitle("Smooth (no roughness)"));
     const arrow = UI.createElement("arrow", {
       x: 0,
       y: 0,

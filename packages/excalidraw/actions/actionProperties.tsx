@@ -124,7 +124,7 @@ import {
   FillHachureIcon,
   FillCrossHatchIcon,
   FillSolidIcon,
-  SloppinessArchitectIcon,
+  SloppinessSmoothIcon,
   SloppinessArtistIcon,
   SloppinessCartoonistIcon,
   SloppinessExpressiveIcon,
@@ -844,8 +844,8 @@ export const actionChangeSloppiness = register<ExcalidrawElement["roughness"]>({
           options={[
             {
               value: 0,
-              text: t("labels.architect"),
-              icon: SloppinessArchitectIcon,
+              text: t("labels.smooth"),
+              icon: SloppinessSmoothIcon,
             },
             {
               value: 1,
